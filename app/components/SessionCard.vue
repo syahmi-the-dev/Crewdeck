@@ -17,7 +17,13 @@ const phase = computed(() => sessionPhase(s.value, now.value))
 const progressPct = computed(() => (s.value.taskProgress ? Math.round((s.value.taskProgress.done / s.value.taskProgress.total) * 100) : 0))
 const tokensTitle = computed(() => {
   const t = s.value.tokens
-  return `Input ${formatNumber(t.input)} · Output ${formatNumber(t.output)} · Cache read ${formatNumber(t.cacheRead)} · Cache write ${formatNumber(t.cacheWrite)}${t.asOf ? ` · as of ${formatClock(t.asOf, true)}` : ''}`
+  return [
+    tr('Input {n}', { n: formatNumber(t.input) }),
+    tr('Output {n}', { n: formatNumber(t.output) }),
+    tr('Cache read {n}', { n: formatNumber(t.cacheRead) }),
+    tr('Cache write {n}', { n: formatNumber(t.cacheWrite) }),
+    ...(t.asOf ? [tr('as of {time}', { time: formatClock(t.asOf, true) })] : [])
+  ].join(' · ')
 })
 </script>
 
@@ -27,7 +33,7 @@ const tokensTitle = computed(() => {
     :class="meta.edge"
     tabindex="0"
     role="button"
-    :aria-label="`${titleCase(s.projectName)} session, ${meta.label}. Open details.`"
+    :aria-label="`${tr('{name} session, {status}.', { name: titleCase(s.projectName), status: meta.label })} ${tr('Open details.')}`"
     @click="open(s.id)"
     @keydown.enter.prevent="open(s.id)"
   >
@@ -45,32 +51,32 @@ const tokensTitle = computed(() => {
       <div class="flex items-center gap-1.5 text-[11px] text-muted min-w-0 min-h-[20px]">
         <span v-if="modelEffort" class="truncate rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-toned">{{ modelEffort }}</span>
         <span v-if="s.source && s.source !== 'unknown'" class="inline-flex items-center gap-1 shrink-0 rounded-md border obs-border px-1.5 py-0.5 text-muted"><UIcon :name="sourceIcon(s.source)" class="size-3" />{{ s.source }}</span>
-        <span v-if="subagentsWorking" class="inline-flex items-center gap-1 shrink-0 text-xs text-highlighted font-medium" :title="`${subagentsWorking} of ${subagents.length} subagents working`">
-          <UIcon name="i-lucide-bot" class="size-3.5" />{{ subagentsWorking }} working
+        <span v-if="subagentsWorking" class="inline-flex items-center gap-1 shrink-0 text-xs text-highlighted font-medium" :title="tr('{working} of {total} subagents working', { working: subagentsWorking, total: subagents.length })">
+          <UIcon name="i-lucide-bot" class="size-3.5" />{{ tr('{n} working', { n: subagentsWorking }) }}
           <span class="size-2 rounded-full st-running_tool st-dot obs-pulse" aria-hidden="true" />
         </span>
         <span
           v-if="s.permissionMode && s.permissionMode !== 'default'"
           class="ml-auto shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded"
           :class="s.permissionMode === 'bypassPermissions' ? 'bg-red-500 text-white' : 'bg-elevated text-muted'"
-          :title="`Permission mode: ${s.permissionMode}`"
-        >{{ s.permissionMode === 'bypassPermissions' ? 'bypass' : s.permissionMode }}</span>
+          :title="tr('Permission mode: {mode}', { mode: s.permissionMode })"
+        >{{ s.permissionMode === 'bypassPermissions' ? tr('bypass') : s.permissionMode }}</span>
       </div>
     </header>
 
     <div class="min-h-[2.5em]">
       <p v-if="s.title" class="text-sm font-semibold text-highlighted leading-snug truncate">{{ s.title }}</p>
       <p class="text-sm leading-snug" :class="s.title ? 'text-muted line-clamp-1' : 'text-highlighted line-clamp-2'">
-        {{ s.currentTask || 'No task yet' }}
+        {{ s.currentTask || tr('No task yet') }}
       </p>
     </div>
 
     <div class="space-y-1.5">
       <div v-if="s.taskProgress" class="flex items-center gap-2">
-        <div class="flex-1 h-1.5 rounded-full bg-elevated overflow-hidden" role="progressbar" :aria-valuenow="s.taskProgress.done" :aria-valuemax="s.taskProgress.total" aria-label="Tasks completed">
+        <div class="flex-1 h-1.5 rounded-full bg-elevated overflow-hidden" role="progressbar" :aria-valuenow="s.taskProgress.done" :aria-valuemax="s.taskProgress.total" :aria-label="tr('Tasks completed')">
           <div class="h-full rounded-full bg-[var(--obs-accent)] transition-[width] duration-500" :style="{ width: `${progressPct}%` }" />
         </div>
-        <span class="text-[11px] text-muted tnum whitespace-nowrap">{{ s.taskProgress.done }} of {{ s.taskProgress.total }} tasks</span>
+        <span class="text-[11px] text-muted tnum whitespace-nowrap">{{ tr('{done} of {total} tasks', { done: s.taskProgress.done, total: s.taskProgress.total }) }}</span>
       </div>
       <div class="text-xs truncate" :class="s.status === 'failed' ? meta.text : s.status === 'needs_approval' ? [meta.text, 'font-medium'] : 'text-muted'" :title="phase">
         {{ phase }}
@@ -85,7 +91,7 @@ const tokensTitle = computed(() => {
         <div class="flex-1 min-w-0 flex flex-col gap-0.5">
           <div class="flex items-baseline gap-2 text-xs min-w-0">
             <span class="font-medium text-highlighted shrink-0">{{ titleCase(a.type) }}</span>
-            <span class="truncate text-muted" :title="a.description ?? ''">{{ a.description || 'No task description' }}</span>
+            <span class="truncate text-muted" :title="a.description ?? ''">{{ a.description || tr('No task description') }}</span>
           </div>
           <span class="text-[11px] text-dimmed truncate" :class="a.currentTool && activeSubagents.includes(a) ? 'font-mono' : ''" :title="a.currentTool ?? undefined">{{ agentAction(a) }}</span>
         </div>
@@ -94,14 +100,14 @@ const tokensTitle = computed(() => {
           <span class="rounded-md border obs-border bg-elevated px-1.5 leading-4 text-toned whitespace-nowrap" :class="a.model || a.effort ? '' : 'invisible'">{{ modelEffortLabel(a.model, a.effort) ?? '–' }}</span>
         </div>
       </li>
-      <li v-if="subagents.length > 4" class="px-2.5 py-1 text-[11px] text-dimmed">+{{ subagents.length - 4 }} earlier subagents</li>
+      <li v-if="subagents.length > 4" class="px-2.5 py-1 text-[11px] text-dimmed">{{ tr('+{n} earlier subagents', { n: subagents.length - 4 }) }}</li>
     </ul>
 
     <footer class="flex items-center gap-3.5 text-[11px] text-muted tnum pt-0.5">
-      <span class="inline-flex items-center gap-1" title="Elapsed since the session started"><UIcon name="i-lucide-clock-3" class="size-3.5" />{{ elapsed }}</span>
+      <span class="inline-flex items-center gap-1" :title="tr('Elapsed since the session started')"><UIcon name="i-lucide-clock-3" class="size-3.5" />{{ elapsed }}</span>
       <span class="inline-flex items-center gap-1" :title="tokensTitle"><UIcon name="i-lucide-coins" class="size-3.5" />{{ formatTokens(totalTokens(s.tokens)) }}</span>
-      <span class="inline-flex items-center gap-1" title="Tool calls"><UIcon name="i-lucide-wrench" class="size-3.5" />{{ s.toolCalls }}</span>
-      <span class="ml-auto text-dimmed" :title="`Last event ${formatClock(s.lastEventAt, true)}`">{{ formatAgo(s.lastEventAt, now) }}</span>
+      <span class="inline-flex items-center gap-1" :title="tr('Tool calls')"><UIcon name="i-lucide-wrench" class="size-3.5" />{{ s.toolCalls }}</span>
+      <span class="ml-auto text-dimmed" :title="tr('Last event {time}', { time: formatClock(s.lastEventAt, true) })">{{ formatAgo(s.lastEventAt, now) }}</span>
     </footer>
   </article>
 </template>

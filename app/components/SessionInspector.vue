@@ -38,7 +38,7 @@ async function load() {
     error.value = null
     live.value = s.value?.desk?.live ?? null
   } catch (e: any) {
-    error.value = e?.statusMessage || 'Could not load this session'
+    error.value = e?.statusMessage || tr('Could not load this session')
   }
 }
 load()
@@ -139,10 +139,10 @@ async function forkAt(key: string) {
   forking.value = key
   try {
     const r = await $fetch<{ id: string }>(`/api/desk/${props.sessionId}/fork`, { method: 'POST', body: { at: key.split(':')[0] } })
-    toast.add({ title: 'Forked into a New Chat', description: 'It knows everything up to that reply. Type its first message.', icon: 'i-lucide-git-fork', duration: 4000 })
+    toast.add({ title: tr('Forked into a New Chat'), description: tr('It knows everything up to that reply. Type its first message.'), icon: 'i-lucide-git-fork', duration: 4000 })
     router.replace({ query: { ...route.query, session: r.id } })
   } catch (e: any) {
-    toast.add({ title: 'Not forked', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not forked'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally { forking.value = null }
 }
 // "Ask beside the chat": /btw in the reply box, naming the reply; what you had typed stays behind it.
@@ -163,7 +163,7 @@ const finalKeys = computed(() => {
   return out
 })
 const agentName = (id: string | null) => {
-  if (!id || id === props.sessionId) return 'Session'
+  if (!id || id === props.sessionId) return tr('Session')
   const a = s.value?.agents.find(x => x.id === id)
   return a ? `${titleCase(a.type)} #${shortId(a.id)}` : `#${shortId(id)}`
 }
@@ -175,12 +175,12 @@ watch([focusAgent, () => !!s.value], ([id, ready]) => {
 }, { immediate: true })
 
 const tabs = [
-  { value: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard' },
-  { value: 'timeline', label: 'Timeline', icon: 'i-lucide-list-tree' },
-  { value: 'tools', label: 'Tool calls', icon: 'i-lucide-wrench' },
-  { value: 'tasks', label: 'Tasks', icon: 'i-lucide-list-checks' },
-  { value: 'files', label: 'Files changed', icon: 'i-lucide-file-diff' },
-  { value: 'raw', label: 'Raw events', icon: 'i-lucide-braces' }
+  { value: 'overview', label: tr('Overview'), icon: 'i-lucide-layout-dashboard' },
+  { value: 'timeline', label: tr('Timeline'), icon: 'i-lucide-list-tree' },
+  { value: 'tools', label: tr('Tool calls'), icon: 'i-lucide-wrench' },
+  { value: 'tasks', label: tr('Tasks'), icon: 'i-lucide-list-checks' },
+  { value: 'files', label: tr('Files changed'), icon: 'i-lucide-file-diff' },
+  { value: 'raw', label: tr('Raw events'), icon: 'i-lucide-braces' }
 ]
 const tab = computed({
   get: () => (typeof route.query.tab === 'string' ? route.query.tab : 'overview'),
@@ -210,10 +210,10 @@ const tokenRows = computed(() => {
   const t = s.value?.tokens
   if (!t) return []
   return [
-    { label: 'Input', value: t.input },
-    { label: 'Output', value: t.output },
-    { label: 'Cache read', value: t.cacheRead },
-    { label: 'Cache write', value: t.cacheWrite }
+    { label: tr('Input'), value: t.input },
+    { label: tr('Output'), value: t.output },
+    { label: tr('Cache read'), value: t.cacheRead },
+    { label: tr('Cache write'), value: t.cacheWrite }
   ]
 })
 
@@ -336,10 +336,10 @@ const deskLive = computed(() => !!s.value?.desk?.alive)
 const deskChat = computed(() => deskLive.value || s.value?.source === 'Desk')
 const DESK_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const DESK_MODES = [
-  { value: 'auto', label: 'Auto', description: 'Runs what it judges lower-risk, blocks the rest, rarely asks' },
-  { value: 'default', label: 'Ask before acting', description: 'Asks before edits and most commands' },
-  { value: 'acceptEdits', label: 'Accept edits', description: 'Edits project files without asking' },
-  { value: 'plan', label: 'Plan first', description: 'Explores and presents a plan before editing' }
+  { value: 'auto', label: tr('Auto'), description: tr('Runs what it judges lower-risk, blocks the rest, rarely asks') },
+  { value: 'default', label: tr('Ask before acting'), description: tr('Asks before edits and most commands') },
+  { value: 'acceptEdits', label: tr('Accept edits'), description: tr('Edits project files without asking') },
+  { value: 'plan', label: tr('Plan first'), description: tr('Explores and presents a plan before editing') }
 ]
 const modeItems = computed(() => DESK_MODES.map(m => ({ ...m, type: 'checkbox' as const, checked: m.value === s.value?.desk?.mode, onSelect: () => setDesk({ mode: m.value }) })))
 const modeLabel = computed(() => DESK_MODES.find(m => m.value === s.value?.desk?.mode)?.label ?? s.value?.desk?.mode ?? '')
@@ -347,7 +347,7 @@ async function setDesk(body: { model?: string, mode?: string, effort?: string })
   try {
     await $fetch(`/api/desk/${props.sessionId}/settings`, { method: 'POST', body })
   } catch (e: any) {
-    replyError.value = e?.statusMessage || 'Could not change it'
+    replyError.value = e?.statusMessage || tr('Could not change it')
   }
 }
 
@@ -380,7 +380,7 @@ async function saveRename() {
   try {
     await $fetch(`/api/sessions/${props.sessionId}/rename`, { method: 'POST', body: { title: t } })
   } catch (e: any) {
-    toast.add({ title: 'Not renamed', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not renamed'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 // /resume and "Continue in New Chat": the session goes on here as a New Chat; the panel switches to it.
@@ -390,7 +390,7 @@ async function continueSession(target: string, from?: string) {
     const r = await $fetch<{ id: string }>('/api/desk/continue', { method: 'POST', body: { target, from } })
     if (r.id !== props.sessionId) router.replace({ query: { ...route.query, session: r.id } })
   } catch (e: any) {
-    toast.add({ title: 'Could not continue it here', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Could not continue it here'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 // /clear moved this chat to a new session: follow it.
@@ -426,7 +426,7 @@ async function sendReply() {
       reply.value = ''
       replyError.value = null
     } catch (e: any) {
-      replyError.value = e?.statusMessage || 'Could not ask'
+      replyError.value = e?.statusMessage || tr('Could not ask')
     }
     return
   }
@@ -468,7 +468,7 @@ async function sendReply() {
     pendingFiles.value = []
     reply.value = text
     files.value = chosen
-    replyError.value = e?.statusMessage || 'Could not send'
+    replyError.value = e?.statusMessage || tr('Could not send')
   } finally {
     sending.value = false
   }
@@ -481,7 +481,7 @@ async function cancelReply() {
   try {
     await $fetch(`/api/sessions/${props.sessionId}/reply`, { method: 'DELETE' })
   } catch (e: any) {
-    replyError.value = e?.statusMessage || 'Could not cancel'
+    replyError.value = e?.statusMessage || tr('Could not cancel')
   }
 }
 // "/" at the start of the reply lists commands and skills. A New Chat lists everything its Claude Code offers and
@@ -509,9 +509,9 @@ function onReplyKey(e: KeyboardEvent) {
 }
 const canInterrupt = computed(() => deskLive.value && !!s.value?.stop && [...WORKING_STATUSES as string[], 'needs_approval'].includes(s.value.status))
 function interrupt() {
-  $fetch(`/api/sessions/${props.sessionId}/stop`, { method: 'POST' }).catch((err: any) => { replyError.value = err?.statusMessage || 'Could not stop' })
+  $fetch(`/api/sessions/${props.sessionId}/stop`, { method: 'POST' }).catch((err: any) => { replyError.value = err?.statusMessage || tr('Could not stop') })
 }
-const sendLabel = computed(() => !deskChat.value && s.value?.reply?.mode === 'queue' ? 'Queue reply' : 'Send')
+const sendLabel = computed(() => !deskChat.value && s.value?.reply?.mode === 'queue' ? tr('Queue reply') : tr('Send'))
 
 // The + menu. What opens something else waits until the menu is gone (afterPlus): the menu's closing would take the
 // focus back and close it again.
@@ -531,17 +531,17 @@ async function addFolder() {
     const p = await folderAccess.pick(s.value?.projectPath ?? undefined)
     if (p) reply.value = `${reply.value}${reply.value && !/\s$/.test(reply.value) ? ' ' : ''}"${p}" `
     replyBox.value?.focus()
-  } catch (e: any) { replyError.value = e?.data?.statusMessage || 'Could not open the folder dialog' }
+  } catch (e: any) { replyError.value = e?.data?.statusMessage || tr('Could not open the folder dialog') }
 }
 const plusItems = computed(() => [[
-  { label: 'Add files or photos', icon: 'i-lucide-paperclip', kbds: [isMac ? '⌘' : 'Ctrl', 'U'], onSelect: () => fileInput.value?.click() },
-  { label: 'Add a folder path', icon: 'i-lucide-folder-plus', onSelect: then(addFolder) },
-  { label: deskLive.value ? 'Slash commands' : 'Skills', icon: 'i-lucide-square-slash', kbds: ['/'], onSelect: then(openSkills) }
+  { label: tr('Add files or photos'), icon: 'i-lucide-paperclip', kbds: [isMac ? '⌘' : 'Ctrl', 'U'], onSelect: () => fileInput.value?.click() },
+  { label: tr('Add a folder path'), icon: 'i-lucide-folder-plus', onSelect: then(addFolder) },
+  { label: deskLive.value ? tr('Slash commands') : tr('Skills'), icon: 'i-lucide-square-slash', kbds: ['/'], onSelect: then(openSkills) }
 ], ...(deskLive.value
   ? [[
-      { label: 'Plugins and MCP servers', icon: 'i-lucide-plug', onSelect: then(() => mcp.value?.show()) },
-      { label: `Permission mode (${modeLabel.value})`, icon: 'i-lucide-shield', children: modeItems.value, ui: { content: MENU_UI.content } },
-      { label: `Remote Control (${s.value?.desk?.remote ? 'on' : 'off'})`, icon: 'i-lucide-smartphone', onSelect: then(() => remote.value?.show()) }
+      { label: tr('Plugins and MCP servers'), icon: 'i-lucide-plug', onSelect: then(() => mcp.value?.show()) },
+      { label: tr('Permission mode ({mode})', { mode: modeLabel.value }), icon: 'i-lucide-shield', children: modeItems.value, ui: { content: MENU_UI.content } },
+      { label: s.value?.desk?.remote ? tr('Remote Control (on)') : tr('Remote Control (off)'), icon: 'i-lucide-smartphone', onSelect: then(() => remote.value?.show()) }
     ]]
   : [])])
 // + menu → Slash commands: same as typing "/" at the caret. A draft stays.
@@ -585,42 +585,42 @@ async function stopTask(agentId: string) {
   try {
     await $fetch(`/api/desk/${props.sessionId}/stop-task`, { method: 'POST', body: { taskId: agentId } })
   } catch (e: any) {
-    toast.add({ title: 'Subagent not stopped', description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Subagent not stopped'), description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally { stoppingTask.value = null }
 }
 async function openOnHost(target: 'ide' | 'terminal' | 'resume') {
   try {
     const r = await $fetch<{ opened: string }>(`/api/sessions/${props.sessionId}/open`, { method: 'POST', body: { target } })
-    toast.add({ title: `Opened in ${r.opened}`, icon: 'i-lucide-check', duration: 1800 })
+    toast.add({ title: tr('Opened in {name}', { name: r.opened }), icon: 'i-lucide-check', duration: 1800 })
   } catch (e: any) {
-    toast.add({ title: 'Not opened', description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not opened'), description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 const jumpActions = computed(() => !s.value?.projectPath
   ? []
   : [[
-      ...(s.value.source !== 'Desk' ? [{ label: 'Open in IDE', icon: 'i-lucide-external-link', onSelect: () => openOnHost('ide') }] : []),
-      { label: 'Open terminal here', icon: 'i-lucide-square-terminal', onSelect: () => openOnHost('terminal') },
-      ...(s.value.status === 'ended' && !s.value.desk?.alive ? [{ label: 'Resume in terminal', icon: 'i-lucide-history', onSelect: () => openOnHost('resume') }] : [])
+      ...(s.value.source !== 'Desk' ? [{ label: tr('Open in IDE'), icon: 'i-lucide-external-link', onSelect: () => openOnHost('ide') }] : []),
+      { label: tr('Open terminal here'), icon: 'i-lucide-square-terminal', onSelect: () => openOnHost('terminal') },
+      ...(s.value.status === 'ended' && !s.value.desk?.alive ? [{ label: tr('Resume in terminal'), icon: 'i-lucide-history', onSelect: () => openOnHost('resume') }] : [])
     ]])
 const newChat = useNewChat()
 const pathActions = computed(() => s.value?.projectPath
   ? [
-      { label: 'Browse files', icon: 'i-lucide-folder-tree', onSelect: () => codePanel.openFolder(s.value!.projectPath) },
-      { label: 'Memory files', icon: 'i-lucide-brain', onSelect: () => memoryFiles.value?.show() },
-      { label: 'Copy path', icon: 'i-lucide-folder-open', onSelect: () => copyText(s.value!.projectPath, 'Path copied') }
+      { label: tr('Browse files'), icon: 'i-lucide-folder-tree', onSelect: () => codePanel.openFolder(s.value!.projectPath) },
+      { label: tr('Memory files'), icon: 'i-lucide-brain', onSelect: () => memoryFiles.value?.show() },
+      { label: tr('Copy path'), icon: 'i-lucide-folder-open', onSelect: () => copyText(s.value!.projectPath, tr('Path copied')) }
     ]
   : [])
 // The folder button under the message box.
-const folderItems = computed(() => [[{ label: 'New chat here', icon: 'i-lucide-square-pen', onSelect: () => { newChat.value = s.value!.projectPath } }], ...jumpActions.value, pathActions.value])
+const folderItems = computed(() => [[{ label: tr('New chat here'), icon: 'i-lucide-square-pen', onSelect: () => { newChat.value = s.value!.projectPath } }], ...jumpActions.value, pathActions.value])
 const canContinue = computed(() => !!s.value && !s.value.desk?.alive && ['ended', 'idle', 'unresponsive'].includes(s.value.status))
 const moreActions = computed(() => [...jumpActions.value, [
-  { label: 'Rename', icon: 'i-lucide-pencil', onSelect: () => startRename() },
-  ...(canContinue.value ? [{ label: 'Continue in New Chat', icon: 'i-lucide-message-square-text', onSelect: () => continueSession(props.sessionId) }] : []),
-  { label: 'Copy resume command', icon: 'i-lucide-terminal', onSelect: () => copyText(`claude --resume ${props.sessionId}`, 'Resume command copied') },
-  { label: 'Copy session ID', icon: 'i-lucide-copy', onSelect: () => copyText(props.sessionId, 'Session ID copied') },
+  { label: tr('Rename'), icon: 'i-lucide-pencil', onSelect: () => startRename() },
+  ...(canContinue.value ? [{ label: tr('Continue in New Chat'), icon: 'i-lucide-message-square-text', onSelect: () => continueSession(props.sessionId) }] : []),
+  { label: tr('Copy resume command'), icon: 'i-lucide-terminal', onSelect: () => copyText(`claude --resume ${props.sessionId}`, tr('Resume command copied')) },
+  { label: tr('Copy session ID'), icon: 'i-lucide-copy', onSelect: () => copyText(props.sessionId, tr('Session ID copied')) },
   ...pathActions.value
-], ...(s.value && ['failed', 'unresponsive', 'your_turn'].includes(s.value.status) ? [[{ label: 'Dismiss from Needs you', icon: 'i-lucide-bell-off', onSelect: () => dismiss() }]] : [])])
+], ...(s.value && ['failed', 'unresponsive', 'your_turn'].includes(s.value.status) ? [[{ label: tr('Dismiss from Needs you'), icon: 'i-lucide-bell-off', onSelect: () => dismiss() }]] : [])])
 
 const kindIcon = (k: string) => ({
   'session.started': 'i-lucide-power', 'session.ended': 'i-lucide-circle-stop', 'prompt.submitted': 'i-lucide-message-square-text',
@@ -640,36 +640,36 @@ const kindIcon = (k: string) => ({
       <div class="flex items-baseline gap-2 text-xs text-muted min-w-0">
         <NuxtLink v-if="s" :to="{ path: '/project', query: { id: s.projectId } }" class="shrink-0 font-medium text-highlighted hover:underline" @click="emit('close')">{{ titleCase(s.projectName) }}</NuxtLink>
         <span v-if="s?.projectPath" class="font-mono text-[11px] text-dimmed truncate">{{ s.projectPath }}</span>
-        <span v-if="worktreeBranch" class="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] text-toned" :title="`Works in its own git worktree: ${s?.cwd}`"><UIcon name="i-lucide-git-branch" class="size-3" />{{ worktreeBranch }}</span>
+        <span v-if="worktreeBranch" class="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] text-toned" :title="tr('Works in its own git worktree: {path}', { path: s?.cwd })"><UIcon name="i-lucide-git-branch" class="size-3" />{{ worktreeBranch }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <input
-          v-if="renaming" ref="renameInput" v-model="renameText" maxlength="120" aria-label="Session name" placeholder="Name (empty: Claude's own title)"
+          v-if="renaming" ref="renameInput" v-model="renameText" maxlength="120" :aria-label="tr('Session name')" :placeholder="tr('Name (empty: Claude\'s own title)')"
           class="min-w-0 flex-1 max-w-full obs-page-title bg-transparent border-b border-[var(--obs-accent)] outline-none"
           @keydown.enter.prevent="saveRename" @keydown.esc.prevent="renaming = false" @blur="saveRename"
         >
-        <h2 v-else class="min-w-0 max-w-full truncate obs-page-title cursor-text" title="Double-click to rename" @dblclick="startRename">{{ s?.title || 'Session' }}</h2>
+        <h2 v-else class="min-w-0 max-w-full truncate obs-page-title cursor-text" :title="tr('Double-click to rename')" @dblclick="startRename">{{ s?.title || tr('Session') }}</h2>
         <span class="font-mono text-xs text-dimmed shrink-0">#{{ shortId(sessionId) }}</span>
         <StatusPill v-if="s" :status="s.status" :session="s" />
         <div class="ml-auto flex items-center gap-1.5 shrink-0">
           <UDropdownMenu :items="moreActions" :content="{ align: 'end' }">
-            <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="More actions" />
+            <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-ellipsis" :aria-label="tr('More actions')" />
           </UDropdownMenu>
-          <UButton v-if="!docked" ref="closeBtn" size="sm" color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Close inspector" @click="emit('close')" />
+          <UButton v-if="!docked" ref="closeBtn" size="sm" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="tr('Close inspector')" @click="emit('close')" />
         </div>
       </div>
       <div v-if="s" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted tnum">
         <span v-if="sessionModelEffort(s)" class="rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-[11px] text-toned">{{ sessionModelEffort(s) }}</span>
         <span v-if="s.source && s.source !== 'unknown'" class="rounded-md border obs-border px-1.5 py-0.5 text-[11px] text-muted">{{ s.source }}</span>
         <template v-if="s.permissionMode">
-          <span :class="s.permissionMode === 'bypassPermissions' ? 'text-red-700 dark:text-red-400 font-semibold' : ''" title="Permission mode">{{ s.permissionMode }}</span>
+          <span :class="s.permissionMode === 'bypassPermissions' ? 'text-red-700 dark:text-red-400 font-semibold' : ''" :title="tr('Permission mode')">{{ s.permissionMode }}</span>
           <span aria-hidden="true">·</span>
         </template>
-        <span :title="`Started ${formatDateTime(s.startedAt)}`">{{ formatDuration((s.endedAt ?? now) - s.startedAt) }}</span>
+        <span :title="tr('Started {time}', { time: formatDateTime(s.startedAt) })">{{ formatDuration((s.endedAt ?? now) - s.startedAt) }}</span>
         <span aria-hidden="true">·</span>
-        <span>{{ formatTokens(totalTokens(s.tokens)) }} tokens</span>
+        <span>{{ tr('{n} tokens', { n: formatTokens(totalTokens(s.tokens)) }) }}</span>
         <span aria-hidden="true">·</span>
-        <span>{{ s.toolCalls }} tool calls</span>
+        <span>{{ trn(s.toolCalls, '{n} tool call', '{n} tool calls') }}</span>
       </div>
     </header>
 
@@ -705,25 +705,25 @@ const kindIcon = (k: string) => ({
             <div class="shrink-0 relative">
               <UButton
                 :icon="sideOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'" size="xs" color="neutral" variant="ghost" class="absolute -top-1 -right-1"
-                :aria-label="sideOpen ? 'Hide subagents, usage and activity' : 'Show subagents, usage and activity'" :title="sideOpen ? 'Hide subagents, usage and activity' : 'Show subagents, usage and activity'"
+                :aria-label="sideOpen ? tr('Hide subagents, usage and activity') : tr('Show subagents, usage and activity')" :title="sideOpen ? tr('Hide subagents, usage and activity') : tr('Show subagents, usage and activity')"
                 :aria-expanded="sideOpen" @click="sideOpen = !sideOpen"
               />
               <template v-if="promptInView">
-                <div class="obs-label">Your prompt · {{ formatClock(promptInView.ts) }}</div>
-                <button type="button" class="mt-1 pr-7 w-full text-left text-sm text-highlighted line-clamp-2 break-words hover:underline cursor-pointer" title="Scroll to this prompt" @click="scrollChat('prompt')">{{ promptInView.text }}</button>
-                <div class="mt-1 text-xs text-muted">What's on screen answers this prompt. <button type="button" class="underline hover:text-highlighted cursor-pointer" @click="scrollChat('end')">Back to the current task</button></div>
+                <div class="obs-label">{{ tr('Your prompt · {time}', { time: formatClock(promptInView.ts) }) }}</div>
+                <button type="button" class="mt-1 pr-7 w-full text-left text-sm text-highlighted line-clamp-2 break-words hover:underline cursor-pointer" :title="tr('Scroll to this prompt')" @click="scrollChat('prompt')">{{ promptInView.text }}</button>
+                <div class="mt-1 text-xs text-muted">{{ tr("What's on screen answers this prompt.") }} <button type="button" class="underline hover:text-highlighted cursor-pointer" @click="scrollChat('end')">{{ tr('Back to the current task') }}</button></div>
               </template>
               <template v-else>
-                <div class="obs-label">Current task</div>
+                <div class="obs-label">{{ tr('Current task') }}</div>
                 <p class="mt-1 pr-7 text-sm text-highlighted">{{ s.currentTask || '—' }}</p>
-                <div v-if="s.taskProgress" class="mt-1 text-xs text-muted">{{ s.taskProgress.done }} of {{ s.taskProgress.total }} tasks done</div>
+                <div v-if="s.taskProgress" class="mt-1 text-xs text-muted">{{ tr('{done} of {total} tasks done', { done: s.taskProgress.done, total: s.taskProgress.total }) }}</div>
               </template>
             </div>
             <div v-if="s.failureReason" class="shrink-0 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-300/60 p-3 text-xs text-red-700 dark:text-red-300">
-              <span class="font-semibold">Failure:</span> {{ formatFailureReason(s.failureReason) }}
+              <span class="font-semibold">{{ tr('Failure:') }}</span> {{ formatFailureReason(s.failureReason) }}
             </div>
             <!-- Your messages, Claude's thinking, text and tool calls in order, oldest first (ChatLine.vue). -->
-            <div v-if="!chatShown.length && (s.lastPrompt || s.lastMessage)" class="obs-label shrink-0">Last exchange</div>
+            <div v-if="!chatShown.length && (s.lastPrompt || s.lastMessage)" class="obs-label shrink-0">{{ tr('Last exchange') }}</div>
             <!-- contain:size: the chat takes the space left, not its content height, so it scrolls instead of growing the card. -->
             <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="relative flex-1 flex" :class="asking ? 'min-h-12' : 'min-h-40'">
             <ChatChapters :chapters="chapters" :current="chapterNow" :loaded="replyLoaded" @go="goChapter" @unpin="toggleChapter" />
@@ -752,14 +752,14 @@ const kindIcon = (k: string) => ({
             <!-- Sent but not yet delivered to Claude: the bubble greyed; it turns normal once it is in the conversation. -->
             <div v-if="s.reply?.queued && s.reply.mode === 'now'" class="flex flex-col gap-1">
               <ChatLine :entry="{ kind: 'user', key: 'queued', ts: now, text: s.reply.queued, via: 'observer', attachments: s.reply.files ?? [] }" class="opacity-50" />
-              <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">Sending…<button type="button" class="ml-2 underline hover:text-highlighted" @click="cancelReply">Cancel</button></span>
+              <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">{{ tr('Sending…') }}<button type="button" class="ml-2 underline hover:text-highlighted" @click="cancelReply">{{ tr('Cancel') }}</button></span>
             </div>
             <div v-else-if="s.reply?.queued" :class="bubbles ? 'flex justify-end pl-10' : ''">
               <div class="rounded-lg border border-dashed obs-border px-3.5 py-2" :class="bubbles ? 'max-w-[85%]' : ''">
                 <div class="flex items-center gap-1.5 text-[11px] text-muted">
                   <UIcon name="i-lucide-clock" class="size-3.5" />
-                  <span>{{ s.reply.mode === 'now' ? 'Sending…' : "Queued · sends when Claude's turn ends" }}</span>
-                  <button type="button" class="ml-2 underline hover:text-highlighted" @click="cancelReply">Cancel</button>
+                  <span>{{ s.reply.mode === 'now' ? tr('Sending…') : tr("Queued · sends when Claude's turn ends") }}</span>
+                  <button type="button" class="ml-2 underline hover:text-highlighted" @click="cancelReply">{{ tr('Cancel') }}</button>
                 </div>
                 <p class="mt-1 text-sm text-highlighted whitespace-pre-wrap">{{ s.reply.queued }}</p>
                 <AttachmentList v-if="s.reply.files?.length" :files="s.reply.files" class="mt-1.5" />
@@ -768,7 +768,7 @@ const kindIcon = (k: string) => ({
             <!-- Before the server confirms (also a reply added to a queue), or delivered but not yet in the reloaded conversation. -->
             <div v-if="pendingReply" class="flex flex-col gap-1">
               <ChatLine :entry="{ kind: 'user', key: 'pending', ts: now, text: pendingReply, via: 'observer', attachments: [] }" class="opacity-50" />
-              <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">Sending…<template v-if="pendingFiles.length"> · {{ pendingFiles.join(', ') }}</template></span>
+              <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">{{ tr('Sending…') }}<template v-if="pendingFiles.length"> · {{ pendingFiles.join(', ') }}</template></span>
             </div>
             </div>
             </div>
@@ -778,11 +778,11 @@ const kindIcon = (k: string) => ({
                 <div class="flex items-start gap-2">
                   <span class="shrink-0 rounded bg-[var(--obs-accent-soft)] px-1.5 font-mono text-[11px] leading-5 text-highlighted">/btw</span>
                   <p class="min-w-0 flex-1 text-sm text-highlighted whitespace-pre-wrap break-words">{{ b.question }}</p>
-                  <button type="button" class="shrink-0 text-dimmed hover:text-highlighted" aria-label="Dismiss" title="Dismiss" @click="dismissBtw(b.id)"><UIcon name="i-lucide-x" class="size-3.5" /></button>
+                  <button type="button" class="shrink-0 text-dimmed hover:text-highlighted" :aria-label="tr('Dismiss')" :title="tr('Dismiss')" @click="dismissBtw(b.id)"><UIcon name="i-lucide-x" class="size-3.5" /></button>
                 </div>
                 <Markdown v-if="b.response" :text="b.response" class="mt-1.5 text-default" />
                 <p v-else-if="b.error" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ b.error }}</p>
-                <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-dimmed"><span class="text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>Answering beside the work…</p>
+                <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-dimmed"><span class="text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>{{ tr('Answering beside the work…') }}</p>
               </div>
             </div>
             <!-- Claude waits for you: at the bottom, by the reply box, like Claude Code's own prompt. It shrinks to
@@ -790,7 +790,9 @@ const kindIcon = (k: string) => ({
             <div v-if="asking" :class="s.openApproval?.until ? 'min-h-60' : 'min-h-0'" class="shrink w-full max-h-[75%] flex flex-col rounded-xl border st-needs_approval st-ring overflow-hidden">
               <div class="shrink-0 px-3 py-2 st-needs_approval st-soft text-xs font-semibold flex items-center gap-1.5">
                 <UIcon :name="s.openApproval?.toolName === 'AskUserQuestion' ? 'i-lucide-message-circle-question' : 'i-lucide-hand'" class="size-3.5" />
-                {{ s.openApproval?.toolName === 'AskUserQuestion' ? 'Claude is asking you' : 'Waiting for your approval' }}{{ s.openApproval?.until ? ', here or in Claude Code' : ' in Claude Code' }}
+                {{ s.openApproval?.toolName === 'AskUserQuestion'
+                  ? (s.openApproval?.until ? tr('Claude is asking you, here or in Claude Code') : tr('Claude is asking you in Claude Code'))
+                  : (s.openApproval?.until ? tr('Waiting for your approval, here or in Claude Code') : tr('Waiting for your approval in Claude Code')) }}
               </div>
               <ApprovalPrompt v-if="s.openApproval" :approval="s.openApproval" class="p-3 min-h-0" />
               <code v-else class="block min-h-0 overflow-y-auto p-3 text-xs font-mono break-all">{{ s.statusDetail }}</code>
@@ -801,17 +803,17 @@ const kindIcon = (k: string) => ({
               <span v-if="(WORKING_STATUSES as string[]).includes(s.status)" class="min-w-0 truncate flex items-center gap-1.5">
                 <span class="w-3 text-center text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>
                 <span class="truncate text-muted">{{ sessionPhase(s, now) }}…</span>
-                <span class="shrink-0 tnum">({{ formatDuration(now - s.statusSince) }}<template v-if="deskLive && s.stop"> · esc to interrupt</template>)</span>
+                <span class="shrink-0 tnum">({{ formatDuration(now - s.statusSince) }}<template v-if="deskLive && s.stop"> · {{ tr('esc to interrupt') }}</template>)</span>
               </span>
-              <span v-if="tip" class="ml-auto min-w-0 truncate" :class="(WORKING_STATUSES as string[]).includes(s.status) ? 'hidden @2xl:block' : ''" title="Tips can be switched off in Settings → General">
-                Tip: <button v-if="tip.command" type="button" class="font-mono text-toned hover:text-highlighted hover:underline cursor-pointer" @click="useTip(tip)">{{ tip.command }}</button> {{ tip.text }}
+              <span v-if="tip" class="ml-auto min-w-0 truncate" :class="(WORKING_STATUSES as string[]).includes(s.status) ? 'hidden @2xl:block' : ''" :title="tr('Tips can be switched off in Settings → General')">
+                {{ tr('Tip:') }} <button v-if="tip.command" type="button" class="font-mono text-toned hover:text-highlighted hover:underline cursor-pointer" @click="useTip(tip)">{{ tip.command }}</button> {{ tip.text }}
               </span>
               <ContextGauge v-if="s.context && !canReply" :context="s.context" class="ml-auto" />
               <StopButton v-if="!deskLive" :session="s" :class="s.context && !canReply ? '' : 'ml-auto'" />
             </div>
             <!-- The message box, laid out like Claude Desktop's: + menu, text, one round button; below it folder and mode on
                  the left, model and context on the right. -->
-            <div v-if="drop.over" class="pointer-events-none absolute inset-1 z-20 grid place-items-center rounded-md border-2 border-dashed border-[var(--obs-accent)] bg-[var(--ui-bg)]/85 text-sm font-medium text-highlighted">Drop files to attach them to your message</div>
+            <div v-if="drop.over" class="pointer-events-none absolute inset-1 z-20 grid place-items-center rounded-md border-2 border-dashed border-[var(--obs-accent)] bg-[var(--ui-bg)]/85 text-sm font-medium text-highlighted">{{ tr('Drop files to attach them to your message') }}</div>
             <form v-if="canReply" class="relative shrink-0 w-full" @submit.prevent="sendReply">
               <CommandMenu
                 v-if="picker.open.value" id="obs-skills" class="absolute inset-x-0 bottom-full mb-1 z-10" :matches="picker.matches.value" :index="picker.index.value" :loading="picker.loading.value"
@@ -827,13 +829,13 @@ const kindIcon = (k: string) => ({
                 <div v-if="deskLive && (s.desk?.remote || s.desk?.chrome)" class="flex flex-wrap items-center gap-1.5 px-3 pt-2">
                   <button
                     v-if="s.desk?.remote" type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-[var(--obs-accent-soft)] text-highlighted ring-1 ring-[var(--obs-accent)]/50 hover:ring-[var(--obs-accent)]"
-                    title="Remote Control is on: this chat is also in the Claude app and on claude.ai. Click for the link or to turn it off." @click="remote?.show()"
+                    :title="tr('Remote Control is on: this chat is also in the Claude app and on claude.ai. Click for the link or to turn it off.')" @click="remote?.show()"
                   >
                     <span class="size-1.5 rounded-full bg-green-500 animate-pulse" aria-hidden="true" /><UIcon name="i-lucide-smartphone" class="size-3" />Remote Control
                   </button>
                   <span
                     v-if="s.desk?.chrome" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-elevated text-highlighted ring-1 ring-[var(--ui-border)]"
-                    title="Claude in Chrome is connected: this chat can use your browser"
+                    :title="tr('Claude in Chrome is connected: this chat can use your browser')"
                   >
                     <UIcon name="i-lucide-chrome" class="size-3" />Chrome
                   </span>
@@ -842,15 +844,15 @@ const kindIcon = (k: string) => ({
                 <div class="flex items-end gap-1 p-1.5">
                   <input ref="fileInput" type="file" multiple class="hidden" @change="addFiles(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''">
                   <UDropdownMenu :items="plusItems" size="sm" :content="{ side: 'top', align: 'start', onCloseAutoFocus: afterPlus }" :ui="MENU_UI">
-                    <UButton icon="i-lucide-plus" size="sm" color="neutral" variant="ghost" class="shrink-0 rounded-full" aria-label="Add files, commands and more" title="Files, commands, permission mode and more" />
+                    <UButton icon="i-lucide-plus" size="sm" color="neutral" variant="ghost" class="shrink-0 rounded-full" :aria-label="tr('Add files, commands and more')" :title="tr('Files, commands, permission mode and more')" />
                   </UDropdownMenu>
-                  <label for="obs-reply" class="sr-only">Reply to Claude</label>
-                  <textarea id="obs-reply" ref="replyBox" v-model="reply" rows="1" :maxlength="deskChat ? 100000 : 8000" :placeholder="deskLive ? 'Message Claude… (/ for commands and skills)' : deskChat ? 'Message Claude to resume this chat…' : s.reply?.mode === 'queue' ? 'Queue a reply for when Claude finishes… (/ for skills)' : 'Reply to Claude… (/ for skills)'" role="combobox" :aria-expanded="picker.open.value" aria-controls="obs-skills" :aria-activedescendant="picker.matches.value.length ? `obs-skills-${picker.index.value}` : undefined" class="block flex-1 min-w-0 resize-none overflow-y-auto max-h-60 bg-transparent px-1.5 py-1.5 text-sm leading-5 text-highlighted placeholder:text-dimmed outline-none" @keydown="onReplyKey" @paste="onReplyPaste" />
+                  <label for="obs-reply" class="sr-only">{{ tr('Reply to Claude') }}</label>
+                  <textarea id="obs-reply" ref="replyBox" v-model="reply" rows="1" :maxlength="deskChat ? 100000 : 8000" :placeholder="deskLive ? tr('Message Claude… (/ for commands and skills)') : deskChat ? tr('Message Claude to resume this chat…') : s.reply?.mode === 'queue' ? tr('Queue a reply for when Claude finishes… (/ for skills)') : tr('Reply to Claude… (/ for skills)')" role="combobox" :aria-expanded="picker.open.value" aria-controls="obs-skills" :aria-activedescendant="picker.matches.value.length ? `obs-skills-${picker.index.value}` : undefined" class="block flex-1 min-w-0 resize-none overflow-y-auto max-h-60 bg-transparent px-1.5 py-1.5 text-sm leading-5 text-highlighted placeholder:text-dimmed outline-none" @keydown="onReplyKey" @paste="onReplyPaste" />
                   <UButton
                     v-if="canInterrupt && !reply.trim() && !files.length" type="button" icon="i-lucide-square" size="sm" color="neutral" class="shrink-0 rounded-full"
-                    :loading="s.stop === 'requested'" aria-label="Stop" title="Stop what Claude is doing now (Esc); the chat stays open" @click="interrupt"
+                    :loading="s.stop === 'requested'" :aria-label="tr('Stop')" :title="tr('Stop what Claude is doing now (Esc); the chat stays open')" @click="interrupt"
                   />
-                  <UButton v-else type="submit" icon="i-lucide-arrow-up" size="sm" class="shrink-0 rounded-full" :loading="sending" :disabled="!reply.trim() && !files.length" :aria-label="sendLabel" :title="`${sendLabel} (Enter) · Shift+Enter for a new line`" />
+                  <UButton v-else type="submit" icon="i-lucide-arrow-up" size="sm" class="shrink-0 rounded-full" :loading="sending" :disabled="!reply.trim() && !files.length" :aria-label="sendLabel" :title="tr('{label} (Enter) · Shift+Enter for a new line', { label: sendLabel })" />
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-x-0.5 px-1.5 pt-1 text-xs text-muted">
@@ -858,9 +860,9 @@ const kindIcon = (k: string) => ({
                   <button type="button" class="obs-chat-chip" :title="s.cwd || s.projectPath"><UIcon name="i-lucide-folder" class="size-3.5 shrink-0" /><span class="max-w-40 truncate">{{ s.projectName }}</span></button>
                 </UDropdownMenu>
                 <UDropdownMenu v-if="deskLive" :items="modeItems" size="sm" :content="{ side: 'top', align: 'start' }" :ui="MENU_UI">
-                  <button type="button" class="obs-chat-chip" title="Permission mode" :aria-label="`Permission mode: ${modeLabel}`"><UIcon name="i-lucide-shield" class="size-3.5 shrink-0" />{{ modeLabel }}</button>
+                  <button type="button" class="obs-chat-chip" :title="tr('Permission mode')" :aria-label="tr('Permission mode: {mode}', { mode: modeLabel })"><UIcon name="i-lucide-shield" class="size-3.5 shrink-0" />{{ modeLabel }}</button>
                 </UDropdownMenu>
-                <span v-else class="min-w-0 truncate px-1.5 text-[11px] text-dimmed">{{ deskChat ? 'Chat closed · sending resumes it' : s.reply?.mode === 'queue' ? "Sends when Claude's turn ends" : s.reply?.until ? `Open ${formatDuration(s.reply.until - now)} more` : '' }}</span>
+                <span v-else class="min-w-0 truncate px-1.5 text-[11px] text-dimmed">{{ deskChat ? tr('Chat closed · sending resumes it') : s.reply?.mode === 'queue' ? tr('Sends when Claude\'s turn ends') : s.reply?.until ? tr('Open {time} more', { time: formatDuration(s.reply.until - now) }) : '' }}</span>
                 <span v-if="replyError || s.desk?.error" class="min-w-0 truncate px-1.5 text-[11px] text-red-600 dark:text-red-400" role="alert" :title="replyError || s.desk?.error || undefined">{{ replyError || s.desk?.error }}</span>
                 <span class="ml-auto flex items-center gap-0.5">
                   <ModelMenu v-if="deskLive && s.desk" :desk="s.desk" @set="setDesk" />
@@ -876,8 +878,8 @@ const kindIcon = (k: string) => ({
           <div v-if="sideOpen" class="space-y-4 min-w-0 p-3" :class="chatH ? '@2xl:h-[var(--side-h)] @2xl:overflow-y-auto @2xl:overscroll-contain' : ''" :style="chatH ? { '--side-h': chatH } : undefined">
             <section class="obs-card">
               <div class="obs-panel-head !min-h-10">
-                <h3 class="obs-panel-title">Subagents</h3>
-                <span class="text-xs text-muted tnum">{{ subagents.length ? `${subagentsLive.length} working of ${subagents.length}` : '0' }}</span>
+                <h3 class="obs-panel-title">{{ tr('Subagents') }}</h3>
+                <span class="text-xs text-muted tnum">{{ subagents.length ? tr('{working} working of {total}', { working: subagentsLive.length, total: subagents.length }) : '0' }}</span>
               </div>
               <ul v-if="subagents.length" class="divide-y divide-[var(--ui-border-muted)]">
                 <li v-for="a in subagentsOrdered" :key="a.id" :data-agent="a.id" class="px-3 py-2 obs-transition" :class="a.id === focusAgent ? 'bg-[var(--obs-accent-soft)]' : ''">
@@ -887,33 +889,33 @@ const kindIcon = (k: string) => ({
                       <span class="text-[13px] font-medium truncate" :class="subagentsLive.includes(a) ? 'text-highlighted' : 'text-muted'">{{ titleCase(a.type) }}</span>
                       <p v-if="a.description" class="text-xs text-muted line-clamp-2">{{ a.description }}</p>
                       <p class="text-[11px] text-dimmed tnum truncate">
-                        <span v-if="a.currentTool && subagentsLive.includes(a)" class="font-mono">{{ a.currentTool }} · </span>{{ formatTokens(totalTokens(a.tokens)) }} tok · {{ a.toolCalls }} tools · {{ formatDuration((a.endedAt ?? now) - a.startedAt) }}
+                        <span v-if="a.currentTool && subagentsLive.includes(a)" class="font-mono">{{ a.currentTool }} · </span>{{ tr('{n} tok', { n: formatTokens(totalTokens(a.tokens)) }) }} · {{ trn(a.toolCalls, '{n} tool', '{n} tools') }} · {{ formatDuration((a.endedAt ?? now) - a.startedAt) }}
                       </p>
                     </div>
                     <div class="shrink-0 flex flex-col items-end gap-1 text-[11px]">
                       <span class="rounded-md px-1.5 py-0.5 font-medium" :class="agentMeta(a).pill">{{ agentMeta(a).label }}</span>
-                      <UButton v-if="deskLive && a.status === 'working'" size="xs" color="neutral" variant="ghost" icon="i-lucide-square" label="Stop" :loading="stoppingTask === a.id" title="Stop only this subagent; the turn goes on" @click="stopTask(a.id)" />
+                      <UButton v-if="deskLive && a.status === 'working'" size="xs" color="neutral" variant="ghost" icon="i-lucide-square" :label="tr('Stop')" :loading="stoppingTask === a.id" :title="tr('Stop only this subagent; the turn goes on')" @click="stopTask(a.id)" />
                       <span class="rounded-md border obs-border bg-elevated px-1.5 leading-4 text-toned whitespace-nowrap" :class="a.model || a.effort ? '' : 'invisible'">{{ modelEffortLabel(a.model, a.effort) ?? '–' }}</span>
                     </div>
                   </div>
                   <details v-if="a.finalMessage" class="mt-1 pl-4" :open="a.id === focusAgent">
-                    <summary class="text-xs text-muted cursor-pointer hover:text-highlighted">Final report</summary>
+                    <summary class="text-xs text-muted cursor-pointer hover:text-highlighted">{{ tr('Final report') }}</summary>
                     <p class="mt-1 text-xs whitespace-pre-wrap rounded-md bg-elevated p-2.5">{{ a.finalMessage }}</p>
                   </details>
                 </li>
               </ul>
-              <p v-else class="px-3 py-3 text-xs text-dimmed">No subagents in this session.</p>
+              <p v-else class="px-3 py-3 text-xs text-dimmed">{{ tr('No subagents in this session.') }}</p>
             </section>
 
             <section class="obs-card">
-              <div class="obs-panel-head !min-h-10"><h3 class="obs-panel-title">Usage</h3></div>
+              <div class="obs-panel-head !min-h-10"><h3 class="obs-panel-title">{{ tr('Usage') }}</h3></div>
               <dl class="px-3 py-2 grid grid-cols-[1fr_auto] gap-y-1.5 text-[13px]">
-                <dt class="text-muted">Tokens</dt><dd class="text-right text-highlighted tnum" :title="s.tokens.asOf ? `as of ${formatClock(s.tokens.asOf, true)}` : 'not read yet'">{{ formatTokens(totalTokens(s.tokens)) }}</dd>
-                <dt class="text-muted">Tool calls</dt><dd class="text-right text-highlighted tnum">{{ s.toolCalls }}<span v-if="s.toolFailures" class="text-red-700 dark:text-red-400"> · {{ s.toolFailures }} failed</span></dd>
-                <dt class="text-muted" title="Time in Needs approval and Your turn">Waited for you</dt><dd class="text-right text-highlighted tnum">{{ formatDuration(s.waitingMs) }}</dd>
+                <dt class="text-muted">{{ tr('Tokens') }}</dt><dd class="text-right text-highlighted tnum" :title="s.tokens.asOf ? tr('as of {time}', { time: formatClock(s.tokens.asOf, true) }) : tr('not read yet')">{{ formatTokens(totalTokens(s.tokens)) }}</dd>
+                <dt class="text-muted">{{ tr('Tool calls') }}</dt><dd class="text-right text-highlighted tnum">{{ s.toolCalls }}<span v-if="s.toolFailures" class="text-red-700 dark:text-red-400"> · {{ tr('{n} failed', { n: s.toolFailures }) }}</span></dd>
+                <dt class="text-muted" :title="tr('Time in Needs approval and Your turn')">{{ tr('Waited for you') }}</dt><dd class="text-right text-highlighted tnum">{{ formatDuration(s.waitingMs) }}</dd>
               </dl>
               <details class="border-t border-[var(--ui-border-muted)]">
-                <summary class="px-3 py-2 text-xs text-muted cursor-pointer hover:text-highlighted">Token breakdown</summary>
+                <summary class="px-3 py-2 text-xs text-muted cursor-pointer hover:text-highlighted">{{ tr('Token breakdown') }}</summary>
                 <dl class="px-3 pb-2 grid grid-cols-[1fr_auto] gap-y-1 text-xs">
                   <template v-for="r in tokenRows" :key="r.label"><dt class="text-muted">{{ r.label }}</dt><dd class="text-right tnum">{{ formatNumber(r.value) }}</dd></template>
                   <template v-if="detail.usageByModel.length > 1">
@@ -930,8 +932,8 @@ const kindIcon = (k: string) => ({
         <!-- Timeline -->
         <div v-else-if="tab === 'timeline'">
           <div class="flex items-center justify-between mb-3">
-            <p class="text-xs text-muted">Reconstructed from recorded events, newest first.</p>
-            <USwitch v-model="hideTools" label="Hide individual tool calls" size="sm" />
+            <p class="text-xs text-muted">{{ tr('Reconstructed from recorded events, newest first.') }}</p>
+            <USwitch v-model="hideTools" :label="tr('Hide individual tool calls')" size="sm" />
           </div>
           <ol class="relative border-l obs-border ml-3 space-y-0.5">
             <li v-for="e in timeline" :key="e.id" class="ml-5 py-1.5">
@@ -952,8 +954,8 @@ const kindIcon = (k: string) => ({
           <table class="w-full text-sm">
             <thead class="text-xs text-muted text-left">
               <tr class="border-b obs-border">
-                <th class="px-3 py-2 font-medium">Time</th><th class="px-3 py-2 font-medium">Agent</th><th class="px-3 py-2 font-medium">Tool</th>
-                <th class="px-3 py-2 font-medium">Input</th><th class="px-3 py-2 font-medium text-right">Duration</th><th class="px-3 py-2 font-medium">Result</th>
+                <th class="px-3 py-2 font-medium">{{ tr('Time') }}</th><th class="px-3 py-2 font-medium">{{ tr('Agent') }}</th><th class="px-3 py-2 font-medium">{{ tr('Tool') }}</th>
+                <th class="px-3 py-2 font-medium">{{ tr('Input') }}</th><th class="px-3 py-2 font-medium text-right">{{ tr('Duration') }}</th><th class="px-3 py-2 font-medium">{{ tr('Result') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -964,13 +966,13 @@ const kindIcon = (k: string) => ({
                 <td class="px-3 py-2 font-mono text-xs text-muted max-w-[340px]"><span class="line-clamp-2 break-all" :title="t.input_summary ?? ''">{{ t.input_summary }}</span></td>
                 <td class="px-3 py-2 text-right tnum text-xs whitespace-nowrap">{{ t.ended_at ? formatDuration(t.duration_ms ?? (t.ended_at - t.started_at)) : formatDuration(now - t.started_at) }}</td>
                 <td class="px-3 py-2 text-xs whitespace-nowrap">
-                  <span v-if="!t.ended_at" class="st-running_tool st-ink inline-flex items-center gap-1"><UIcon name="i-lucide-loader" class="size-3 obs-pulse" />running</span>
-                  <span v-else-if="t.ok === 0" class="text-red-600 dark:text-red-400 inline-flex items-center gap-1" :title="t.error ?? ''"><UIcon name="i-lucide-x" class="size-3" />failed</span>
-                  <span v-else-if="t.ok === 1" class="text-green-700 dark:text-green-400 inline-flex items-center gap-1"><UIcon name="i-lucide-check" class="size-3" />ok</span>
-                  <span v-else class="text-dimmed">closed</span>
+                  <span v-if="!t.ended_at" class="st-running_tool st-ink inline-flex items-center gap-1"><UIcon name="i-lucide-loader" class="size-3 obs-pulse" />{{ tr('running') }}</span>
+                  <span v-else-if="t.ok === 0" class="text-red-600 dark:text-red-400 inline-flex items-center gap-1" :title="t.error ?? ''"><UIcon name="i-lucide-x" class="size-3" />{{ tr('failed') }}</span>
+                  <span v-else-if="t.ok === 1" class="text-green-700 dark:text-green-400 inline-flex items-center gap-1"><UIcon name="i-lucide-check" class="size-3" />{{ tr('ok') }}</span>
+                  <span v-else class="text-dimmed">{{ tr('closed') }}</span>
                 </td>
               </tr>
-              <tr v-if="!detail.tools.length"><td colspan="6" class="px-3 py-8 text-center text-muted">No tool calls yet.</td></tr>
+              <tr v-if="!detail.tools.length"><td colspan="6" class="px-3 py-8 text-center text-muted">{{ tr('No tool calls yet.') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -981,10 +983,10 @@ const kindIcon = (k: string) => ({
             <li v-for="t in detail.tasks" :key="t.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
               <UIcon :name="t.status === 'completed' ? 'i-lucide-circle-check' : t.status === 'in_progress' ? 'i-lucide-circle-dot' : 'i-lucide-circle'" class="size-4 shrink-0" :class="t.status === 'completed' ? 'text-green-600' : t.status === 'in_progress' ? 'text-[var(--obs-accent-mid)] obs-pulse' : 'text-dimmed'" />
               <span :class="t.status === 'completed' ? 'text-muted line-through' : 'text-highlighted'">{{ t.title }}</span>
-              <span v-if="t.status === 'in_progress'" class="ml-auto text-[11px] text-[var(--obs-accent-ink)] font-medium">in progress</span>
+              <span v-if="t.status === 'in_progress'" class="ml-auto text-[11px] text-[var(--obs-accent-ink)] font-medium">{{ tr('in progress') }}</span>
             </li>
           </ul>
-          <p v-else class="p-8 text-center text-sm text-muted">Claude hasn't made a task list in this session.</p>
+          <p v-else class="p-8 text-center text-sm text-muted">{{ tr("Claude hasn't made a task list in this session.") }}</p>
         </div>
 
         <!-- Files -->
@@ -994,15 +996,15 @@ const kindIcon = (k: string) => ({
               <UIcon :name="f.tool === 'Write' ? 'i-lucide-file-plus' : 'i-lucide-file-pen'" class="size-4 text-muted shrink-0" />
               <span class="font-mono text-xs text-highlighted break-all flex-1">{{ f.path }}</span>
               <span class="text-[11px] text-dimmed tnum whitespace-nowrap">{{ f.edits }}× · {{ formatClock(f.ts) }}</span>
-              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-copy" aria-label="Copy path" @click="copyText(f.path, 'Path copied')" />
+              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-copy" :aria-label="tr('Copy path')" @click="copyText(f.path, tr('Path copied'))" />
             </li>
           </ul>
-          <p v-else class="p-8 text-center text-sm text-muted">No files changed yet.</p>
+          <p v-else class="p-8 text-center text-sm text-muted">{{ tr('No files changed yet.') }}</p>
         </div>
 
         <!-- Raw -->
         <div v-else-if="tab === 'raw'" class="space-y-1.5">
-          <p class="text-xs text-muted mb-2">Hook payloads as stored. Secrets are masked and file contents are replaced by their size.</p>
+          <p class="text-xs text-muted mb-2">{{ tr('Hook payloads as stored. Secrets are masked and file contents are replaced by their size.') }}</p>
           <div v-for="e in detail.timeline" :key="e.id" class="obs-card">
             <button type="button" class="w-full flex items-center gap-3 px-3 py-2 text-left text-xs" @click="toggleRaw(e.id)">
               <UIcon :name="openRaw.has(e.id) ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5 text-muted" />

@@ -9,7 +9,7 @@ const pinned = computed(() => isPinned(props.id))
 <template>
   <UButton
     size="xs" :color="pinned ? 'primary' : 'neutral'" :variant="pinned ? 'soft' : 'ghost'" :icon="pinned ? 'i-lucide-pin-off' : 'i-lucide-pin'"
-    :aria-label="pinned ? 'Unpin' : 'Pin to the top of the board'" :aria-pressed="pinned" :title="pinned ? 'Unpin' : 'Pin: keep it first on the board'"
+    :aria-label="pinned ? tr('Unpin') : tr('Pin to the top of the board')" :aria-pressed="pinned" :title="pinned ? tr('Unpin') : tr('Pin: keep it first on the board')"
     :class="corner ? ['absolute right-1.5 bottom-1.5 z-[1] bg-default', pinned ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'] : ''"
     @click.stop="toggle(id)"
   />

@@ -8,7 +8,7 @@ const toast = useToast()
 onMounted(() => load().catch(fail))
 
 const ROBOTS = '-' // a select can't have an empty value
-const options = computed(() => [{ label: 'Robots (built in)', value: ROBOTS }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
+const options = computed(() => [{ label: tr('Robots (built in)'), value: ROBOTS }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
 const pick = (kind: 'captain' | 'bolt') => computed({
   get: () => data.value.current[kind] || ROBOTS,
   set: v => run(`choose ${kind}`, () => choose({ [kind]: v === ROBOTS ? '' : v }))
@@ -18,13 +18,13 @@ const bolt = pick('bolt')
 
 /** What every preview acts out, so a whole theme can be looked through. */
 const STATES = [
-  { label: 'Thinking', captain: 'thinking', bolt: 'thinking' }, { label: 'Running', captain: 'running_tool', bolt: 'typing' }, { label: 'Building', captain: 'running_tool', bolt: 'hammering' },
-  { label: 'Searching', captain: 'waiting_subagent', bolt: 'searching' }, { label: 'Planning', captain: 'thinking', bolt: 'planning' }, { label: 'Needs approval', captain: 'needs_approval', bolt: 'needs_approval' },
-  { label: 'Your turn / Completed', captain: 'your_turn', bolt: 'completed' }, { label: 'Failed', captain: 'failed', bolt: 'failed' }, { label: 'Unresponsive', captain: 'unresponsive', bolt: 'failed' },
-  { label: 'Idle / Stopped', captain: 'idle', bolt: 'stopped' }, { label: 'Ended', captain: 'ended', bolt: 'stopped' }
+  { label: tr('Thinking'), captain: 'thinking', bolt: 'thinking' }, { label: tr('Running'), captain: 'running_tool', bolt: 'typing' }, { label: tr('Building'), captain: 'running_tool', bolt: 'hammering' },
+  { label: tr('Searching'), captain: 'waiting_subagent', bolt: 'searching' }, { label: tr('Planning'), captain: 'thinking', bolt: 'planning' }, { label: tr('Needs approval'), captain: 'needs_approval', bolt: 'needs_approval' },
+  { label: tr('Your turn / Completed'), captain: 'your_turn', bolt: 'completed' }, { label: tr('Failed'), captain: 'failed', bolt: 'failed' }, { label: tr('Unresponsive'), captain: 'unresponsive', bolt: 'failed' },
+  { label: tr('Idle / Stopped'), captain: 'idle', bolt: 'stopped' }, { label: tr('Ended'), captain: 'ended', bolt: 'stopped' }
 ]
-const shown = ref(STATES[0]!.label)
-const state = computed(() => STATES.find(s => s.label === shown.value)!)
+const shown = ref(0)
+const state = computed(() => STATES[shown.value]!)
 const look = computed(() => SESSION_STATUS[state.value.captain as keyof typeof SESSION_STATUS])
 const boltLook = computed(() => (state.value.bolt === 'completed' ? AGENT_STATUS.completed : look.value))
 
@@ -32,7 +32,7 @@ const busy = ref('')
 const problems = ref<{ title: string, items: string[] } | null>(null)
 function fail(e: any) {
   const items: string[] = e?.data?.data?.problems ?? []
-  const title = e?.data?.statusMessage || e?.message || 'That did not work'
+  const title = e?.data?.statusMessage || e?.message || tr('That did not work')
   if (items.length) problems.value = { title, items }
   else toast.add({ title, color: 'error', icon: 'i-lucide-circle-alert' })
 }
@@ -46,7 +46,7 @@ async function add(source: { repo: string } | { folder: string }, key: string) {
   await run(key, async () => {
     const r = await install(source)
     const name = r.themes.installed.find(t => t.id === r.id)?.name
-    toast.add({ title: r.unchanged ? `${name}: you have the newest version` : `${name} is installed`, icon: 'i-lucide-check', duration: 2500 })
+    toast.add({ title: r.unchanged ? tr('{name}: you have the newest version', { name }) : tr('{name} is installed', { name }), icon: 'i-lucide-check', duration: 2500 })
     if ('repo' in source && source.repo === address.value) address.value = ''
   })
 }
@@ -57,7 +57,7 @@ async function addFolder() {
   })
 }
 const again = (t: CrewTheme) => add(t.repo ? { repo: t.repo } : { folder: t.folder! }, t.id)
-const used = (id: string) => [data.value.current.captain === id && 'Main agents', data.value.current.bolt === id && 'Subagents'].filter(Boolean).join(' + ')
+const used = (id: string) => [data.value.current.captain === id && tr('Main agents'), data.value.current.bolt === id && tr('Subagents')].filter(Boolean).join(' + ')
 const more = computed(() => data.value.list.filter(t => !t.installed))
 const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installed])
 </script>
@@ -66,19 +66,19 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
   <div class="space-y-6">
     <section class="space-y-3">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="w-32 text-highlighted">Main agents</span>
-        <USelect v-model="captain" :items="options" size="sm" class="w-56" aria-label="Crew theme of main agents" />
+        <span class="w-32 text-highlighted">{{ tr('Main agents') }}</span>
+        <USelect v-model="captain" :items="options" size="sm" class="w-56" :aria-label="tr('Crew theme of main agents')" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span class="w-32 text-highlighted">Subagents</span>
-        <USelect v-model="bolt" :items="options" size="sm" class="w-56" aria-label="Crew theme of subagents" />
+        <span class="w-32 text-highlighted">{{ tr('Subagents') }}</span>
+        <USelect v-model="bolt" :items="options" size="sm" class="w-56" :aria-label="tr('Crew theme of subagents')" />
       </div>
     </section>
 
     <section>
       <div class="flex flex-wrap items-center gap-3 pb-2 border-b obs-border">
-        <h3 class="flex-1 font-semibold text-highlighted">Installed</h3>
-        <label class="flex items-center gap-2 text-xs text-muted">Show as <USelect v-model="shown" :items="STATES.map(s => s.label)" size="xs" class="w-44" aria-label="Status shown in the previews" /></label>
+        <h3 class="flex-1 font-semibold text-highlighted">{{ tr('Installed') }}</h3>
+        <label class="flex items-center gap-2 text-xs text-muted">{{ tr('Show as') }} <USelect v-model="shown" :items="STATES.map((s, i) => ({ label: s.label, value: i }))" size="xs" class="w-44" :aria-label="tr('Status shown in the previews')" /></label>
       </div>
       <ul class="divide-y divide-[var(--ui-border-muted)]">
         <li v-for="t in cards" :key="t?.id ?? ''" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -88,24 +88,24 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
           </span>
           <div class="flex-1 min-w-40">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium text-highlighted">{{ t?.name ?? 'Robots' }}</span>
+              <span class="font-medium text-highlighted">{{ t?.name ?? tr('Robots') }}</span>
               <span v-if="used(t?.id ?? '')" class="rounded-md px-1.5 py-0.5 text-[11px] bg-[var(--obs-accent-soft)] text-[var(--obs-accent-ink)]">{{ used(t?.id ?? '') }}</span>
             </div>
-            <p v-if="!t" class="text-xs text-muted">Come with Crewdeck.</p>
+            <p v-if="!t" class="text-xs text-muted">{{ tr('Come with Crewdeck.') }}</p>
             <template v-else>
               <p v-if="t.description" class="text-xs text-muted">{{ t.description }}</p>
               <p class="text-xs text-dimmed">
-                By {{ t.author }} · {{ t.licence }} ·
+                {{ tr('By {author}', { author: t.author }) }} · {{ t.licence }} ·
                 <a v-if="t.repo" :href="`https://github.com/${t.repo}/tree/${t.commit}`" target="_blank" rel="noopener noreferrer" class="underline">{{ t.repo }}</a><span v-else class="font-mono" :title="t.folder ?? ''">{{ t.folder }}</span>
               </p>
-              <details v-if="t.warnings.length" class="text-xs text-dimmed"><summary class="cursor-pointer">{{ plural(t.warnings.length, 'note') }} for the maker</summary><p v-for="w in t.warnings" :key="w">{{ w }}</p></details>
+              <details v-if="t.warnings.length" class="text-xs text-dimmed"><summary class="cursor-pointer">{{ trn(t.warnings.length, '{n} note for the maker', '{n} notes for the maker') }}</summary><p v-for="w in t.warnings" :key="w">{{ w }}</p></details>
             </template>
           </div>
           <div class="flex items-center gap-1">
-            <UButton v-if="data.current.captain !== (t?.id ?? '') || data.current.bolt !== (t?.id ?? '')" size="xs" color="neutral" variant="outline" :loading="busy === `use ${t?.id}`" @click="run(`use ${t?.id}`, () => choose({ captain: t?.id ?? '', bolt: t?.id ?? '' }))">Use for all</UButton>
+            <UButton v-if="data.current.captain !== (t?.id ?? '') || data.current.bolt !== (t?.id ?? '')" size="xs" color="neutral" variant="outline" :loading="busy === `use ${t?.id}`" @click="run(`use ${t?.id}`, () => choose({ captain: t?.id ?? '', bolt: t?.id ?? '' }))">{{ tr('Use for all') }}</UButton>
             <template v-if="t">
-              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" :loading="busy === t.id" :title="t.repo ? 'Look for a new version. A broken one is not installed.' : 'Read the folder again'" :aria-label="`Update ${t.name}`" @click="again(t)" />
-              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-trash-2" :loading="busy === `remove ${t.id}`" title="Remove from Crewdeck (its GitHub page or folder stays)" :aria-label="`Remove ${t.name}`" @click="run(`remove ${t.id}`, () => remove(t.id))" />
+              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" :loading="busy === t.id" :title="t.repo ? tr('Look for a new version. A broken one is not installed.') : tr('Read the folder again')" :aria-label="tr('Update {name}', { name: t.name })" @click="again(t)" />
+              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-trash-2" :loading="busy === `remove ${t.id}`" :title="tr('Remove from Crewdeck (its GitHub page or folder stays)')" :aria-label="tr('Remove {name}', { name: t.name })" @click="run(`remove ${t.id}`, () => remove(t.id))" />
             </template>
           </div>
         </li>
@@ -118,28 +118,28 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
     </section>
 
     <section class="space-y-2">
-      <h3 class="font-semibold text-highlighted">Theme list</h3>
-      <p v-if="!more.length" class="text-xs text-muted">{{ data.list.length ? 'You have every theme of the list.' : 'No themes in the list yet.' }}</p>
+      <h3 class="font-semibold text-highlighted">{{ tr('Theme list') }}</h3>
+      <p v-if="!more.length" class="text-xs text-muted">{{ data.list.length ? tr('You have every theme of the list.') : tr('No themes in the list yet.') }}</p>
       <ul v-else class="rounded-md border obs-border divide-y divide-[var(--ui-border-muted)]">
         <li v-for="t in more" :key="t.id" class="flex items-center gap-3 px-3 py-2">
           <div class="flex-1 min-w-0">
             <div class="text-highlighted font-medium">{{ t.name }}</div>
             <div class="text-xs text-muted">{{ t.description }}</div>
-            <div class="text-xs text-dimmed">By {{ t.author }}<template v-if="t.licence"> · {{ t.licence }}</template> · <a :href="`https://github.com/${t.repo}/tree/${t.commit}`" target="_blank" rel="noopener noreferrer" class="underline">{{ t.repo }}</a></div>
+            <div class="text-xs text-dimmed">{{ tr('By {author}', { author: t.author }) }}<template v-if="t.licence"> · {{ t.licence }}</template> · <a :href="`https://github.com/${t.repo}/tree/${t.commit}`" target="_blank" rel="noopener noreferrer" class="underline">{{ t.repo }}</a></div>
           </div>
-          <UButton size="xs" icon="i-lucide-download" :loading="busy === `list ${t.id}`" @click="add({ repo: t.repo }, `list ${t.id}`)">Install</UButton>
+          <UButton size="xs" icon="i-lucide-download" :loading="busy === `list ${t.id}`" @click="add({ repo: t.repo }, `list ${t.id}`)">{{ tr('Install') }}</UButton>
         </li>
       </ul>
     </section>
 
     <section class="space-y-2">
-      <h3 class="font-semibold text-highlighted">Add another one</h3>
+      <h3 class="font-semibold text-highlighted">{{ tr('Add another one') }}</h3>
       <form class="flex flex-wrap items-center gap-2" @submit.prevent="add({ repo: address }, 'address')">
-        <UInput v-model="address" size="sm" class="flex-1 min-w-56" placeholder="https://github.com/owner/crewdeck-theme-name" aria-label="GitHub address of a Crew theme" />
-        <UButton type="submit" size="sm" color="neutral" variant="outline" icon="i-lucide-download" :disabled="!address.trim()" :loading="busy === 'address'">Install</UButton>
-        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-folder-open" :loading="busy === 'folder'" @click="addFolder">From a folder…</UButton>
+        <UInput v-model="address" size="sm" class="flex-1 min-w-56" placeholder="https://github.com/owner/crewdeck-theme-name" :aria-label="tr('GitHub address of a Crew theme')" />
+        <UButton type="submit" size="sm" color="neutral" variant="outline" icon="i-lucide-download" :disabled="!address.trim()" :loading="busy === 'address'">{{ tr('Install') }}</UButton>
+        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-folder-open" :loading="busy === 'folder'" @click="addFolder">{{ tr('From a folder…') }}</UButton>
       </form>
-      <p class="text-xs text-dimmed">A theme is a 3D character with animations. It is checked first, and nothing in it can run. Crewdeck contacts GitHub only when you click Install or Update.</p>
+      <p class="text-xs text-dimmed">{{ tr('A theme is a 3D character with animations. It is checked first, and nothing in it can run. Crewdeck contacts GitHub only when you click Install or Update.') }}</p>
     </section>
   </div>
 </template>

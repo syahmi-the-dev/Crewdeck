@@ -48,12 +48,12 @@ export function useInspector() {
   return { open, close, current }
 }
 
-export async function copyText(text: string, label = 'Copied') {
+export async function copyText(text: string, label = tr('Copied')) {
   try {
     await navigator.clipboard.writeText(text)
     useToast().add({ title: label, description: text.length > 80 ? `${text.slice(0, 80)}…` : text, icon: 'i-lucide-clipboard-check', duration: 2000 })
   } catch {
-    useToast().add({ title: 'Copy failed', color: 'error', duration: 2000 })
+    useToast().add({ title: tr('Copy failed'), color: 'error', duration: 2000 })
   }
 }
 

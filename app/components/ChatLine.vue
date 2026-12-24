@@ -14,7 +14,7 @@ const e = computed(() => props.entry)
 const tool = computed(() => (e.value.kind === 'tool' ? e.value : null))
 const toolName = computed(() => toolLabel(tool.value?.name ?? ''))
 const sizeOf = (v: unknown) => Number(/^\[(\d+) lines/.exec(String(v ?? ''))?.[1] ?? 0)
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+const linesText = (n: number) => trn(n, '{n} line', '{n} lines')
 
 // What Claude Code prints under the call instead of the raw result, where it has a short form.
 const resultSummary = computed(() => {
@@ -22,13 +22,17 @@ const resultSummary = computed(() => {
   if (!t?.result || t.result.error) return null
   const i = t.input ?? {}
   // With a diff: Claude Code's own wording.
-  if (t.diff) return t.name === 'Write' && !t.diff.removed ? `Wrote ${plural(t.diff.added, 'line')}` : `Updated with ${plural(t.diff.added, 'addition')} and ${plural(t.diff.removed, 'removal')}`
+  if (t.diff) {
+    return t.name === 'Write' && !t.diff.removed
+      ? trn(t.diff.added, 'Wrote {n} line', 'Wrote {n} lines')
+      : tr('Updated with {added} and {removed}', { added: trn(t.diff.added, '{n} addition', '{n} additions'), removed: trn(t.diff.removed, '{n} removal', '{n} removals') })
+  }
   switch (t.name) {
-    case 'Read': return t.result.images ? 'Read image' : `Read ${plural(t.result.lines, 'line')}`
-    case 'Write': return `Wrote ${plural(sizeOf(i.content), 'line')}`
-    case 'Edit': return `Updated · +${sizeOf(i.new_string)} −${sizeOf(i.old_string)} lines`
-    case 'MultiEdit': return `Updated · ${Array.isArray(i.edits) ? i.edits.length : 0} edits`
-    default: return t.result.text ? null : 'Done'
+    case 'Read': return t.result.images ? tr('Read image') : trn(t.result.lines, 'Read {n} line', 'Read {n} lines')
+    case 'Write': return trn(sizeOf(i.content), 'Wrote {n} line', 'Wrote {n} lines')
+    case 'Edit': return tr('Updated · +{added} −{removed} lines', { added: sizeOf(i.new_string), removed: sizeOf(i.old_string) })
+    case 'MultiEdit': return tr('Updated · {n} edits', { n: Array.isArray(i.edits) ? i.edits.length : 0 })
+    default: return t.result.text ? null : tr('Done')
   }
 })
 // A finished call whose result is raw output (no short form above): shown collapsed.
@@ -98,7 +102,7 @@ const dot = computed(() => {
       <div class="text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><Markdown v-if="p.code" :text="p.text" class="my-1.5 whitespace-normal" /><a v-else-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
     </div>
     <AttachmentList v-if="e.attachments?.length" :files="e.attachments" class="max-w-[85%]" />
-    <span class="h-4 text-[11px] text-dimmed transition-opacity opacity-0 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 pointer-coarse:opacity-100"><button v-if="rewind" type="button" class="mr-1.5 underline hover:text-highlighted cursor-pointer" title="Go back to just before this message: restore files, the conversation or both" @click="emit('rewind')">Rewind</button>{{ e.via === 'observer' ? 'from Crewdeck · ' : '' }}{{ formatClock(e.ts) }}</span>
+    <span class="h-4 text-[11px] text-dimmed transition-opacity opacity-0 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 pointer-coarse:opacity-100"><button v-if="rewind" type="button" class="mr-1.5 underline hover:text-highlighted cursor-pointer" :title="tr('Go back to just before this message: restore files, the conversation or both')" @click="emit('rewind')">{{ tr('Rewind') }}</button>{{ e.via === 'observer' ? `${tr('from Crewdeck')} · ` : '' }}{{ formatClock(e.ts) }}</span>
   </div>
 
   <!-- Desktop look: Claude's text, plain -->
@@ -111,23 +115,23 @@ const dot = computed(() => {
       <div class="min-w-0 flex-1 text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><Markdown v-if="p.code" :text="p.text" class="my-1.5 whitespace-normal" /><a v-else-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
     </div>
     <AttachmentList v-if="e.attachments?.length" :files="e.attachments" class="pl-5" />
-    <span class="pl-5 text-[11px] text-dimmed">{{ e.via === 'observer' ? 'from Crewdeck · ' : '' }}{{ formatClock(e.ts) }}<button v-if="rewind" type="button" class="ml-2 underline hover:text-highlighted cursor-pointer" title="Go back to just before this message: restore files, the conversation or both" @click="emit('rewind')">Rewind</button></span>
+    <span class="pl-5 text-[11px] text-dimmed">{{ e.via === 'observer' ? `${tr('from Crewdeck')} · ` : '' }}{{ formatClock(e.ts) }}<button v-if="rewind" type="button" class="ml-2 underline hover:text-highlighted cursor-pointer" :title="tr('Go back to just before this message: restore files, the conversation or both')" @click="emit('rewind')">{{ tr('Rewind') }}</button></span>
   </div>
 
   <!-- Thinking: a summary when Claude Code shares it (New Chat), otherwise only that Claude thought -->
   <div v-else-if="e.kind === 'thinking'" class="pl-0.5 text-[13px] italic text-dimmed">
     <template v-if="live">
-      <div class="flex items-center gap-1.5 not-italic"><span class="obs-pulse" aria-hidden="true">✻</span><span class="italic">Thinking…</span></div>
+      <div class="flex items-center gap-1.5 not-italic"><span class="obs-pulse" aria-hidden="true">✻</span><span class="italic">{{ tr('Thinking…') }}</span></div>
       <p v-if="e.text" class="mt-1 ml-5 whitespace-pre-wrap line-clamp-6">{{ e.text }}</p>
     </template>
     <details v-else-if="e.text" class="group">
       <summary class="cursor-pointer list-none flex items-center gap-1.5 hover:text-muted">
-        <span class="not-italic" aria-hidden="true">∴</span><span class="truncate">Thought · {{ e.text.split('\n')[0] }}</span>
+        <span class="not-italic" aria-hidden="true">∴</span><span class="truncate">{{ tr('Thought · {text}', { text: e.text.split('\n')[0] }) }}</span>
         <UIcon name="i-lucide-chevron-right" class="size-3 shrink-0 not-italic group-open:rotate-90 transition-transform" />
       </summary>
       <p class="mt-1 ml-5 whitespace-pre-wrap">{{ e.text }}</p>
     </details>
-    <div v-else class="flex items-center gap-1.5"><span class="not-italic" aria-hidden="true">∴</span>Thought</div>
+    <div v-else class="flex items-center gap-1.5"><span class="not-italic" aria-hidden="true">∴</span>{{ tr('Thought') }}</div>
   </div>
 
   <!-- Claude's text -->
@@ -147,13 +151,13 @@ const dot = computed(() => {
     <summary class="flex gap-2 items-baseline min-w-0 cursor-pointer list-none hover:[&_.obs-tool-name]:underline">
       <span v-if="!bubbles || !tool!.result || tool!.result.error" class="relative top-[-1px] size-1.5 shrink-0 rounded-full self-center" :class="dot" aria-hidden="true" />
       <span class="min-w-0 truncate" :title="tool!.summary ?? ''"><span class="obs-tool-name font-semibold text-highlighted">{{ toolName }}</span><span v-if="tool!.summary" class="text-muted">({{ tool!.summary }})</span></span>
-      <span class="shrink-0 text-dimmed">{{ plural(tool!.result!.lines, 'line') }}</span>
+      <span class="shrink-0 text-dimmed">{{ linesText(tool!.result!.lines) }}</span>
       <UIcon name="i-lucide-chevron-right" class="size-3 shrink-0 self-center text-dimmed group-open:rotate-90 transition-transform" />
     </summary>
     <div class="flex gap-2 pl-0.5 text-muted min-w-0">
       <span v-if="!bubbles" class="text-dimmed select-none" aria-hidden="true">⎿</span>
       <Markdown v-if="jsonResult" :text="`\`\`\`json\n${jsonResult}\n\`\`\``" class="min-w-0 flex-1 mt-1" />
-      <pre v-else class="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12.5px]" :class="tool!.result!.error ? 'text-red-700 dark:text-red-400' : ''">{{ tool!.result!.text }}<span v-if="moreLines > 0" class="text-dimmed">{{ `\n… +${moreLines} lines` }}</span></pre>
+      <pre v-else class="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12.5px]" :class="tool!.result!.error ? 'text-red-700 dark:text-red-400' : ''">{{ tool!.result!.text }}<span v-if="moreLines > 0" class="text-dimmed">{{ `\n${tr('… +{n} lines', { n: moreLines })}` }}</span></pre>
     </div>
   </details>
 
@@ -163,7 +167,7 @@ const dot = computed(() => {
       <span v-if="!bubbles || !tool!.result || tool!.result.error" class="relative top-[-1px] size-1.5 shrink-0 rounded-full self-center" :class="dot" aria-hidden="true" />
       <span class="min-w-0 truncate" :title="tool.summary ?? ''"><span class="font-semibold text-highlighted">{{ toolName }}</span><button
         v-if="tool.summary && fileRef" type="button" class="text-muted hover:text-highlighted underline decoration-dotted decoration-[var(--obs-accent)] underline-offset-2"
-        :title="`Open ${tool.input?.file_path ?? ''} in the code panel`" @click="openFile"
+        :title="tr('Open {path} in the code panel', { path: tool.input?.file_path ?? '' })" @click="openFile"
       >({{ tool.summary }})</button><span v-else-if="tool.summary" class="text-muted">({{ tool.summary }})</span></span>
     </div>
     <div class="flex gap-2 pl-0.5 text-muted min-w-0">
@@ -174,7 +178,7 @@ const dot = computed(() => {
             <span aria-hidden="true">{{ t.status === 'completed' ? '☒' : '☐' }}</span><span class="font-sans text-[13px]">{{ t.content }}</span>
           </li>
         </ul>
-        <span v-else-if="!tool.result" class="obs-pulse">{{ live ? 'Preparing…' : 'Running…' }}</span>
+        <span v-else-if="!tool.result" class="obs-pulse">{{ live ? tr('Preparing…') : tr('Running…') }}</span>
         <template v-else-if="resultSummary">
           <span>{{ resultSummary }}</span>
           <DiffView v-if="tool.diff" :diff="tool.diff" class="font-mono" />

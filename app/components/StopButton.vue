@@ -15,7 +15,7 @@ async function call(method: 'POST' | 'DELETE') {
   try {
     await $fetch(`/api/sessions/${props.session.id}/stop`, { method })
   } catch (e: any) {
-    error.value = e?.statusMessage || 'Could not stop'
+    error.value = e?.statusMessage || tr('Could not stop')
   } finally {
     busy.value = false
   }
@@ -25,10 +25,10 @@ async function call(method: 'POST' | 'DELETE') {
 <template>
   <span v-if="(working || (session.desk?.alive && session.status === 'needs_approval')) && session.stop" class="inline-flex items-center gap-2 shrink-0 text-[11px]">
     <template v-if="session.stop === 'requested'">
-      <span class="text-muted">Stopping at the next tool call</span>
-      <button type="button" class="underline text-muted hover:text-highlighted" :disabled="busy" @click.stop="call('DELETE')">Undo</button>
+      <span class="text-muted">{{ tr('Stopping at the next tool call') }}</span>
+      <button type="button" class="underline text-muted hover:text-highlighted" :disabled="busy" @click.stop="call('DELETE')">{{ tr('Undo') }}</button>
     </template>
-    <UButton v-else size="xs" color="error" variant="outline" icon="i-lucide-square" :loading="busy" :title="session.desk?.alive ? 'Stop what Claude is doing now (like Esc in Claude Code); the chat stays open' : 'The agent stops at its next tool call; text it is writing now still finishes'" @click.stop="call('POST')">Stop</UButton>
+    <UButton v-else size="xs" color="error" variant="outline" icon="i-lucide-square" :loading="busy" :title="session.desk?.alive ? tr('Stop what Claude is doing now (like Esc in Claude Code); the chat stays open') : tr('The agent stops at its next tool call; text it is writing now still finishes')" @click.stop="call('POST')">{{ tr('Stop') }}</UButton>
     <span v-if="error" class="text-red-600 dark:text-red-400">{{ error }}</span>
   </span>
 </template>

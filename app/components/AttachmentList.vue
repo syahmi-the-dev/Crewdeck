@@ -28,18 +28,18 @@ const pdf = ref<Attachment | null>(null)
   <div class="flex flex-col items-end gap-1.5 min-w-0">
     <div v-if="images.length" class="flex flex-wrap justify-end gap-1.5">
       <template v-for="(f, i) in images" :key="f.ref">
-        <span v-if="missing.has(f.ref)" class="obs-file text-dimmed"><UIcon :name="ICON.image" class="size-3.5 shrink-0" /><span class="truncate">{{ f.name }} · no longer available</span></span>
-        <button v-else type="button" class="rounded-md cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]" :aria-label="`Open image ${f.name}`" @click="shown = i">
+        <span v-if="missing.has(f.ref)" class="obs-file text-dimmed"><UIcon :name="ICON.image" class="size-3.5 shrink-0" /><span class="truncate">{{ tr('{name} · no longer available', { name: f.name }) }}</span></span>
+        <button v-else type="button" class="rounded-md cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]" :aria-label="tr('Open image {name}', { name: f.name })" @click="shown = i">
           <img :src="url(f)" :alt="f.name" loading="lazy" :class="small ? 'h-6 max-w-11' : 'h-28 max-w-56'" class="object-cover rounded-md border obs-border bg-elevated" @error="gone(f)">
         </button>
       </template>
     </div>
     <template v-for="f in others" :key="f.ref">
-      <span v-if="missing.has(f.ref)" class="obs-file text-dimmed"><UIcon :name="ICON[f.kind]" class="size-3.5 shrink-0" /><span class="truncate">{{ f.name }} · no longer available</span></span>
+      <span v-if="missing.has(f.ref)" class="obs-file text-dimmed"><UIcon :name="ICON[f.kind]" class="size-3.5 shrink-0" /><span class="truncate">{{ tr('{name} · no longer available', { name: f.name }) }}</span></span>
       <video v-else-if="f.kind === 'video'" :src="url(f)" controls preload="metadata" class="max-h-72 max-w-full rounded-md border obs-border bg-black" :aria-label="f.name" @error="gone(f)" />
       <audio v-else-if="f.kind === 'audio'" :src="url(f)" controls preload="metadata" class="max-w-full" :aria-label="f.name" @error="gone(f)" />
       <button v-else-if="f.kind === 'pdf'" type="button" class="obs-file hover:bg-elevated cursor-pointer" @click="pdf = f">
-        <UIcon :name="ICON.pdf" class="size-3.5 shrink-0" /><span class="truncate">{{ f.name }}</span><span class="text-dimmed shrink-0">· Open</span>
+        <UIcon :name="ICON.pdf" class="size-3.5 shrink-0" /><span class="truncate">{{ f.name }}</span><span class="text-dimmed shrink-0">· {{ tr('Open') }}</span>
       </button>
       <a v-else :href="url(f)" download class="obs-file hover:bg-elevated">
         <UIcon :name="ICON.file" class="size-3.5 shrink-0" /><span class="truncate">{{ f.name }}</span><UIcon name="i-lucide-download" class="size-3.5 shrink-0 text-dimmed" />
@@ -47,25 +47,25 @@ const pdf = ref<Attachment | null>(null)
     </template>
 
     <UModal
-      :open="!!current" :title="current?.name ?? 'Image'" :description="images.length > 1 ? `${(shown ?? 0) + 1} of ${images.length} · arrow keys to move` : undefined"
+      :open="!!current" :title="current?.name ?? tr('Image')" :description="images.length > 1 ? tr('{n} of {total} · arrow keys to move', { n: (shown ?? 0) + 1, total: images.length }) : undefined"
       :ui="{ content: 'w-full sm:max-w-[min(1200px,95vw)]' }" @update:open="(v: boolean) => { if (!v) shown = null }"
     >
       <template #body>
         <div v-if="current" class="relative flex items-center justify-center min-h-40">
           <img :src="url(current)" :alt="current.name" class="max-h-[72vh] max-w-full object-contain rounded-md">
           <template v-if="images.length > 1">
-            <UButton icon="i-lucide-chevron-left" color="neutral" variant="solid" class="absolute left-1" aria-label="Previous image" @click="step(-1)" />
-            <UButton icon="i-lucide-chevron-right" color="neutral" variant="solid" class="absolute right-1" aria-label="Next image" @click="step(1)" />
+            <UButton icon="i-lucide-chevron-left" color="neutral" variant="solid" class="absolute left-1" :aria-label="tr('Previous image')" @click="step(-1)" />
+            <UButton icon="i-lucide-chevron-right" color="neutral" variant="solid" class="absolute right-1" :aria-label="tr('Next image')" @click="step(1)" />
           </template>
         </div>
-        <div v-if="current" class="mt-2 text-right text-xs"><a :href="url(current)" target="_blank" class="underline text-muted hover:text-highlighted">Open original</a></div>
+        <div v-if="current" class="mt-2 text-right text-xs"><a :href="url(current)" target="_blank" class="underline text-muted hover:text-highlighted">{{ tr('Open original') }}</a></div>
       </template>
     </UModal>
 
     <UModal :open="!!pdf" :title="pdf?.name ?? 'PDF'" :ui="{ content: 'w-full sm:max-w-[min(1100px,95vw)]' }" @update:open="(v: boolean) => { if (!v) pdf = null }">
       <template #body>
         <iframe v-if="pdf" :src="url(pdf)" :title="pdf.name" class="w-full h-[75vh] rounded-md border obs-border bg-white" />
-        <div v-if="pdf" class="mt-2 text-right text-xs"><a :href="url(pdf)" target="_blank" class="underline text-muted hover:text-highlighted">Open in a new tab</a></div>
+        <div v-if="pdf" class="mt-2 text-right text-xs"><a :href="url(pdf)" target="_blank" class="underline text-muted hover:text-highlighted">{{ tr('Open in a new tab') }}</a></div>
       </template>
     </UModal>
   </div>

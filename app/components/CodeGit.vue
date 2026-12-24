@@ -22,7 +22,7 @@ async function loadLog() {
   try {
     log.value = await $fetch<Log | RepoLog>('/api/git/log', { query: { root: props.root, limit: settings.value?.gitCommits ?? 30 } })
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.message || 'Could not read the repository'
+    error.value = e?.data?.statusMessage || e?.message || tr('Could not read the repository')
   } finally {
     loading.value = false
   }
@@ -32,7 +32,7 @@ async function loadLog() {
 const rows = computed(() => {
   const l = log.value
   if (!l?.repo) return []
-  return [...(l.dirty ? [{ id: 'worktree', short: '', subject: 'Uncommitted changes', author: '', date: 0 }] : []),
+  return [...(l.dirty ? [{ id: 'worktree', short: '', subject: tr('Uncommitted changes'), author: '', date: 0 }] : []),
     ...l.commits.map(c => ({ id: c.hash, short: c.short, subject: c.subject, author: c.author, date: c.date }))]
 })
 const selected = ref<string[]>([])
@@ -69,7 +69,7 @@ watch(span, async (s) => {
     const r = await $fetch<GitFile[]>('/api/git/files', { query: { root: props.root, from: s.from, to: s.to } })
     if (mine === call) files.value = r
   } catch (e: any) {
-    if (mine === call) error.value = e?.data?.statusMessage || e?.message || 'Could not list the changes'
+    if (mine === call) error.value = e?.data?.statusMessage || e?.message || tr('Could not list the changes')
   } finally {
     if (mine === call) filesLoading.value = false
   }
@@ -80,7 +80,7 @@ watch(() => `${props.root}|${settings.value?.gitCommits ?? 30}`, () => { selecte
 function openFile(f: GitFile) {
   const s = span.value
   if (!s || !log.value?.repo) return
-  const label = s.from === s.to ? (s.to === 'worktree' ? 'uncommitted' : rows.value.find(r => r.id === s.to)!.short) : `${s.count} selected`
+  const label = s.from === s.to ? (s.to === 'worktree' ? tr('uncommitted') : rows.value.find(r => r.id === s.to)!.short) : tr('{n} selected', { n: s.count })
   emit('open', { root: props.root, from: s.from, to: s.to, path: f.path, oldPath: f.oldPath, label, abs: `${log.value.top}/${f.path}` })
 }
 const STATUS: Record<string, { label: string, cls: string }> = {
@@ -91,23 +91,23 @@ const STATUS: Record<string, { label: string, cls: string }> = {
   C: { label: 'C', cls: 'text-sky-600 dark:text-sky-400' }
 }
 const fullPath = (p: string) => log.value?.repo ? `${log.value.top}/${p}`.toLowerCase() : ''
-const when = (ts: number) => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const when = (ts: number) => new Date(ts).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 </script>
 
 <template>
   <div class="h-full flex flex-col min-h-0 text-[12.5px]">
     <div class="h-8 shrink-0 flex items-center gap-1.5 px-2 border-b obs-border">
       <UIcon name="i-lucide-git-branch" class="size-3.5 shrink-0 text-dimmed" />
-      <span class="min-w-0 truncate text-highlighted" :title="log?.repo ? log.top : ''">{{ log?.repo ? (log.branch ?? 'detached') : 'Git' }}</span>
-      <UButton class="ml-auto" size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" :loading="loading" aria-label="Refresh" title="Refresh" @click="loadLog" />
+      <span class="min-w-0 truncate text-highlighted" :title="log?.repo ? log.top : ''">{{ log?.repo ? (log.branch ?? tr('detached')) : 'Git' }}</span>
+      <UButton class="ml-auto" size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" :loading="loading" :aria-label="tr('Refresh')" :title="tr('Refresh')" @click="loadLog" />
     </div>
     <p v-if="error" class="px-2 py-1.5 text-error break-words">{{ error }}</p>
-    <p v-if="loading && !log" class="p-3 text-muted inline-flex items-center gap-2" role="status"><UIcon name="i-lucide-loader" class="size-3.5 animate-spin" />Reading the repository…</p>
-    <p v-else-if="log && !log.repo" class="p-3 text-muted">This folder is not a git repository.</p>
+    <p v-if="loading && !log" class="p-3 text-muted inline-flex items-center gap-2" role="status"><UIcon name="i-lucide-loader" class="size-3.5 animate-spin" />{{ tr('Reading the repository…') }}</p>
+    <p v-else-if="log && !log.repo" class="p-3 text-muted">{{ tr('This folder is not a git repository.') }}</p>
 
     <template v-else-if="log?.repo">
       <!-- Top: commits -->
-      <ul class="flex-1 min-h-0 overflow-y-auto select-none" role="listbox" aria-label="Commits" aria-multiselectable="true">
+      <ul class="flex-1 min-h-0 overflow-y-auto select-none" role="listbox" :aria-label="tr('Commits')" aria-multiselectable="true">
         <li
           v-for="(r, i) in rows" :key="r.id" role="option" :aria-selected="selected.includes(r.id)"
           class="px-2 py-1 cursor-pointer border-b border-[var(--ui-border-muted)]"
@@ -117,16 +117,16 @@ const when = (ts: number) => new Date(ts).toLocaleDateString(undefined, { day: '
           <div class="truncate text-highlighted" :class="r.id === 'worktree' ? 'italic' : ''" :title="r.subject">{{ r.subject }}</div>
           <div v-if="r.id !== 'worktree'" class="flex gap-1.5 text-[11px] text-dimmed"><span class="font-mono">{{ r.short }}</span><span class="truncate">{{ r.author }}</span><span class="ml-auto shrink-0">{{ when(r.date) }}</span></div>
         </li>
-        <li v-if="!rows.length" class="p-3 text-muted">No commits yet.</li>
+        <li v-if="!rows.length" class="p-3 text-muted">{{ tr('No commits yet.') }}</li>
       </ul>
 
       <!-- Bottom: files changed across the selection -->
       <div class="flex-1 min-h-0 flex flex-col border-t obs-border">
         <div class="h-7 shrink-0 flex items-center px-2 text-[11px] text-dimmed border-b obs-border">
-          <template v-if="span">{{ files?.length ?? '…' }} files changed<template v-if="span.count > 1"> · {{ span.count }} commits combined</template><template v-if="span.gaps"> (with those between)</template></template>
-          <template v-else>Select commits to see their changes</template>
+          <template v-if="span">{{ tr('{n} files changed', { n: files?.length ?? '…' }) }}<template v-if="span.count > 1"> · {{ tr('{n} commits combined', { n: span.count }) }}</template><template v-if="span.gaps"> {{ tr('(with those between)') }}</template></template>
+          <template v-else>{{ tr('Select commits to see their changes') }}</template>
         </div>
-        <ul class="flex-1 min-h-0 overflow-y-auto" aria-label="Changed files">
+        <ul class="flex-1 min-h-0 overflow-y-auto" :aria-label="tr('Changed files')">
           <li v-for="f in files ?? []" :key="f.path">
             <button
               type="button" class="w-full flex items-center gap-1.5 px-2 py-0.5 text-left"
@@ -139,7 +139,7 @@ const when = (ts: number) => new Date(ts).toLocaleDateString(undefined, { day: '
               <span class="min-w-0 truncate text-[11px] text-dimmed">{{ f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '' }}</span>
             </button>
           </li>
-          <li v-if="filesLoading" class="p-2 text-muted inline-flex items-center gap-2" role="status"><UIcon name="i-lucide-loader" class="size-3.5 animate-spin" />Reading the changes…</li>
+          <li v-if="filesLoading" class="p-2 text-muted inline-flex items-center gap-2" role="status"><UIcon name="i-lucide-loader" class="size-3.5 animate-spin" />{{ tr('Reading the changes…') }}</li>
         </ul>
       </div>
     </template>

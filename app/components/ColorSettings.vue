@@ -6,9 +6,9 @@ const dark = computed(() => colorMode.value === 'dark')
 const bgKey = computed(() => (dark.value ? 'bgDark' as const : 'bgLight' as const))
 
 const BASE = computed(() => [
-  { key: bgKey.value, label: 'Background', hint: `Of the ${dark.value ? 'dark' : 'light'} theme; the other theme has its own. Kept ${dark.value ? 'dark' : 'light'} enough to read on.`, probe: 'bg-default' },
-  { key: 'accent' as const, label: 'Accent', hint: 'Selected things, the logo, links and meters.', probe: 'bg-[var(--obs-accent)]' },
-  { key: 'button' as const, label: 'Main buttons', hint: 'New chat, Save, Approve. Follows the accent until you choose one.', probe: 'bg-[var(--obs-btn)]' }
+  { key: bgKey.value, label: tr('Background'), hint: dark.value ? tr('Of the dark theme; the other theme has its own. Kept dark enough to read on.') : tr('Of the light theme; the other theme has its own. Kept light enough to read on.'), probe: 'bg-default' },
+  { key: 'accent' as const, label: tr('Accent'), hint: tr('Selected things, the logo, links and meters.'), probe: 'bg-[var(--obs-accent)]' },
+  { key: 'button' as const, label: tr('Main buttons'), hint: tr('New chat, Save, Approve. Follows the accent until you choose one.'), probe: 'bg-[var(--obs-btn)]' }
 ])
 
 // A colour field shows #rrggbb only: read what is on the screen now, whatever way it was written.
@@ -51,19 +51,19 @@ const value = (e: Event) => (e.target as HTMLInputElement).value
           <div class="text-xs text-muted">{{ b.hint }}</div>
         </div>
         <span class="hidden" :class="b.probe" :data-probe="b.key" aria-hidden="true" />
-        <input type="color" class="obs-swatch" :value="colors[b.key] ?? shown[b.key] ?? '#000000'" :aria-label="`${b.label} colour`" @input="setBase(b.key, value($event))">
-        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-ccw" :class="colors[b.key] ? '' : 'invisible'" :aria-label="`${b.label}: back to the default`" title="Back to the default" @click="setBase(b.key)" />
+        <input type="color" class="obs-swatch" :value="colors[b.key] ?? shown[b.key] ?? '#000000'" :aria-label="tr('{name} colour', { name: b.label })" @input="setBase(b.key, value($event))">
+        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-ccw" :class="colors[b.key] ? '' : 'invisible'" :aria-label="tr('{name}: back to the default', { name: b.label })" :title="tr('Back to the default')" @click="setBase(b.key)" />
       </div>
     </section>
 
     <section>
       <div class="flex items-end gap-3 pb-2 border-b obs-border">
         <div class="flex-1 min-w-0">
-          <h3 class="font-semibold text-highlighted">Robot status</h3>
-          <p class="text-xs text-muted">Cards, labels and subagents use the same colours. The border follows the fill until you choose one.</p>
+          <h3 class="font-semibold text-highlighted">{{ tr('Robot status') }}</h3>
+          <p class="text-xs text-muted">{{ tr('Cards, labels and subagents use the same colours. The border follows the fill until you choose one.') }}</p>
         </div>
-        <span class="w-9 text-center text-[11px] text-muted">Fill</span>
-        <span class="w-9 text-center text-[11px] text-muted">Border</span>
+        <span class="w-9 text-center text-[11px] text-muted">{{ tr('Fill') }}</span>
+        <span class="w-9 text-center text-[11px] text-muted">{{ tr('Border') }}</span>
         <span class="w-6" />
       </div>
       <ul class="divide-y divide-[var(--ui-border-muted)]">
@@ -73,18 +73,18 @@ const value = (e: Event) => (e.target as HTMLInputElement).value
           </span>
           <span class="hidden" :class="COLOR_LOOKS[k].ring" :data-probe="`${k}.ring`" aria-hidden="true" />
           <span class="flex-1 min-w-0">
-            <span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" :class="COLOR_LOOKS[k].pill"><UIcon :name="COLOR_LOOKS[k].icon" class="size-3.5" />{{ COLOR_LOOKS[k].label }}{{ k === 'ended' ? ' / Stopped' : '' }}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" :class="COLOR_LOOKS[k].pill"><UIcon :name="COLOR_LOOKS[k].icon" class="size-3.5" />{{ k === 'ended' ? tr('{status} / Stopped', { status: COLOR_LOOKS[k].label }) : COLOR_LOOKS[k].label }}</span>
           </span>
-          <input type="color" class="obs-swatch" :value="colors.status[k]?.fill ?? shown[`${k}.fill`] ?? '#000000'" :aria-label="`${COLOR_LOOKS[k].label}: fill colour`" @input="setStatus(k, 'fill', value($event))">
-          <input type="color" class="obs-swatch" :value="colors.status[k]?.ring ?? shown[`${k}.ring`] ?? '#000000'" :aria-label="`${COLOR_LOOKS[k].label}: border colour`" @input="setStatus(k, 'ring', value($event))">
-          <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-ccw" :class="colors.status[k] ? '' : 'invisible'" :aria-label="`${COLOR_LOOKS[k].label}: back to the default`" title="Back to the default" @click="resetStatus(k)" />
+          <input type="color" class="obs-swatch" :value="colors.status[k]?.fill ?? shown[`${k}.fill`] ?? '#000000'" :aria-label="tr('{name}: fill colour', { name: COLOR_LOOKS[k].label })" @input="setStatus(k, 'fill', value($event))">
+          <input type="color" class="obs-swatch" :value="colors.status[k]?.ring ?? shown[`${k}.ring`] ?? '#000000'" :aria-label="tr('{name}: border colour', { name: COLOR_LOOKS[k].label })" @input="setStatus(k, 'ring', value($event))">
+          <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-ccw" :class="colors.status[k] ? '' : 'invisible'" :aria-label="tr('{name}: back to the default', { name: COLOR_LOOKS[k].label })" :title="tr('Back to the default')" @click="resetStatus(k)" />
         </li>
       </ul>
     </section>
 
     <div class="flex items-center gap-3">
-      <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-ccw" :disabled="!anyColor(colors)" @click="set({ status: {} })">All back to the defaults</UButton>
-      <span class="text-xs text-dimmed">Colours belong to this browser and apply at once. Text on a colour turns black or white by itself.</span>
+      <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-ccw" :disabled="!anyColor(colors)" @click="set({ status: {} })">{{ tr('All back to the defaults') }}</UButton>
+      <span class="text-xs text-dimmed">{{ tr('Colours belong to this browser and apply at once. Text on a colour turns black or white by itself.') }}</span>
     </div>
   </div>
 </template>

@@ -85,7 +85,7 @@ async function ensureEditor() {
   return editor
 }
 
-const discardOk = () => !dirty.value || window.confirm(`Discard your unsaved changes to ${fileName.value}?`)
+const discardOk = () => !dirty.value || window.confirm(tr('Discard your unsaved changes to {name}?', { name: fileName.value }))
 
 // Loads a file into the editor (or the preview) and returns its path, or null when it didn't open (or a newer load
 // started). `keep`: a tab's state to restore: its unsaved text, code view and scroll position.
@@ -131,9 +131,9 @@ async function load(path: string, lines: { from: number | null, to: number | nul
   } catch (e: any) {
     ignoreChange = false
     if (mine !== loadSeq) return null
-    const msg = e?.data?.statusMessage || e?.statusMessage || 'Could not open this file'
+    const msg = e?.data?.statusMessage || e?.statusMessage || tr('Could not open this file')
     // A file is already open: keep it (and any edits), say why the other one didn't open.
-    if (file.value || diff.value) toast.add({ title: `Not opened: ${path.split(/[\\/]/).pop()}`, description: msg, color: 'warning', icon: 'i-lucide-triangle-alert' })
+    if (file.value || diff.value) toast.add({ title: tr('Not opened: {name}', { name: path.split(/[\\/]/).pop() }), description: msg, color: 'warning', icon: 'i-lucide-triangle-alert' })
     else error.value = `${msg} · ${path}`
     return null
   } finally {
@@ -236,7 +236,7 @@ async function activate(t: Tab, lines?: { from: number | null, to: number | null
 }
 function closeTab(t: Tab) {
   const name = t.path.split(/[\\/]/).pop()
-  if (tabDirty(t) && !window.confirm(`Discard your unsaved changes to ${name}?`)) return
+  if (tabDirty(t) && !window.confirm(tr('Discard your unsaved changes to {name}?', { name }))) return
   const i = tabs.value.indexOf(t)
   tabs.value = tabs.value.filter(x => x !== t)
   if (t.key !== activeKey.value) return
@@ -349,7 +349,7 @@ async function openDiff(p: GitPick, top = 0) {
     const d = await $fetch<{ binary: boolean, text: string, kinds: ('add' | 'del' | null)[] }>('/api/git/diff', { query: { root: p.root, from: p.from, to: p.to, path: p.path, oldPath: p.oldPath ?? undefined } })
     if (mine !== diffSeq) return
     if (d.binary) {
-      toast.add({ title: `${p.path.split('/').pop()} is a binary file`, description: 'Its changes cannot be shown.', icon: 'i-lucide-info' })
+      toast.add({ title: tr('{name} is a binary file', { name: p.path.split('/').pop() }), description: tr('Its changes cannot be shown.'), icon: 'i-lucide-info' })
       return
     }
     const ed = await ensureEditor()
@@ -370,7 +370,7 @@ async function openDiff(p: GitPick, top = 0) {
     else addTab({ key: DIFF_TAB, path: p.abs, diff: p, from: null, to: null, top: 0 })
   } catch (e: any) {
     ignoreChange = false
-    if (mine === diffSeq) toast.add({ title: 'Changes not shown', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    if (mine === diffSeq) toast.add({ title: tr('Changes not shown'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     if (mine === diffSeq) { loading.value = false; pendingDiff.value = null }
   }
@@ -393,10 +393,10 @@ async function save(force = false) {
     previewRev.value++
     dirty.value = false
     banner.value = null
-    toast.add({ title: `Saved ${fileName.value}`, icon: 'i-lucide-check', duration: 1800 })
+    toast.add({ title: tr('Saved {name}', { name: fileName.value }), icon: 'i-lucide-check', duration: 1800 })
   } catch (e: any) {
     if (e?.statusCode === 409 || e?.response?.status === 409) banner.value = 'conflict'
-    else toast.add({ title: 'Not saved', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    else toast.add({ title: tr('Not saved'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     saving.value = false
   }
@@ -463,7 +463,7 @@ const fileList = ref<string[]>([])
 const filesLoading = ref(false)
 let filesRoot = ''
 async function openFiles() {
-  if (!root.value) { toast.add({ title: 'No folder', description: 'Open a session first: Go to file searches its folder.', icon: 'i-lucide-info' }); return }
+  if (!root.value) { toast.add({ title: tr('No folder'), description: tr('Open a session first: Go to file searches its folder.'), icon: 'i-lucide-info' }); return }
   palette.value = 'files'
   if (filesRoot === root.value && fileList.value.length) return
   filesLoading.value = true
@@ -472,7 +472,7 @@ async function openFiles() {
     fileList.value = r.files
     filesRoot = root.value
   } catch (e: any) {
-    toast.add({ title: 'Files not listed', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Files not listed'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     filesLoading.value = false
   }
@@ -483,9 +483,10 @@ const symbolItems = ref<PaletteItem[]>([])
 async function openSymbols() {
   const text = diff.value || (file.value && !file.value.binary) ? (isMd.value && !showCode.value ? mdText.value : editor?.text() ?? '') : ''
   const name = diff.value?.path ?? file.value?.path ?? ''
-  if (!name || file.value?.binary) { toast.add({ title: 'No symbols', description: 'Open a code file first.', icon: 'i-lucide-info' }); return }
+  if (!name || file.value?.binary) { toast.add({ title: tr('No symbols'), description: tr('Open a code file first.'), icon: 'i-lucide-info' }); return }
   const { findSymbols, SYMBOL_ICON } = await import('~/utils/symbols')
-  symbolItems.value = findSymbols(text, name).map(s => ({ key: `${s.line}:${s.name}`, label: `${'  '.repeat(s.depth)}${s.name}`.trimStart(), detail: `${s.kind} · ${s.line}`, icon: SYMBOL_ICON[s.kind], line: s.line }))
+  const kinds = { function: tr('function'), method: tr('method'), class: tr('class'), type: tr('type'), heading: tr('heading') }
+  symbolItems.value = findSymbols(text, name).map(s => ({ key: `${s.line}:${s.name}`, label: `${'  '.repeat(s.depth)}${s.name}`.trimStart(), detail: `${kinds[s.kind]} · ${s.line}`, icon: SYMBOL_ICON[s.kind], line: s.line }))
   palette.value = 'symbols'
 }
 function onPick(item: PaletteItem) {
@@ -568,7 +569,7 @@ function drag(e: PointerEvent) {
 const rangeLabel = computed(() => {
   const { from, to } = range.value
   if (!from) return ''
-  return to && to !== from ? `Lines ${from}–${to}` : `Line ${from}`
+  return to && to !== from ? tr('Lines {from}–{to}', { from, to }) : tr('Line {n}', { n: from })
 })
 </script>
 
@@ -581,48 +582,48 @@ const rangeLabel = computed(() => {
       tabindex="-1"
       class="fixed left-0 inset-y-0 z-[45] flex flex-col outline-none border-r obs-border bg-[var(--obs-surface)] shadow-xl max-w-[100vw]"
       :style="{ width: `${width}px` }"
-      aria-label="Code"
+      :aria-label="tr('Code')"
     >
       <header class="h-10 shrink-0 flex items-center gap-1 pl-1.5 pr-1 border-b obs-border">
         <UIcon :name="diff ? 'i-lucide-file-diff' : 'i-lucide-file-code-2'" class="size-4 shrink-0 text-dimmed ml-1" />
         <span v-if="diff" class="min-w-0 truncate font-mono text-[12.5px] text-highlighted" :title="diff.abs">{{ diff.path }}</span>
-        <span v-if="diff" class="shrink-0 rounded-sm bg-[var(--obs-accent-soft)] px-1.5 text-[11.5px] text-toned">changes · {{ diff.label }} · read-only</span>
-        <span v-else class="min-w-0 truncate font-mono text-[12.5px] text-highlighted" :title="file?.path">{{ shownPath || 'Code' }}</span>
-        <span v-if="dirty" class="obs-dot bg-amber-500 shrink-0" title="Unsaved changes" aria-label="Unsaved changes" />
+        <span v-if="diff" class="shrink-0 rounded-sm bg-[var(--obs-accent-soft)] px-1.5 text-[11.5px] text-toned">{{ tr('changes · {label} · read-only', { label: diff.label }) }}</span>
+        <span v-else class="min-w-0 truncate font-mono text-[12.5px] text-highlighted" :title="file?.path">{{ shownPath || tr('Code') }}</span>
+        <span v-if="dirty" class="obs-dot bg-amber-500 shrink-0" :title="tr('Unsaved changes')" :aria-label="tr('Unsaved changes')" />
         <span v-if="rangeLabel" class="shrink-0 inline-flex items-center gap-0.5 rounded-sm bg-[var(--obs-accent-soft)] pl-1.5 text-[11.5px] text-toned tnum">
           {{ rangeLabel }}
-          <button type="button" class="px-1 text-dimmed hover:text-highlighted" title="Clear the highlight (Esc in the editor)" aria-label="Clear the highlight" @click="clearRange"><UIcon name="i-lucide-x" class="size-3 align-[-2px]" /></button>
+          <button type="button" class="px-1 text-dimmed hover:text-highlighted" :title="tr('Clear the highlight (Esc in the editor)')" :aria-label="tr('Clear the highlight')" @click="clearRange"><UIcon name="i-lucide-x" class="size-3 align-[-2px]" /></button>
         </span>
         <div class="ml-auto flex items-center gap-0.5 shrink-0">
           <UButton
             v-if="range.from" size="xs" color="neutral" :variant="dim ? 'soft' : 'ghost'" icon="i-lucide-sun-dim"
-            :aria-pressed="dim" title="Dim the other lines" aria-label="Dim the other lines" @click="dim = !dim"
+            :aria-pressed="dim" :title="tr('Dim the other lines')" :aria-label="tr('Dim the other lines')" @click="dim = !dim"
           />
           <template v-if="canRender && !diff && !file?.binary">
-            <UButton v-if="showCode" size="xs" color="neutral" variant="ghost" icon="i-lucide-eye" label="Preview" title="Show it rendered" @click="toggleMd" />
-            <UButton v-else size="xs" color="neutral" variant="ghost" icon="i-lucide-code" label="Show code" title="Show and edit the source" @click="toggleMd" />
+            <UButton v-if="showCode" size="xs" color="neutral" variant="ghost" icon="i-lucide-eye" :label="tr('Preview')" :title="tr('Show it rendered')" @click="toggleMd" />
+            <UButton v-else size="xs" color="neutral" variant="ghost" icon="i-lucide-code" :label="tr('Show code')" :title="tr('Show and edit the source')" @click="toggleMd" />
           </template>
           <UButton
             v-if="rendered && !isMd && previewSrc" size="xs" color="neutral" variant="ghost" icon="i-lucide-external-link"
-            :to="previewSrc" target="_blank" external title="Open the preview in a new tab" aria-label="Open the preview in a new tab"
+            :to="previewSrc" target="_blank" external :title="tr('Open the preview in a new tab')" :aria-label="tr('Open the preview in a new tab')"
           />
           <template v-if="diff">
-            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-chevron-up" title="Previous change" aria-label="Previous change" @click="editor?.jumpChange(-1)" />
-            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-chevron-down" title="Next change" aria-label="Next change" @click="editor?.jumpChange(1)" />
+            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-chevron-up" :title="tr('Previous change')" :aria-label="tr('Previous change')" @click="editor?.jumpChange(-1)" />
+            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-chevron-down" :title="tr('Next change')" :aria-label="tr('Next change')" @click="editor?.jumpChange(1)" />
           </template>
-          <UButton v-if="root" size="xs" color="neutral" variant="ghost" icon="i-lucide-search" :title="`Go to file (${formatCombo(hotkeys.quickOpen)}) · symbol (${formatCombo(hotkeys.goToSymbol)}) · find (${formatCombo(hotkeys.findInFile)})`" aria-label="Go to file" @click="openFiles" />
-          <UButton v-if="file" size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-cw" title="Reload from disk" aria-label="Reload from disk" @click="reload" />
-          <UButton v-if="file && !file.binary" size="xs" color="primary" :variant="dirty ? 'solid' : 'ghost'" icon="i-lucide-save" :loading="saving" :disabled="!dirty" :title="`Save (${isMac ? '⌘' : 'Ctrl+'}S)`" aria-label="Save" @click="save()" />
-          <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" title="Close" aria-label="Close the code panel" @click="closePanel" />
+          <UButton v-if="root" size="xs" color="neutral" variant="ghost" icon="i-lucide-search" :title="tr('Go to file ({file}) · symbol ({symbol}) · find ({find})', { file: formatCombo(hotkeys.quickOpen), symbol: formatCombo(hotkeys.goToSymbol), find: formatCombo(hotkeys.findInFile) })" :aria-label="tr('Go to file')" @click="openFiles" />
+          <UButton v-if="file" size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-cw" :title="tr('Reload from disk')" :aria-label="tr('Reload from disk')" @click="reload" />
+          <UButton v-if="file && !file.binary" size="xs" color="primary" :variant="dirty ? 'solid' : 'ghost'" icon="i-lucide-save" :loading="saving" :disabled="!dirty" :title="tr('Save ({keys})', { keys: `${isMac ? '⌘' : 'Ctrl+'}S` })" :aria-label="tr('Save')" @click="save()" />
+          <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :title="tr('Close')" :aria-label="tr('Close the code panel')" @click="closePanel" />
         </div>
       </header>
 
-      <div v-if="tabs.length" class="obs-code-tabs shrink-0 flex items-end overflow-x-auto border-b obs-border obs-surface-2" role="tablist" aria-label="Open files">
+      <div v-if="tabs.length" class="obs-code-tabs shrink-0 flex items-end overflow-x-auto border-b obs-border obs-surface-2" role="tablist" :aria-label="tr('Open files')">
         <div
           v-for="t in tabs" :key="t.key" role="tab" :aria-selected="t.key === activeKey" tabindex="0"
           class="group relative shrink-0 flex items-center gap-1 h-8 max-w-56 pl-2 pr-1 border-r obs-border cursor-pointer select-none text-[12px]"
           :class="t.key === activeKey ? 'bg-[var(--obs-surface)] text-highlighted' : 'text-muted hover:text-default hover:bg-elevated/50'"
-          :title="t.diff ? `Changes · ${t.diff.label} · ${t.diff.path}` : t.path"
+          :title="t.diff ? tr('Changes · {label} · {path}', { label: t.diff.label, path: t.diff.path }) : t.path"
           @click="activate(t)" @keydown.enter.prevent="activate(t)" @mousedown.middle.prevent @auxclick.middle.prevent="closeTab(t)"
         >
           <span v-if="t.key === activeKey" class="absolute inset-x-0 top-0 h-0.5 bg-[var(--obs-accent)]" aria-hidden="true" />
@@ -631,9 +632,9 @@ const rangeLabel = computed(() => {
           <span v-if="tabLabel(t).dir" class="truncate text-dimmed text-[11px]">{{ tabLabel(t).dir }}</span>
           <button
             type="button" class="relative size-4 shrink-0 grid place-items-center rounded-sm hover:bg-accented"
-            :title="`Close (${formatCombo(hotkeys.closeTab)} · middle-click)`" :aria-label="`Close ${tabLabel(t).name}`" @click.stop="closeTab(t)"
+            :title="tr('Close ({key} · middle-click)', { key: formatCombo(hotkeys.closeTab) })" :aria-label="tr('Close {name}', { name: tabLabel(t).name })" @click.stop="closeTab(t)"
           >
-            <span v-if="tabDirty(t)" class="obs-dot bg-amber-500 group-hover:hidden" aria-label="Unsaved changes" />
+            <span v-if="tabDirty(t)" class="obs-dot bg-amber-500 group-hover:hidden" :aria-label="tr('Unsaved changes')" />
             <UIcon name="i-lucide-x" class="size-3" :class="tabDirty(t) ? 'hidden group-hover:block' : t.key === activeKey ? '' : 'opacity-0 group-hover:opacity-100'" />
           </button>
         </div>
@@ -641,38 +642,38 @@ const rangeLabel = computed(() => {
 
       <div v-if="banner" class="shrink-0 flex items-center gap-2 px-3 py-1.5 text-[12.5px] border-b obs-border bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
         <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
-        <span v-if="banner === 'gone'" class="flex-1">This file was deleted or moved on disk.</span>
-        <span v-else class="flex-1">{{ banner === 'conflict' ? 'Not saved: the file changed on disk since you opened it.' : 'The file changed on disk (Claude may have edited it). You have unsaved changes here.' }}</span>
+        <span v-if="banner === 'gone'" class="flex-1">{{ tr('This file was deleted or moved on disk.') }}</span>
+        <span v-else class="flex-1">{{ banner === 'conflict' ? tr('Not saved: the file changed on disk since you opened it.') : tr('The file changed on disk (Claude may have edited it). You have unsaved changes here.') }}</span>
         <template v-if="banner !== 'gone'">
-          <UButton size="xs" color="neutral" variant="outline" label="Load theirs" @click="dirty = false; reload()" />
-          <UButton size="xs" color="warning" variant="solid" label="Overwrite with mine" @click="save(true)" />
+          <UButton size="xs" color="neutral" variant="outline" :label="tr('Load theirs')" @click="dirty = false; reload()" />
+          <UButton size="xs" color="warning" variant="solid" :label="tr('Overwrite with mine')" @click="save(true)" />
         </template>
-        <UButton v-else size="xs" color="neutral" variant="outline" label="Save as new" :disabled="!dirty" @click="save(true)" />
+        <UButton v-else size="xs" color="neutral" variant="outline" :label="tr('Save as new')" :disabled="!dirty" @click="save(true)" />
       </div>
 
       <div class="flex-1 min-h-0 flex">
         <!-- A: rail. Clicking the open mode again hides its column. -->
-        <div class="w-9 shrink-0 flex flex-col items-center gap-1 py-1.5 border-r obs-border" role="toolbar" aria-orientation="vertical" aria-label="Panel mode">
+        <div class="w-9 shrink-0 flex flex-col items-center gap-1 py-1.5 border-r obs-border" role="toolbar" aria-orientation="vertical" :aria-label="tr('Panel mode')">
           <UButton
             icon="i-lucide-files" size="sm" color="neutral" :variant="mode === 'code' && showTree ? 'soft' : 'ghost'" :disabled="!root"
-            :aria-pressed="mode === 'code'" aria-label="Files" title="Files" @click="railClick('code')"
+            :aria-pressed="mode === 'code'" :aria-label="tr('Files')" :title="tr('Files')" @click="railClick('code')"
           />
           <UButton
             icon="i-lucide-git-branch" size="sm" color="neutral" :variant="mode === 'git' && showTree ? 'soft' : 'ghost'" :disabled="!root"
-            :aria-pressed="mode === 'git'" aria-label="Git changes" title="Git: commits and their changes" @click="railClick('git')"
+            :aria-pressed="mode === 'git'" :aria-label="tr('Git changes')" :title="tr('Git: commits and their changes')" @click="railClick('git')"
           />
           <UButton
             icon="i-lucide-search" size="sm" color="neutral" :variant="mode === 'search' && showTree ? 'soft' : 'ghost'" :disabled="!root"
-            :aria-pressed="mode === 'search'" aria-label="Search in files" :title="`Search in files (${formatCombo(hotkeys.searchFiles)})`" @click="railClick('search')"
+            :aria-pressed="mode === 'search'" :aria-label="tr('Search in files')" :title="tr('Search in files ({key})', { key: formatCombo(hotkeys.searchFiles) })" @click="railClick('search')"
           />
         </div>
         <!-- B: folder tree, or commits (top) and changed files (bottom) -->
-        <nav v-if="showTree && root" class="relative shrink-0 border-r obs-border obs-surface-2 min-h-0" :style="{ width: `${treeW}px` }" :aria-label="mode === 'git' ? 'Git' : mode === 'search' ? 'Search' : 'Files'">
+        <nav v-if="showTree && root" class="relative shrink-0 border-r obs-border obs-surface-2 min-h-0" :style="{ width: `${treeW}px` }" :aria-label="mode === 'git' ? 'Git' : mode === 'search' ? tr('Search') : tr('Files')">
           <CodeTree v-if="mode === 'code'" :root="root" :current="file?.path ?? null" @open="openFromTree" />
           <CodeSearch v-else-if="mode === 'search'" ref="searcher" :root="root" :dirty="dirtyPaths" @open="openHit" @replaced="poll" />
           <CodeGit v-else :root="root" :current="(pendingDiff ?? diff)?.abs ?? null" :busy="!!pendingDiff" @open="openDiff" />
           <div
-            role="separator" aria-orientation="vertical" aria-label="Resize the file tree" :aria-valuenow="treeW" tabindex="0" title="Drag to resize · double-click to reset"
+            role="separator" aria-orientation="vertical" :aria-label="tr('Resize the file tree')" :aria-valuenow="treeW" tabindex="0" :title="tr('Drag to resize · double-click to reset')"
             class="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none select-none outline-none hover:bg-[var(--obs-accent)]/40 focus-visible:bg-[var(--obs-accent)]/60"
             @pointerdown="dragTree" @mousedown.prevent @dblclick="setTreeW(TREE_DEFAULT)"
             @keydown.left.prevent="setTreeW(treeW - 24)" @keydown.right.prevent="setTreeW(treeW + 24)"
@@ -681,13 +682,13 @@ const rangeLabel = computed(() => {
         <div class="flex-1 min-w-0 min-h-0 relative">
           <CodePalette
             v-if="palette" :key="palette" :items="palette === 'files' ? fileItems : symbolItems" :loading="palette === 'files' && filesLoading" :keep-order="palette === 'symbols'"
-            :placeholder="palette === 'files' ? `Go to a file in ${root.split('/').pop()}…` : 'Go to a function, class or heading…'"
-            :empty="palette === 'symbols' ? 'No functions, classes or headings found in this file' : undefined"
+            :placeholder="palette === 'files' ? tr('Go to a file in {folder}…', { folder: root.split('/').pop() }) : tr('Go to a function, class or heading…')"
+            :empty="palette === 'symbols' ? tr('No functions, classes or headings found in this file') : undefined"
             @pick="onPick" @close="palette = null"
           />
           <div ref="host" class="absolute inset-0" :class="file || diff ? '' : 'invisible'" />
           <!-- Another file or diff on its way: the old one stays, dimmed, until the new one is there. -->
-          <div v-if="loading && (file || diff)" class="absolute inset-0 z-[2] grid place-items-center bg-[var(--obs-surface)]/60" role="status" aria-label="Opening">
+          <div v-if="loading && (file || diff)" class="absolute inset-0 z-[2] grid place-items-center bg-[var(--obs-surface)]/60" role="status" :aria-label="tr('Opening')">
             <UIcon name="i-lucide-loader" class="size-5 text-muted animate-spin" />
           </div>
           <div v-if="rendered && isMd" class="absolute inset-0 z-[1] overflow-y-auto bg-[var(--obs-surface)] px-6 py-5 text-sm" @click.capture="onMdClick">
@@ -697,16 +698,16 @@ const rangeLabel = computed(() => {
             <FilePreview :url="previewSrc" :kind="kind" :name="fileName" :rev="previewRev" />
           </div>
           <div v-if="!file && !diff" class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">
-            <p v-if="loading" class="inline-flex items-center gap-2"><UIcon name="i-lucide-loader" class="size-4 animate-spin" />Opening…</p>
+            <p v-if="loading" class="inline-flex items-center gap-2"><UIcon name="i-lucide-loader" class="size-4 animate-spin" />{{ tr('Opening…') }}</p>
             <p v-else-if="error" class="text-error break-all">{{ error }}</p>
-            <p v-else-if="mode === 'git'">Select one or more commits, then a changed file.</p>
-            <p v-else>Click a file name in the conversation, or pick one from the tree.</p>
+            <p v-else-if="mode === 'git'">{{ tr('Select one or more commits, then a changed file.') }}</p>
+            <p v-else>{{ tr('Click a file name in the conversation, or pick one from the tree.') }}</p>
           </div>
         </div>
       </div>
 
       <div
-        role="separator" aria-orientation="vertical" aria-label="Resize the code panel" :aria-valuenow="width" tabindex="0" title="Drag to resize"
+        role="separator" aria-orientation="vertical" :aria-label="tr('Resize the code panel')" :aria-valuenow="width" tabindex="0" :title="tr('Drag to resize')"
         class="absolute inset-y-0 -right-1 w-2 cursor-col-resize touch-none select-none outline-none hover:bg-[var(--obs-accent)]/40 focus-visible:bg-[var(--obs-accent)]/60"
         @pointerdown="drag" @mousedown.prevent
         @keydown.left.prevent="setWidth(width - 40)" @keydown.right.prevent="setWidth(width + 40)"

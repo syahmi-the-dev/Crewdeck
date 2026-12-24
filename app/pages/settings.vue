@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Deep link for Settings. The same panel opens as a modal from the navbar on every page.
-useHead({ title: 'Settings · Crewdeck' })
+useHead({ title: `${tr('Settings')} · Crewdeck` })
 </script>
 
 <template>

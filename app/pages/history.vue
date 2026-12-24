@@ -2,7 +2,7 @@
 import type { SessionView } from '#shared/types'
 import { totalTokens } from '#shared/types'
 
-useHead({ title: 'History · Crewdeck' })
+useHead({ title: `${tr('History')} · Crewdeck` })
 const route = useRoute()
 const router = useRouter()
 const { open } = useInspector()
@@ -16,9 +16,9 @@ const page = ref(0)
 const PAGE = 40
 
 const { data: projects } = useFetch<{ id: string, name: string }[]>('/api/projects')
-const projectOptions = computed(() => [{ value: 'all', label: 'All projects' }, ...(projects.value ?? []).map(p => ({ value: p.id, label: titleCase(p.name) }))])
-const statusOptions = [{ value: 'all', label: 'Any outcome' }, ...STATUS_ORDER.map(s => ({ value: s, label: SESSION_STATUS[s].label }))]
-const rangeOptions = [{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: 'all', label: 'All time' }]
+const projectOptions = computed(() => [{ value: 'all', label: tr('All projects') }, ...(projects.value ?? []).map(p => ({ value: p.id, label: titleCase(p.name) }))])
+const statusOptions = [{ value: 'all', label: tr('Any outcome') }, ...STATUS_ORDER.map(s => ({ value: s, label: SESSION_STATUS[s].label }))]
+const rangeOptions = [{ value: '1', label: tr('Today') }, { value: '7', label: tr('Last 7 days') }, { value: '30', label: tr('Last 30 days') }, { value: 'all', label: tr('All time') }]
 
 const query = computed(() => ({
   q: search.value || undefined,
@@ -56,22 +56,22 @@ const popoverFilters = computed(() => Number(status.value !== 'all') + Number(pr
 <template>
   <div class="px-4 sm:px-6 py-6 max-w-[1200px] mx-auto space-y-4">
     <header class="flex flex-wrap items-center gap-2 min-h-8">
-      <h1 class="obs-page-title">History</h1>
-      <span class="text-xs text-muted tnum">{{ formatNumber(data?.total ?? 0) }} sessions</span>
-      <span v-if="search" class="text-xs text-muted">matching “{{ search }}”</span>
+      <h1 class="obs-page-title">{{ tr('History') }}</h1>
+      <span class="text-xs text-muted tnum">{{ tr('{n} sessions', { n: formatNumber(data?.total ?? 0) }) }}</span>
+      <span v-if="search" class="text-xs text-muted">{{ tr('matching “{search}”', { search }) }}</span>
       <div class="ml-auto flex flex-wrap items-center gap-2">
-        <UButton v-if="filtersActive" size="xs" color="neutral" variant="ghost" icon="i-lucide-filter-x" @click="reset">Reset</UButton>
-        <USelect v-model="range" :items="rangeOptions" size="sm" class="w-36" aria-label="Date range" />
+        <UButton v-if="filtersActive" size="xs" color="neutral" variant="ghost" icon="i-lucide-filter-x" @click="reset">{{ tr('Reset') }}</UButton>
+        <USelect v-model="range" :items="rangeOptions" size="sm" class="w-36" :aria-label="tr('Date range')" />
         <UPopover :content="{ align: 'end' }">
           <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-list-filter">
-            Filter<span v-if="popoverFilters" class="ml-0.5 min-w-4 h-4 px-1 rounded-sm bg-elevated text-[11px] leading-4 tnum">{{ popoverFilters }}</span>
+            {{ tr('Filter') }}<span v-if="popoverFilters" class="ml-0.5 min-w-4 h-4 px-1 rounded-sm bg-elevated text-[11px] leading-4 tnum">{{ popoverFilters }}</span>
           </UButton>
           <template #content>
             <div class="w-72 p-3 space-y-3 text-[13px]">
-              <label class="flex items-center justify-between gap-3 text-muted">Project
+              <label class="flex items-center justify-between gap-3 text-muted">{{ tr('Project') }}
                 <USelect v-model="project" :items="projectOptions" size="sm" class="w-44" />
               </label>
-              <label class="flex items-center justify-between gap-3 text-muted">Status
+              <label class="flex items-center justify-between gap-3 text-muted">{{ tr('Status') }}
                 <USelect v-model="status" :items="statusOptions" size="sm" class="w-44" />
               </label>
             </div>
@@ -83,7 +83,7 @@ const popoverFilters = computed(() => Number(status.value !== 'all') + Number(pr
     <div class="obs-card overflow-x-auto">
       <table class="obs-table min-w-[920px]">
         <thead>
-          <tr><th>Started</th><th>Project</th><th>Task</th><th>Status</th><th class="!text-right">Duration</th><th class="!text-right">Tokens</th><th class="!text-right">Tools</th><th>Model</th></tr>
+          <tr><th>{{ tr('Started') }}</th><th>{{ tr('Project') }}</th><th>{{ tr('Task') }}</th><th>{{ tr('Status') }}</th><th class="!text-right">{{ tr('Duration') }}</th><th class="!text-right">{{ tr('Tokens') }}</th><th class="!text-right">{{ tr('Tools') }}</th><th>{{ tr('Model') }}</th></tr>
         </thead>
         <tbody :class="loading === 'pending' ? 'opacity-60' : ''">
           <tr v-for="s in data?.items ?? []" :key="s.id" tabindex="0" class="hover:bg-elevated/50 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--obs-accent)]" @click="open(s.id)" @keydown.enter="open(s.id)">
@@ -92,7 +92,7 @@ const popoverFilters = computed(() => Number(status.value !== 'all') + Number(pr
             <td class="max-w-[380px]">
               <span class="line-clamp-1" :title="s.lastPrompt ?? ''">{{ s.title || s.lastPrompt || s.currentTask || '—' }}</span>
               <span v-if="s.failureReason" class="block text-xs text-red-700 dark:text-red-400 line-clamp-1">{{ formatFailureReason(s.failureReason) }}</span>
-              <span v-if="data?.matches?.[s.id]" class="mt-0.5 flex items-start gap-1.5 text-xs text-muted" :title="`${data.matches[s.id]!.role === 'user' ? 'You' : 'Claude'} · ${formatDateTime(data.matches[s.id]!.ts)}`">
+              <span v-if="data?.matches?.[s.id]" class="mt-0.5 flex items-start gap-1.5 text-xs text-muted" :title="`${data.matches[s.id]!.role === 'user' ? tr('You') : 'Claude'} · ${formatDateTime(data.matches[s.id]!.ts)}`">
                 <UIcon :name="data.matches[s.id]!.role === 'user' ? 'i-lucide-user' : 'i-lucide-bot'" class="size-3.5 mt-px shrink-0" />
                 <span class="line-clamp-2 break-words"><template v-for="(p, i) in parts(data.matches[s.id]!.text)" :key="i"><mark v-if="p.hit" class="rounded-sm bg-[var(--obs-accent-soft)] text-highlighted">{{ p.t }}</mark><template v-else>{{ p.t }}</template></template></span>
               </span>
@@ -102,21 +102,21 @@ const popoverFilters = computed(() => Number(status.value !== 'all') + Number(pr
             </td>
             <td class="text-right tnum text-xs whitespace-nowrap">{{ formatDuration((s.endedAt ?? s.lastEventAt) - s.startedAt) }}</td>
             <td class="text-right tnum text-xs">{{ formatTokens(totalTokens(s.tokens)) }}</td>
-            <td class="text-right tnum text-xs whitespace-nowrap">{{ s.toolCalls }}<span v-if="s.toolFailures" class="text-red-700 dark:text-red-400"> · {{ s.toolFailures }} failed</span></td>
+            <td class="text-right tnum text-xs whitespace-nowrap">{{ s.toolCalls }}<span v-if="s.toolFailures" class="text-red-700 dark:text-red-400"> · {{ tr('{n} failed', { n: s.toolFailures }) }}</span></td>
             <td class="text-xs whitespace-nowrap">
               <span v-if="sessionModelEffort(s)" class="rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-[11px] text-toned">{{ sessionModelEffort(s) }}</span>
               <span v-else class="text-muted">—</span>
             </td>
           </tr>
-          <tr v-if="data && !data.items.length"><td colspan="8" class="!py-10 text-center text-muted">No sessions match these filters.</td></tr>
+          <tr v-if="data && !data.items.length"><td colspan="8" class="!py-10 text-center text-muted">{{ tr('No sessions match these filters.') }}</td></tr>
         </tbody>
       </table>
     </div>
 
     <div v-if="data && data.total > PAGE" class="flex items-center justify-end gap-2 text-xs">
-      <span class="text-muted tnum">{{ page * PAGE + 1 }}–{{ Math.min((page + 1) * PAGE, data.total) }} of {{ data.total }}</span>
-      <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-chevron-left" :disabled="page === 0" aria-label="Previous page" @click="page--" />
-      <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-chevron-right" :disabled="(page + 1) * PAGE >= data.total" aria-label="Next page" @click="page++" />
+      <span class="text-muted tnum">{{ tr('{from}–{to} of {total}', { from: page * PAGE + 1, to: Math.min((page + 1) * PAGE, data.total), total: data.total }) }}</span>
+      <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-chevron-left" :disabled="page === 0" :aria-label="tr('Previous page')" @click="page--" />
+      <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-chevron-right" :disabled="(page + 1) * PAGE >= data.total" :aria-label="tr('Next page')" @click="page++" />
     </div>
   </div>
 </template>

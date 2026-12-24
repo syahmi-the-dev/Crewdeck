@@ -12,11 +12,11 @@ defineEmits<{ pick: [label: string] }>()
     <div v-if="actions.length" class="flex flex-wrap items-center gap-2">
       <UButton
         v-for="(a, i) in actions" :key="i" size="sm" color="neutral" :variant="i ? 'outline' : 'solid'" :disabled="!canSend || sending"
-        :title="canSend ? `Send “${a}”` : 'This session takes no replies from here right now: answer in Claude'" @click="$emit('pick', a)"
+        :title="canSend ? tr('Send “{label}”', { label: a }) : tr('This session takes no replies from here right now: answer in Claude')" @click="$emit('pick', a)"
       >
-        {{ a }}<span v-if="!i && canSend" class="ml-1 inline-flex gap-0.5" title="With the reply box empty"><UKbd size="sm" value="ctrl" /><UKbd size="sm" value="enter" /></span>
+        {{ a }}<span v-if="!i && canSend" class="ml-1 inline-flex gap-0.5" :title="tr('With the reply box empty')"><UKbd size="sm" value="ctrl" /><UKbd size="sm" value="enter" /></span>
       </UButton>
-      <span v-if="!canSend" class="text-xs text-dimmed">Answer in Claude</span>
+      <span v-if="!canSend" class="text-xs text-dimmed">{{ tr('Answer in Claude') }}</span>
     </div>
   </div>
 </template>

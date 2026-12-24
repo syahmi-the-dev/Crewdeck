@@ -44,7 +44,7 @@ export function useTriage(queue: Readonly<Ref<SessionView[]>>, enabled: Readonly
     const n = i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length
     const s = list[n]!
     highlight.value = s.id
-    announce.value = `${n + 1} of ${list.length} needing you: ${titleCase(s.projectName)}, ${sessionMeta(s).label}. ${s.title || s.currentTask || ''}`
+    announce.value = `${tr('{n} of {total} needing you: {name}, {status}.', { n: n + 1, total: list.length, name: titleCase(s.projectName), status: sessionMeta(s).label })} ${s.title || s.currentTask || ''}`
     nextTick(() => document.querySelector(`[data-session-id="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'nearest' }))
   }
 
@@ -74,7 +74,7 @@ export function useTriage(queue: Readonly<Ref<SessionView[]>>, enabled: Readonly
   async function decide(s: SessionView, behavior: 'allow' | 'deny') {
     const a = s.openApproval
     if (!a?.until || a.until - now.value - (live.value.serverOffset ?? 0) <= 0) {
-      toast.add({ title: 'Not sent', description: 'This request can only be answered in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.add({ title: tr('Not sent'), description: tr('This request can only be answered in Claude Code.'), color: 'error', icon: 'i-lucide-circle-alert' })
       return
     }
     if (a.toolName === 'AskUserQuestion' || (behavior === 'allow' && !a.quick)) return open(s.id)
@@ -82,9 +82,9 @@ export function useTriage(queue: Readonly<Ref<SessionView[]>>, enabled: Readonly
     busy.add(a.id)
     try {
       await $fetch(`/api/approvals/${a.id}/decide`, { method: 'POST', body: { behavior, seen: a.quick } })
-      toast.add({ title: behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: behavior === 'allow' ? 'i-lucide-check' : 'i-lucide-ban', duration: 1800 })
+      toast.add({ title: behavior === 'allow' ? tr('Approved') : tr('Denied'), description: tr('Sent to Claude Code.'), icon: behavior === 'allow' ? 'i-lucide-check' : 'i-lucide-ban', duration: 1800 })
     } catch (err: any) {
-      toast.add({ title: 'Not sent', description: err?.data?.statusMessage ?? err?.statusMessage ?? 'The request is no longer waiting. Answer it in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.add({ title: tr('Not sent'), description: err?.data?.statusMessage ?? err?.statusMessage ?? tr('The request is no longer waiting. Answer it in Claude Code.'), color: 'error', icon: 'i-lucide-circle-alert' })
     } finally {
       busy.delete(a.id)
     }

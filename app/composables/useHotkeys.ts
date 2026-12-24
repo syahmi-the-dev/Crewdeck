@@ -10,16 +10,16 @@
 export type HotkeyAction = 'codePanel' | 'gallery' | 'newChat' | 'quickOpen' | 'goToSymbol' | 'findInFile' | 'searchFiles' | 'nextTab' | 'prevTab' | 'closeTab'
 
 export const HOTKEYS: { action: HotkeyAction, label: string, hint: string, panel?: boolean }[] = [
-  { action: 'quickOpen', label: 'Go to file', hint: 'Find a file of the folder by name (like VS Code / Antigravity)', panel: true },
-  { action: 'goToSymbol', label: 'Go to symbol', hint: 'Functions, classes and headings of the open file', panel: true },
-  { action: 'findInFile', label: 'Find in file', hint: 'Search the open file (Enter for the next match)', panel: true },
-  { action: 'searchFiles', label: 'Search in files', hint: "Text or a regular expression across the folder's files (the selection is filled in)", panel: true },
-  { action: 'nextTab', label: 'Next tab', hint: 'The open file tab to the right (wraps around)', panel: true },
-  { action: 'prevTab', label: 'Previous tab', hint: 'The open file tab to the left (wraps around)', panel: true },
-  { action: 'closeTab', label: 'Close tab', hint: 'Close the open file tab (asks when it has unsaved edits)', panel: true },
-  { action: 'codePanel', label: 'Code panel', hint: "Open or close it, at the active session's folder" },
-  { action: 'gallery', label: 'Gallery', hint: 'Open or close the gallery' },
-  { action: 'newChat', label: 'New chat', hint: 'Start Claude Code from the dashboard' }
+  { action: 'quickOpen', get label() { return tr('Go to file') }, get hint() { return tr('Find a file of the folder by name (like VS Code / Antigravity)') }, panel: true },
+  { action: 'goToSymbol', get label() { return tr('Go to symbol') }, get hint() { return tr('Functions, classes and headings of the open file') }, panel: true },
+  { action: 'findInFile', get label() { return tr('Find in file') }, get hint() { return tr('Search the open file (Enter for the next match)') }, panel: true },
+  { action: 'searchFiles', get label() { return tr('Search in files') }, get hint() { return tr("Text or a regular expression across the folder's files (the selection is filled in)") }, panel: true },
+  { action: 'nextTab', get label() { return tr('Next tab') }, get hint() { return tr('The open file tab to the right (wraps around)') }, panel: true },
+  { action: 'prevTab', get label() { return tr('Previous tab') }, get hint() { return tr('The open file tab to the left (wraps around)') }, panel: true },
+  { action: 'closeTab', get label() { return tr('Close tab') }, get hint() { return tr('Close the open file tab (asks when it has unsaved edits)') }, panel: true },
+  { action: 'codePanel', get label() { return tr('Code panel') }, get hint() { return tr("Open or close it, at the active session's folder") } },
+  { action: 'gallery', get label() { return tr('Gallery') }, get hint() { return tr('Open or close the gallery') } },
+  { action: 'newChat', get label() { return tr('New chat') }, get hint() { return tr('Start Claude Code from the dashboard') } }
 ]
 export const HOTKEY_DEFAULTS: Record<HotkeyAction, string> = {
   quickOpen: 'ctrl+p',
@@ -38,32 +38,32 @@ export const HOTKEY_DEFAULTS: Record<HotkeyAction, string> = {
 /** The code editor's commands with CodeMirror's default keys (same as VS Code for most). `search`: also works in the
  *  find box. Ids are CodeMirror's command names. */
 export const EDITOR_KEYS: { id: string, label: string, key: string, search?: boolean }[] = [
-  { id: 'selectNextOccurrence', label: 'Select the next match of the selection', key: 'ctrl+d' },
-  { id: 'selectSelectionMatches', label: 'Select all matches of the selection', key: 'ctrl+shift+l' },
-  { id: 'addCursorAbove', label: 'Add a cursor above', key: 'ctrl+alt+arrowup' },
-  { id: 'addCursorBelow', label: 'Add a cursor below', key: 'ctrl+alt+arrowdown' },
-  { id: 'toggleComment', label: 'Comment / uncomment line', key: 'ctrl+/' },
-  { id: 'toggleBlockComment', label: 'Comment / uncomment block', key: 'alt+shift+a' },
-  { id: 'moveLineUp', label: 'Move line up', key: 'alt+arrowup' },
-  { id: 'moveLineDown', label: 'Move line down', key: 'alt+arrowdown' },
-  { id: 'copyLineUp', label: 'Copy line up', key: 'alt+shift+arrowup' },
-  { id: 'copyLineDown', label: 'Copy line down', key: 'alt+shift+arrowdown' },
-  { id: 'deleteLine', label: 'Delete line', key: 'ctrl+shift+k' },
-  { id: 'selectLine', label: 'Select line', key: 'alt+l' },
-  { id: 'insertBlankLine', label: 'New line below', key: 'ctrl+enter' },
-  { id: 'indentMore', label: 'Indent', key: 'ctrl+]' },
-  { id: 'indentLess', label: 'Outdent', key: 'ctrl+[' },
-  { id: 'cursorMatchingBracket', label: 'Go to the matching bracket', key: 'ctrl+shift+\\' },
-  { id: 'selectParentSyntax', label: 'Expand the selection', key: 'ctrl+i' },
-  { id: 'foldCode', label: 'Fold', key: 'ctrl+shift+[' },
-  { id: 'unfoldCode', label: 'Unfold', key: 'ctrl+shift+]' },
-  { id: 'foldAll', label: 'Fold all', key: 'ctrl+alt+[' },
-  { id: 'unfoldAll', label: 'Unfold all', key: 'ctrl+alt+]' },
-  { id: 'gotoLine', label: 'Go to line', key: 'ctrl+alt+g' },
-  { id: 'findNext', label: 'Find next', key: 'ctrl+g', search: true },
-  { id: 'findPrevious', label: 'Find previous', key: 'ctrl+shift+g', search: true },
-  { id: 'undo', label: 'Undo', key: 'ctrl+z' },
-  { id: 'redo', label: 'Redo', key: 'ctrl+y' }
+  { id: 'selectNextOccurrence', get label() { return tr('Select the next match of the selection') }, key: 'ctrl+d' },
+  { id: 'selectSelectionMatches', get label() { return tr('Select all matches of the selection') }, key: 'ctrl+shift+l' },
+  { id: 'addCursorAbove', get label() { return tr('Add a cursor above') }, key: 'ctrl+alt+arrowup' },
+  { id: 'addCursorBelow', get label() { return tr('Add a cursor below') }, key: 'ctrl+alt+arrowdown' },
+  { id: 'toggleComment', get label() { return tr('Comment / uncomment line') }, key: 'ctrl+/' },
+  { id: 'toggleBlockComment', get label() { return tr('Comment / uncomment block') }, key: 'alt+shift+a' },
+  { id: 'moveLineUp', get label() { return tr('Move line up') }, key: 'alt+arrowup' },
+  { id: 'moveLineDown', get label() { return tr('Move line down') }, key: 'alt+arrowdown' },
+  { id: 'copyLineUp', get label() { return tr('Copy line up') }, key: 'alt+shift+arrowup' },
+  { id: 'copyLineDown', get label() { return tr('Copy line down') }, key: 'alt+shift+arrowdown' },
+  { id: 'deleteLine', get label() { return tr('Delete line') }, key: 'ctrl+shift+k' },
+  { id: 'selectLine', get label() { return tr('Select line') }, key: 'alt+l' },
+  { id: 'insertBlankLine', get label() { return tr('New line below') }, key: 'ctrl+enter' },
+  { id: 'indentMore', get label() { return tr('Indent') }, key: 'ctrl+]' },
+  { id: 'indentLess', get label() { return tr('Outdent') }, key: 'ctrl+[' },
+  { id: 'cursorMatchingBracket', get label() { return tr('Go to the matching bracket') }, key: 'ctrl+shift+\\' },
+  { id: 'selectParentSyntax', get label() { return tr('Expand the selection') }, key: 'ctrl+i' },
+  { id: 'foldCode', get label() { return tr('Fold') }, key: 'ctrl+shift+[' },
+  { id: 'unfoldCode', get label() { return tr('Unfold') }, key: 'ctrl+shift+]' },
+  { id: 'foldAll', get label() { return tr('Fold all') }, key: 'ctrl+alt+[' },
+  { id: 'unfoldAll', get label() { return tr('Unfold all') }, key: 'ctrl+alt+]' },
+  { id: 'gotoLine', get label() { return tr('Go to line') }, key: 'ctrl+alt+g' },
+  { id: 'findNext', get label() { return tr('Find next') }, key: 'ctrl+g', search: true },
+  { id: 'findPrevious', get label() { return tr('Find previous') }, key: 'ctrl+shift+g', search: true },
+  { id: 'undo', get label() { return tr('Undo') }, key: 'ctrl+z' },
+  { id: 'redo', get label() { return tr('Redo') }, key: 'ctrl+y' }
 ]
 const edId = (id: string) => `ed:${id}`
 export const ALL_DEFAULTS: Record<string, string> = { ...HOTKEY_DEFAULTS, ...Object.fromEntries(EDITOR_KEYS.map(e => [edId(e.id), e.key])) }
@@ -97,7 +97,7 @@ export function comboOf(e: KeyboardEvent): string | null {
 const SHOWN: Record<string, string> = { ctrl: isMac ? '⌘' : 'Ctrl', alt: isMac ? '⌥' : 'Alt', shift: 'Shift', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: 'Enter', space: 'Space', escape: 'Esc', backspace: 'Backspace', delete: 'Delete', tab: 'Tab', home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown' }
 /** "ctrl+shift+p" → "Ctrl+Shift+P"; "" → "Off". */
 export function formatCombo(c: string): string {
-  if (!c) return 'Off'
+  if (!c) return tr('Off')
   return c.split('+').map(p => SHOWN[p] ?? (p.length === 1 ? p.toUpperCase() : /^f\d+$/.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1))).join('+')
 }
 /** "ctrl+alt+arrowup" → CodeMirror's "Mod-Alt-ArrowUp". */
@@ -126,9 +126,9 @@ const RESERVED = new Set([
 ])
 /** Why a combo can't be used, or null when it can. `win`: the Windows key was held (Windows keeps those). */
 export function blockedCombo(c: string, win = false): string | null {
-  if (win) return `The Windows key belongs to Windows; use Ctrl or Alt.`
-  if (RESERVED.has(c)) return `${formatCombo(c)} belongs to the browser or ${systemName}; pick another.`
-  if (!usableCombo(c)) return `${formatCombo(c)}: add ${SHOWN.ctrl} or ${SHOWN.alt} (or use F1–F12), so it can't clash with typing.`
+  if (win) return tr('The Windows key belongs to Windows; use Ctrl or Alt.')
+  if (RESERVED.has(c)) return tr('{combo} belongs to the browser or {system}; pick another.', { combo: formatCombo(c), system: systemName })
+  if (!usableCombo(c)) return tr('{combo}: add {ctrl} or {alt} (or use F1–F12), so it can\'t clash with typing.', { combo: formatCombo(c), ctrl: SHOWN.ctrl, alt: SHOWN.alt })
   return null
 }
 

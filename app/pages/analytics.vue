@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ObserverSettings } from '#shared/types'
 
-useHead({ title: 'Analytics · Crewdeck' })
+useHead({ title: `${tr('Analytics')} · Crewdeck` })
 
 interface Tok { input: number, output: number, cacheRead: number, cacheWrite: number }
 interface Analytics {
@@ -25,7 +25,7 @@ const dim = ref<'project' | 'model' | 'agent'>('project')
 const ranges = [7, 14, 30, 90]
 
 const sum = (t: Tok) => t.input + t.output + t.cacheRead + t.cacheWrite
-const dayLabel = (ts: number) => new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' })
+const dayLabel = (ts: number) => new Date(ts).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
 
 const totals = computed(() => {
   const d = data.value
@@ -36,13 +36,13 @@ const totals = computed(() => {
 
 const tokensByDay = computed(() => (data.value?.byDay ?? []).map(r => ({
   key: String(r.day), label: dayLabel(r.day), value: sum(r),
-  detail: [`Input ${formatTokens(r.input)}`, `Output ${formatTokens(r.output)}`, `Cache read ${formatTokens(r.cacheRead)}`, `Cache write ${formatTokens(r.cacheWrite)}`]
+  detail: [tr('Input {n}', { n: formatTokens(r.input) }), tr('Output {n}', { n: formatTokens(r.output) }), tr('Cache read {n}', { n: formatTokens(r.cacheRead) }), tr('Cache write {n}', { n: formatTokens(r.cacheWrite) })]
 })))
 const turnsByDay = computed(() => (data.value?.byDay ?? []).map(r => ({
-  key: String(r.day), label: dayLabel(r.day), value: r.turns, detail: r.failures ? [`${r.failures} failed`] : []
+  key: String(r.day), label: dayLabel(r.day), value: r.turns, detail: r.failures ? [tr('{n} failed', { n: r.failures })] : []
 })))
-const byProject = computed(() => (data.value?.byProject ?? []).map(r => ({ key: r.id, label: r.name || r.id, value: sum(r), detail: [`Output ${formatTokens(r.output)}`, `Cache read ${formatTokens(r.cacheRead)}`] })))
-const byModel = computed(() => (data.value?.byModel ?? []).map(r => ({ key: r.model, label: modelLabel(r.model) ?? r.model, value: sum(r), detail: [`Output ${formatTokens(r.output)}`] })))
+const byProject = computed(() => (data.value?.byProject ?? []).map(r => ({ key: r.id, label: r.name || r.id, value: sum(r), detail: [tr('Output {n}', { n: formatTokens(r.output) }), tr('Cache read {n}', { n: formatTokens(r.cacheRead) })] })))
+const byModel = computed(() => (data.value?.byModel ?? []).map(r => ({ key: r.model, label: modelLabel(r.model) ?? r.model, value: sum(r), detail: [tr('Output {n}', { n: formatTokens(r.output) })] })))
 
 function estimate(model: string, t: Tok & { cacheWrite1h: number }, s: ObserverSettings) {
   const fam = Object.keys(s.pricing).find(k => model.toLowerCase().includes(k))
@@ -57,7 +57,7 @@ const costRows = computed(() => {
   return d.byModel.map(m => ({ model: modelLabel(m.model) ?? m.model, usd: estimate(m.model, m, d.settings) }))
 })
 const FAMILIES = ['Opus', 'Sonnet', 'Haiku', 'Fable']
-const familyOf = (model: string) => FAMILIES.find(f => model.toLowerCase().includes(f.toLowerCase())) ?? 'Other'
+const familyOf = (model: string) => FAMILIES.find(f => model.toLowerCase().includes(f.toLowerCase())) ?? tr('Other')
 const families = computed(() => {
   const d = data.value
   if (!d) return []
@@ -74,9 +74,9 @@ const families = computed(() => {
   const total = all.reduce((a, e) => a + e.tokens, 0) || 1
   return all.map(e => ({ ...e, share: e.tokens / total }))
 })
-const weekLabel = (ts: number) => new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' })
+const weekLabel = (ts: number) => new Date(ts).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
 const weekTotals = computed(() => (data.value?.byWeek.weeks ?? []).map((_, i) => (data.value?.byWeek.projects ?? []).reduce((a, p) => a + (p.weeks[i] ?? 0), 0)))
-const usdText = (v: number | null) => (v == null ? 'no price' : '\u2248 $' + v.toFixed(2))
+const usdText = (v: number | null) => (v == null ? tr('no price') : '\u2248 $' + v.toFixed(2))
 const sessionRows = computed(() => (data.value?.topSessions ?? []).map((t) => {
   const d = data.value!
   const main = t.models[0]?.model
@@ -87,11 +87,11 @@ const sessionRows = computed(() => (data.value?.topSessions ?? []).map((t) => {
   }
   return { ...t, label: t.title || t.lastPrompt || t.id.slice(0, 8), model: main ? (modelLabel(main) ?? main) : '-', usd }
 }))
-const byAgent = computed(() => (data.value?.byAgentType ?? []).map(r => ({ key: r.type, label: r.type, value: r.tokens, detail: [`${r.agents} agent${r.agents === 1 ? '' : 's'}`] })))
+const byAgent = computed(() => (data.value?.byAgentType ?? []).map(r => ({ key: r.type, label: r.type, value: r.tokens, detail: [trn(r.agents, '{n} agent', '{n} agents')] })))
 
 const chart = computed(() => metric.value === 'tokens'
-  ? { rows: tokensByDay.value, fmt: formatTokens, label: 'Tokens per day', integer: false }
-  : { rows: turnsByDay.value, fmt: formatNumber, label: 'Turns completed per day', integer: true })
+  ? { rows: tokensByDay.value, fmt: formatTokens, label: tr('Tokens per day'), integer: false }
+  : { rows: turnsByDay.value, fmt: formatNumber, label: tr('Turns completed per day'), integer: true })
 
 // Breakdown: the largest few as bars, the long tail folded away.
 const TOP = 6
@@ -99,13 +99,13 @@ const breakdownAll = ref(false)
 watch(dim, () => { breakdownAll.value = false })
 const breakdown = computed(() => {
   const d = dim.value === 'project' ? byProject.value : dim.value === 'model' ? byModel.value : byAgent.value
-  const note = dim.value === 'project' ? '' : dim.value === 'model' ? 'Main sessions and subagents together' : 'Main sessions vs subagents'
+  const note = dim.value === 'project' ? '' : dim.value === 'model' ? tr('Main sessions and subagents together') : tr('Main sessions vs subagents')
   return { rows: breakdownAll.value ? d : d.slice(0, TOP), more: Math.max(0, d.length - TOP), note }
 })
 
 type ToolSort = 'calls' | 'failure' | 'avg' | 'max'
 const toolSort = ref<ToolSort>('calls')
-const toolSortItems = [{ value: 'calls', label: 'Calls' }, { value: 'failure', label: 'Failure rate' }, { value: 'avg', label: 'Avg duration' }, { value: 'max', label: 'Longest' }]
+const toolSortItems = [{ value: 'calls', label: tr('Calls') }, { value: 'failure', label: tr('Failure rate') }, { value: 'avg', label: tr('Avg duration') }, { value: 'max', label: tr('Longest') }]
 const toolsAll = ref(false)
 const TOOLS_TOP = 8
 const toolsSorted = computed(() => {
@@ -119,20 +119,20 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
 <template>
   <div class="px-4 sm:px-6 py-6 max-w-[1200px] mx-auto space-y-4">
     <header class="flex flex-wrap items-center gap-2 min-h-8">
-      <h1 class="obs-page-title">Analytics</h1>
-      <div class="ml-auto obs-seg" role="radiogroup" aria-label="Time range">
-        <button v-for="d in ranges" :key="d" type="button" role="radio" :aria-checked="days === d" class="cursor-pointer" @click="days = d">{{ d }}d</button>
+      <h1 class="obs-page-title">{{ tr('Analytics') }}</h1>
+      <div class="ml-auto obs-seg" role="radiogroup" :aria-label="tr('Time range')">
+        <button v-for="d in ranges" :key="d" type="button" role="radio" :aria-checked="days === d" class="cursor-pointer" @click="days = d">{{ tr('{n}d', { n: d }) }}</button>
       </div>
-      <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="status === 'pending'" aria-label="Refresh" title="Refresh" @click="refresh()" />
+      <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="status === 'pending'" :aria-label="tr('Refresh')" :title="tr('Refresh')" @click="refresh()" />
     </header>
 
     <!-- Totals for the range: one strip, hairline dividers -->
-    <section v-if="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[4px] border obs-border bg-[var(--obs-border)] overflow-hidden" :aria-label="`Totals, last ${days} days`">
+    <section v-if="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[4px] border obs-border bg-[var(--obs-border)] overflow-hidden" :aria-label="tr('Totals, last {n} days', { n: days })">
       <div v-for="k in [
-        { label: 'Tokens', value: formatTokens(totals.input + totals.output + totals.cacheRead + totals.cacheWrite), hint: `${formatTokens(totals.output)} output · ${formatTokens(totals.cacheRead)} cache read` },
-        { label: 'Turns completed', value: formatNumber(totals.turns), hint: `${totals.failures} failed on API errors` },
-        { label: 'Approvals', value: String(totals.approvals), hint: totals.approvals ? `avg wait ${formatDuration(totals.wait / totals.approvals)}` : 'none answered' },
-        { label: 'Agents waited for you', value: formatDuration(data?.waitingMs ?? 0), hint: 'approvals + your turns' }
+        { label: tr('Tokens'), value: formatTokens(totals.input + totals.output + totals.cacheRead + totals.cacheWrite), hint: tr('{output} output · {cache} cache read', { output: formatTokens(totals.output), cache: formatTokens(totals.cacheRead) }) },
+        { label: tr('Turns completed'), value: formatNumber(totals.turns), hint: tr('{n} failed on API errors', { n: totals.failures }) },
+        { label: tr('Approvals'), value: String(totals.approvals), hint: totals.approvals ? tr('avg wait {time}', { time: formatDuration(totals.wait / totals.approvals) }) : tr('none answered') },
+        { label: tr('Agents waited for you'), value: formatDuration(data?.waitingMs ?? 0), hint: tr('approvals + your turns') }
       ]" :key="k.label" class="bg-[var(--obs-surface)] px-4 py-3.5 min-w-0">
         <div class="text-xs text-muted truncate">{{ k.label }}</div>
         <div class="mt-0.5 text-2xl leading-tight font-semibold tracking-tight text-highlighted tnum">{{ k.value }}</div>
@@ -144,12 +144,12 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
       <!-- One chart, switch the measure -->
       <section class="obs-card min-w-0 flex flex-col">
         <div class="obs-panel-head">
-          <h2 class="obs-panel-title">Per day</h2>
-          <div class="ml-auto obs-seg obs-seg-sm" role="radiogroup" aria-label="Measure">
-            <button type="button" role="radio" :aria-checked="metric === 'tokens'" class="cursor-pointer" @click="metric = 'tokens'">Tokens</button>
-            <button type="button" role="radio" :aria-checked="metric === 'turns'" class="cursor-pointer" @click="metric = 'turns'">Turns</button>
+          <h2 class="obs-panel-title">{{ tr('Per day') }}</h2>
+          <div class="ml-auto obs-seg obs-seg-sm" role="radiogroup" :aria-label="tr('Measure')">
+            <button type="button" role="radio" :aria-checked="metric === 'tokens'" class="cursor-pointer" @click="metric = 'tokens'">{{ tr('Tokens') }}</button>
+            <button type="button" role="radio" :aria-checked="metric === 'turns'" class="cursor-pointer" @click="metric = 'turns'">{{ tr('Turns') }}</button>
           </div>
-          <UButton size="xs" color="neutral" variant="outline" :icon="tableView ? 'i-lucide-chart-column' : 'i-lucide-table'" :aria-label="tableView ? 'Show as chart' : 'Show as table'" :title="tableView ? 'Show as chart' : 'Show as table'" @click="tableView = !tableView" />
+          <UButton size="xs" color="neutral" variant="outline" :icon="tableView ? 'i-lucide-chart-column' : 'i-lucide-table'" :aria-label="tableView ? tr('Show as chart') : tr('Show as table')" :title="tableView ? tr('Show as chart') : tr('Show as table')" @click="tableView = !tableView" />
         </div>
         <div class="p-3">
           <BarChart v-if="!tableView" :data="chart.rows" :format="chart.fmt" :aria-label="chart.label" :integer="chart.integer" :height="236" />
@@ -164,11 +164,11 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
       <!-- One breakdown, switch the dimension -->
       <section class="obs-card min-w-0 flex flex-col">
         <div class="obs-panel-head">
-          <h2 class="obs-panel-title">Tokens by</h2>
-          <div class="ml-auto obs-seg obs-seg-sm" role="radiogroup" aria-label="Break down by">
-            <button type="button" role="radio" :aria-checked="dim === 'project'" class="cursor-pointer" @click="dim = 'project'">Project</button>
-            <button type="button" role="radio" :aria-checked="dim === 'model'" class="cursor-pointer" @click="dim = 'model'">Model</button>
-            <button type="button" role="radio" :aria-checked="dim === 'agent'" class="cursor-pointer" @click="dim = 'agent'">Agent type</button>
+          <h2 class="obs-panel-title">{{ tr('Tokens by') }}</h2>
+          <div class="ml-auto obs-seg obs-seg-sm" role="radiogroup" :aria-label="tr('Break down by')">
+            <button type="button" role="radio" :aria-checked="dim === 'project'" class="cursor-pointer" @click="dim = 'project'">{{ tr('Project') }}</button>
+            <button type="button" role="radio" :aria-checked="dim === 'model'" class="cursor-pointer" @click="dim = 'model'">{{ tr('Model') }}</button>
+            <button type="button" role="radio" :aria-checked="dim === 'agent'" class="cursor-pointer" @click="dim = 'agent'">{{ tr('Agent type') }}</button>
           </div>
         </div>
         <ul v-if="breakdown.rows.length" class="flex-1 px-3 py-3.5 space-y-3">
@@ -181,14 +181,14 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
             <div class="h-1.5 rounded-[2px] bg-[var(--viz-grid)]"><div class="h-full min-w-0.5 rounded-[2px] bg-[var(--viz-series-1)]" :style="{ width: `${(r.value / (breakdown.rows[0]?.value || 1)) * 100}%` }" /></div>
           </li>
         </ul>
-        <p v-else class="flex-1 text-sm text-muted py-8 text-center">No usage recorded yet.</p>
+        <p v-else class="flex-1 text-sm text-muted py-8 text-center">{{ tr('No usage recorded yet.') }}</p>
         <div v-if="dim === 'model' && costRows.length" class="mx-3 mb-3 rounded-md border obs-border p-2.5 text-xs">
-          <div class="font-medium text-highlighted">API-equivalent estimate</div>
-          <div v-for="r in costRows" :key="r.model" class="flex justify-between mt-1 tnum text-muted"><span>{{ r.model }}</span><span>{{ r.usd == null ? 'no price set' : `≈ $${r.usd.toFixed(2)}` }}</span></div>
-          <p class="mt-1.5 text-dimmed">At API list prices (Settings). Not what a subscription plan charges.</p>
+          <div class="font-medium text-highlighted">{{ tr('API-equivalent estimate') }}</div>
+          <div v-for="r in costRows" :key="r.model" class="flex justify-between mt-1 tnum text-muted"><span>{{ r.model }}</span><span>{{ r.usd == null ? tr('no price set') : `≈ $${r.usd.toFixed(2)}` }}</span></div>
+          <p class="mt-1.5 text-dimmed">{{ tr('At API list prices (Settings). Not what a subscription plan charges.') }}</p>
         </div>
         <button v-if="breakdown.more" type="button" class="h-[38px] px-3 border-t obs-border text-left text-xs text-muted hover:text-highlighted inline-flex items-center gap-1.5 cursor-pointer" :aria-expanded="breakdownAll" @click="breakdownAll = !breakdownAll">
-          <UIcon :name="breakdownAll ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ breakdownAll ? 'Show fewer' : `Show ${breakdown.more} more` }}
+          <UIcon :name="breakdownAll ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ breakdownAll ? tr('Show fewer') : tr('Show {n} more', { n: breakdown.more }) }}
         </button>
         <p v-else-if="breakdown.note" class="px-3 py-2.5 border-t obs-border text-xs text-dimmed">{{ breakdown.note }}</p>
       </section>
@@ -196,12 +196,12 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
 
     <section class="obs-card overflow-hidden">
       <div class="obs-panel-head">
-        <h2 class="obs-panel-title">Tokens per project per week</h2>
-        <span class="text-xs text-muted">weeks start Monday; partial weeks count only days in range</span>
+        <h2 class="obs-panel-title">{{ tr('Tokens per project per week') }}</h2>
+        <span class="text-xs text-muted">{{ tr('weeks start Monday; partial weeks count only days in range') }}</span>
       </div>
       <div v-if="data?.byWeek.projects.length" class="overflow-x-auto">
         <table class="obs-table min-w-[560px]">
-          <thead><tr><th>Project</th><th v-for="w in data.byWeek.weeks" :key="w" class="!text-right whitespace-nowrap">{{ weekLabel(w) }}</th><th class="!text-right">Total</th></tr></thead>
+          <thead><tr><th>{{ tr('Project') }}</th><th v-for="w in data.byWeek.weeks" :key="w" class="!text-right whitespace-nowrap">{{ weekLabel(w) }}</th><th class="!text-right">{{ tr('Total') }}</th></tr></thead>
           <tbody>
             <tr v-for="p in data.byWeek.projects" :key="p.id ?? 'other'">
               <td class="font-medium text-highlighted max-w-[220px] truncate">{{ p.name }}</td>
@@ -209,22 +209,22 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
               <td class="text-right tnum text-highlighted">{{ formatTokens(p.total) }}</td>
             </tr>
             <tr>
-              <td class="text-muted">All projects</td>
+              <td class="text-muted">{{ tr('All projects') }}</td>
               <td v-for="(v, i) in weekTotals" :key="i" class="text-right tnum text-muted">{{ formatTokens(v) }}</td>
               <td class="text-right tnum text-muted">{{ formatTokens(weekTotals.reduce((a, b) => a + b, 0)) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p v-else class="text-sm text-muted py-8 text-center">No usage recorded in range.</p>
+      <p v-else class="text-sm text-muted py-8 text-center">{{ tr('No usage recorded in range.') }}</p>
     </section>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
       <section class="obs-card overflow-hidden min-w-0">
-        <div class="obs-panel-head"><h2 class="obs-panel-title">Most expensive sessions</h2><span class="text-xs text-muted">by tokens</span></div>
+        <div class="obs-panel-head"><h2 class="obs-panel-title">{{ tr('Most expensive sessions') }}</h2><span class="text-xs text-muted">{{ tr('by tokens') }}</span></div>
         <div class="overflow-x-auto">
           <table class="obs-table min-w-[520px]">
-            <thead><tr><th>Session</th><th>Project</th><th>Model</th><th>Started</th><th class="!text-right">Tokens</th><th v-if="data?.settings.showCost" class="!text-right">Est.</th></tr></thead>
+            <thead><tr><th>{{ tr('Session') }}</th><th>{{ tr('Project') }}</th><th>{{ tr('Model') }}</th><th>{{ tr('Started') }}</th><th class="!text-right">{{ tr('Tokens') }}</th><th v-if="data?.settings.showCost" class="!text-right">{{ tr('Est.') }}</th></tr></thead>
             <tbody>
               <tr v-for="t in sessionRows" :key="t.id">
                 <td class="max-w-[260px]"><NuxtLink :to="{ query: { ...$route.query, session: t.id } }" class="block truncate font-medium text-highlighted hover:underline" :title="t.label">{{ t.label }}</NuxtLink></td>
@@ -234,14 +234,14 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
                 <td class="text-right tnum text-highlighted">{{ formatTokens(t.tokens) }}</td>
                 <td v-if="data?.settings.showCost" class="text-right tnum text-muted">{{ usdText(t.usd) }}</td>
               </tr>
-              <tr v-if="!sessionRows.length"><td colspan="6" class="!py-8 text-center text-muted">No usage recorded in range.</td></tr>
+              <tr v-if="!sessionRows.length"><td colspan="6" class="!py-8 text-center text-muted">{{ tr('No usage recorded in range.') }}</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
       <section class="obs-card min-w-0">
-        <div class="obs-panel-head"><h2 class="obs-panel-title">Models used</h2></div>
+        <div class="obs-panel-head"><h2 class="obs-panel-title">{{ tr('Models used') }}</h2></div>
         <ul v-if="families.length" class="px-3 py-3.5 space-y-3">
           <li v-for="f in families" :key="f.name" class="space-y-1">
             <div class="flex items-baseline gap-2 text-[13px]">
@@ -253,22 +253,22 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
             <div class="h-1.5 rounded-[2px] bg-[var(--viz-grid)]"><div class="h-full min-w-0.5 rounded-[2px] bg-[var(--viz-series-1)]" :style="{ width: `${f.share * 100}%` }" /></div>
           </li>
         </ul>
-        <p v-else class="text-sm text-muted py-8 text-center">No usage recorded yet.</p>
-        <p class="px-3 py-2.5 border-t obs-border text-xs text-dimmed">Main sessions and subagents together<template v-if="data?.settings.showCost">; estimate at API list prices</template>.</p>
+        <p v-else class="text-sm text-muted py-8 text-center">{{ tr('No usage recorded yet.') }}</p>
+        <p class="px-3 py-2.5 border-t obs-border text-xs text-dimmed">{{ tr('Main sessions and subagents together') }}<template v-if="data?.settings.showCost">; {{ tr('estimate at API list prices') }}</template>.</p>
       </section>
     </div>
 
     <section class="obs-card overflow-hidden">
       <div class="obs-panel-head">
-        <h2 class="obs-panel-title">Tools</h2>
-        <span v-if="toolsSorted.length" class="text-xs text-muted tnum">{{ toolRows.length }} of {{ toolsSorted.length }}</span>
-        <label class="ml-auto flex items-center gap-2 text-xs text-muted">Sort
+        <h2 class="obs-panel-title">{{ tr('Tools') }}</h2>
+        <span v-if="toolsSorted.length" class="text-xs text-muted tnum">{{ tr('{n} of {total}', { n: toolRows.length, total: toolsSorted.length }) }}</span>
+        <label class="ml-auto flex items-center gap-2 text-xs text-muted">{{ tr('Sort') }}
           <USelect v-model="toolSort" :items="toolSortItems" size="xs" class="w-32" />
         </label>
       </div>
       <div class="overflow-x-auto">
         <table class="obs-table min-w-[560px]">
-          <thead><tr><th>Tool</th><th class="!text-right">Calls</th><th class="!text-right">Failure rate</th><th class="!text-right">Avg</th><th class="!text-right">Longest</th></tr></thead>
+          <thead><tr><th>{{ tr('Tool') }}</th><th class="!text-right">{{ tr('Calls') }}</th><th class="!text-right">{{ tr('Failure rate') }}</th><th class="!text-right">{{ tr('Avg') }}</th><th class="!text-right">{{ tr('Longest') }}</th></tr></thead>
           <tbody>
             <tr v-for="t in toolRows" :key="t.name">
               <td class="font-medium text-highlighted">{{ t.name }}</td>
@@ -277,15 +277,15 @@ const toolRows = computed(() => (toolsAll.value ? toolsSorted.value : toolsSorte
               <td class="text-right tnum text-muted">{{ t.avgMs != null ? formatDuration(t.avgMs) : '—' }}</td>
               <td class="text-right tnum text-muted">{{ t.maxMs != null ? formatDuration(t.maxMs) : '—' }}</td>
             </tr>
-            <tr v-if="!toolsSorted.length"><td colspan="5" class="!py-8 text-center text-muted">No tool calls in range.</td></tr>
+            <tr v-if="!toolsSorted.length"><td colspan="5" class="!py-8 text-center text-muted">{{ tr('No tool calls in range.') }}</td></tr>
           </tbody>
         </table>
       </div>
       <button v-if="toolsSorted.length > TOOLS_TOP" type="button" class="w-full h-[38px] px-3 border-t obs-border text-left text-xs text-muted hover:text-highlighted inline-flex items-center gap-1.5 cursor-pointer" :aria-expanded="toolsAll" @click="toolsAll = !toolsAll">
-        <UIcon :name="toolsAll ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ toolsAll ? `Show top ${TOOLS_TOP}` : `Show all ${toolsSorted.length} tools` }}
+        <UIcon :name="toolsAll ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ toolsAll ? tr('Show top {n}', { n: TOOLS_TOP }) : tr('Show all {n} tools', { n: toolsSorted.length }) }}
       </button>
     </section>
 
-    <p class="text-xs text-dimmed">Token counts come from transcripts and can lag a few seconds.</p>
+    <p class="text-xs text-dimmed">{{ tr('Token counts come from transcripts and can lag a few seconds.') }}</p>
   </div>
 </template>

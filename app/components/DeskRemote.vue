@@ -15,7 +15,7 @@ async function toggle(on: boolean) {
   try {
     await $fetch(`/api/desk/${props.sessionId}/remote`, { method: 'POST', body: { enabled: on } })
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.message || 'Claude Code did not answer'
+    error.value = e?.data?.statusMessage || e?.message || tr('Claude Code did not answer')
     open.value = true
   } finally {
     busy.value = false
@@ -24,7 +24,7 @@ async function toggle(on: boolean) {
 async function copy() {
   if (!props.url) return
   await navigator.clipboard.writeText(props.url).catch(() => {})
-  toast.add({ title: 'Link copied', icon: 'i-lucide-check', duration: 1500 })
+  toast.add({ title: tr('Link copied'), icon: 'i-lucide-check', duration: 1500 })
 }
 defineExpose({ toggle, show: () => { open.value = true } })
 </script>
@@ -35,20 +35,20 @@ defineExpose({ toggle, show: () => { open.value = true } })
     <template #content>
       <div class="w-80 text-[13px]">
         <div class="obs-panel-head !min-h-9 px-3">
-          <span class="obs-panel-title">Remote Control</span>
-          <USwitch class="ml-auto" :model-value="!!url" :loading="busy" :disabled="busy" size="xs" aria-label="Remote Control on or off" @update:model-value="(v: boolean) => toggle(v)" />
+          <span class="obs-panel-title">{{ tr('Remote Control') }}</span>
+          <USwitch class="ml-auto" :model-value="!!url" :loading="busy" :disabled="busy" size="xs" :aria-label="tr('Remote Control on or off')" @update:model-value="(v: boolean) => toggle(v)" />
         </div>
         <div class="px-3 py-2 space-y-2">
           <p v-if="error" class="text-xs text-red-600 dark:text-red-400">{{ error }}</p>
           <template v-if="url">
-            <p class="text-muted">This chat is open in the Claude app and on claude.ai: follow it, reply and approve there. Whichever side answers first wins.</p>
+            <p class="text-muted">{{ tr('This chat is open in the Claude app and on claude.ai: follow it, reply and approve there. Whichever side answers first wins.') }}</p>
             <div class="flex items-center gap-1">
-              <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-external-link" :to="url" target="_blank" rel="noopener noreferrer" label="Open on claude.ai" />
-              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-copy" aria-label="Copy the link" title="Copy the link" @click="copy" />
+              <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-external-link" :to="url" target="_blank" rel="noopener noreferrer" :label="tr('Open on claude.ai')" />
+              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-copy" :aria-label="tr('Copy the link')" :title="tr('Copy the link')" @click="copy" />
             </div>
           </template>
-          <p v-else-if="busy" class="text-muted">Connecting to claude.ai…</p>
-          <p v-else class="text-muted">Same as /remote-control in Claude Code: this chat also shows in the Claude app on your phone and on claude.ai, as the same session. Its conversation goes to your claude.ai account while it is on.</p>
+          <p v-else-if="busy" class="text-muted">{{ tr('Connecting to claude.ai…') }}</p>
+          <p v-else class="text-muted">{{ tr('Same as /remote-control in Claude Code: this chat also shows in the Claude app on your phone and on claude.ai, as the same session. Its conversation goes to your claude.ai account while it is on.') }}</p>
         </div>
       </div>
     </template>

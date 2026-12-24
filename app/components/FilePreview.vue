@@ -14,9 +14,9 @@ const SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-downl
   <div v-if="thumb && kind === 'html'" class="relative w-full h-full overflow-hidden bg-white">
     <iframe :src="src" :sandbox="SANDBOX" loading="lazy" tabindex="-1" aria-hidden="true" class="absolute left-0 top-0 w-[400%] h-[400%] origin-top-left scale-25 pointer-events-none border-0" />
   </div>
-  <iframe v-else-if="kind === 'html'" :src="src" :sandbox="SANDBOX" :title="`Preview of ${name}`" class="w-full h-full border-0 bg-white" />
+  <iframe v-else-if="kind === 'html'" :src="src" :sandbox="SANDBOX" :title="tr('Preview of {name}', { name })" class="w-full h-full border-0 bg-white" />
   <!-- Chrome shows no PDF in a sandboxed frame; its viewer is apart from the page. -->
-  <iframe v-else-if="kind === 'pdf' && !thumb" :src="src" :title="`Preview of ${name}`" class="w-full h-full border-0" />
+  <iframe v-else-if="kind === 'pdf' && !thumb" :src="src" :title="tr('Preview of {name}', { name })" class="w-full h-full border-0" />
   <div v-else-if="kind === 'svg' || kind === 'image'" class="w-full h-full grid place-items-center overflow-auto obs-checker" :class="thumb ? '' : 'p-4'">
     <img :src="src" :alt="name" :loading="thumb ? 'lazy' : undefined" class="max-w-full max-h-full object-contain">
   </div>

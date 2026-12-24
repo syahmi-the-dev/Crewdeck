@@ -35,9 +35,9 @@ export default defineNuxtPlugin(() => {
     if (prev?.status === next.status && !newRemote) return
     if (next.status !== 'needs_approval' && next.status !== 'failed') return
     const question = remote?.toolName === 'AskUserQuestion'
-    const title = next.status === 'needs_approval' ? `${question ? 'Question' : 'Needs approval'} · ${next.projectName}` : `Failed · ${next.projectName}`
+    const title = next.status === 'needs_approval' ? `${question ? tr('Question') : tr('Needs approval')} · ${next.projectName}` : `${tr('Failed')} · ${next.projectName}`
     const left = remote ? Math.round((remote.until! - Date.now() - (live.value.serverOffset ?? 0)) / 1000) : 0
-    const body = [next.statusDetail ?? next.currentTask ?? '', left > 0 ? `Click to ${question ? 'answer' : 'approve or deny'} in Crewdeck (${left} s)` : ''].filter(Boolean).join('\n')
+    const body = [next.statusDetail ?? next.currentTask ?? '', left > 0 ? (question ? tr('Click to answer in Crewdeck ({n} s)', { n: left }) : tr('Click to approve or deny in Crewdeck ({n} s)', { n: left })) : ''].filter(Boolean).join('\n')
     const n = new Notification(title, {
       body,
       tag: remote ? `approval:${remote.id}` : `${next.id}:${next.status}`,

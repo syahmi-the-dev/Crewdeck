@@ -26,7 +26,7 @@ const md = new Marked({
     },
     // marked hands over the raw text here, so it is escaped.
     codespan: ({ text }) => looksLikeFile(text)
-      ? `<code><a href="#" class="obs-code-link" data-code-ref="${esc(text)}" title="Open in the code panel">${esc(text)}</a></code>`
+      ? `<code><a href="#" class="obs-code-link" data-code-ref="${esc(text)}" title="${esc(tr('Open in the code panel'))}">${esc(text)}</a></code>`
       : `<code>${esc(text)}</code>`,
     image: ({ text }) => esc(text),
     // A code block: a header with its language and a Copy button (handled in onClick), then the code.
@@ -38,10 +38,10 @@ const md = new Marked({
       const text = json ?? written
       const name = given || (json ? 'json' : '')
       // One line (a command, a path): just the code with a copy icon, like Claude Desktop.
-      if (!text.includes('\n') && name.toLowerCase() !== 'mermaid') return `<div class="obs-codeblock obs-oneline"><pre><code>${codeHtml(text, name)}</code></pre><button type="button" class="obs-copy" aria-label="Copy code" title="Copy">${COPY_ICON}<span>Copy</span></button></div>`
-      const block = `<div class="obs-codeblock"><div class="obs-codeblock-head"><span>${esc(name || 'code')}</span>`
-        + `<span class="obs-codeblock-tools"><button type="button" class="obs-wrap" aria-pressed="false" title="Wrap long lines">${WRAP_ICON}<span>Wrap</span></button>`
-        + `<button type="button" class="obs-copy" aria-label="Copy code">${COPY_ICON}<span>Copy</span></button></span></div>`
+      if (!text.includes('\n') && name.toLowerCase() !== 'mermaid') return `<div class="obs-codeblock obs-oneline"><pre><code>${codeHtml(text, name)}</code></pre><button type="button" class="obs-copy" aria-label="${esc(tr('Copy code'))}" title="${esc(tr('Copy'))}">${COPY_ICON}<span>${esc(tr('Copy'))}</span></button></div>`
+      const block = `<div class="obs-codeblock"><div class="obs-codeblock-head"><span>${esc(name || tr('code'))}</span>`
+        + `<span class="obs-codeblock-tools"><button type="button" class="obs-wrap" aria-pressed="false" title="${esc(tr('Wrap long lines'))}">${WRAP_ICON}<span>${esc(tr('Wrap'))}</span></button>`
+        + `<button type="button" class="obs-copy" aria-label="${esc(tr('Copy code'))}">${COPY_ICON}<span>${esc(tr('Copy'))}</span></button></span></div>`
         + `<pre><code>${codeHtml(text, name)}</code></pre></div>`
       return name.toLowerCase() === 'mermaid' ? `<div class="obs-mermaid" data-src="${esc(text)}">${block}</div>` : block
     }
@@ -72,11 +72,11 @@ async function copyCode(btn: HTMLButtonElement) {
   const text = btn.closest('.obs-codeblock')?.querySelector('pre code')?.textContent ?? ''
   let ok = true
   try { await navigator.clipboard.writeText(text) } catch { ok = false }
-  // eslint-disable-next-line no-unsanitized/property -- constant markup
-  btn.innerHTML = ok ? `${CHECK_ICON}<span>Copied</span>` : '<span>Copy failed</span>'
+  // eslint-disable-next-line no-unsanitized/property -- constant markup, escaped text
+  btn.innerHTML = ok ? `${CHECK_ICON}<span>${esc(tr('Copied'))}</span>` : `<span>${esc(tr('Copy failed'))}</span>`
   setTimeout(() => {
-    // eslint-disable-next-line no-unsanitized/property -- constant markup
-    if (btn.isConnected) btn.innerHTML = `${COPY_ICON}<span>Copy</span>`
+    // eslint-disable-next-line no-unsanitized/property -- constant markup, escaped text
+    if (btn.isConnected) btn.innerHTML = `${COPY_ICON}<span>${esc(tr('Copy'))}</span>`
   }, 1500)
 }
 const colorMode = useColorMode()

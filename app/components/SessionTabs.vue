@@ -28,6 +28,8 @@ watch(() => props.current, (id) => {
     save()
   }
 }, { immediate: true })
+// 'Session' is the stored placeholder of a tab whose session is not known yet: shown in the chosen language.
+const shown = (label: string) => (label === 'Session' ? tr('Session') : label)
 // Keep labels fresh (titles arrive later than the first prompt).
 watch(() => tabs.value.map(t => labelOf(t.id, t.label)), (labels) => {
   let changed = false
@@ -48,17 +50,17 @@ const dot = (id: string) => {
 </script>
 
 <template>
-  <div v-if="tabs.length > 1" class="flex items-stretch gap-px overflow-x-auto border-b obs-border bg-[var(--obs-surface)]" role="tablist" aria-label="Open sessions">
+  <div v-if="tabs.length > 1" class="flex items-stretch gap-px overflow-x-auto border-b obs-border bg-[var(--obs-surface)]" role="tablist" :aria-label="tr('Open sessions')">
     <div
       v-for="t in tabs" :key="t.id"
       class="group flex items-center gap-1.5 max-w-52 min-w-24 shrink-0 pl-2.5 pr-1 py-1.5 text-xs cursor-pointer border-b-2"
       :class="t.id === current ? 'border-[var(--ui-primary)] text-highlighted bg-elevated' : 'border-transparent text-muted hover:text-highlighted hover:bg-elevated/60'"
-      role="tab" :aria-selected="t.id === current" tabindex="0" :title="t.label"
+      role="tab" :aria-selected="t.id === current" tabindex="0" :title="shown(t.label)"
       @click="t.id !== current && open(t.id)" @keydown.enter="open(t.id)" @auxclick.middle.prevent="close(t.id)"
     >
       <span class="obs-dot shrink-0" :class="dot(t.id)" aria-hidden="true" />
-      <span class="truncate flex-1">{{ t.label }}</span>
-      <button type="button" class="shrink-0 rounded p-0.5 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-[var(--ui-bg-accented)] cursor-pointer" :class="t.id === current ? 'opacity-60' : ''" :aria-label="`Close tab ${t.label}`" @click.stop="close(t.id)">
+      <span class="truncate flex-1">{{ shown(t.label) }}</span>
+      <button type="button" class="shrink-0 rounded p-0.5 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-[var(--ui-bg-accented)] cursor-pointer" :class="t.id === current ? 'opacity-60' : ''" :aria-label="tr('Close tab {name}', { name: shown(t.label) })" @click.stop="close(t.id)">
         <UIcon name="i-lucide-x" class="size-3" />
       </button>
     </div>

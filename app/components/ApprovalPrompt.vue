@@ -31,7 +31,7 @@ watch(() => props.approval.id, async (id) => {
     const r = await $fetch<{ input: Record<string, any>, hash: string }>(`/api/approvals/${id}/input`)
     if (props.approval.id === id) full.value = r
   } catch (err: any) {
-    if (props.approval.id === id) missing.value = err?.data?.statusMessage ?? 'The whole request could not be read. Approve it in Claude Code, or deny it here.'
+    if (props.approval.id === id) missing.value = err?.data?.statusMessage ?? tr('The whole request could not be read. Approve it in Claude Code, or deny it here.')
   }
 }, { immediate: true })
 const input = computed(() => full.value?.input ?? props.approval.input ?? {})
@@ -93,28 +93,29 @@ function answerFor(qi: number): string | null {
   return parts.length ? parts.join(', ') : null
 }
 const allAnswered = computed(() => questions.value.every((_, i) => answerFor(i)))
-const unanswered = computed(() => questions.value.flatMap((q, i) => (answerFor(i) ? [] : [q.header || `question ${i + 1}`])))
+const unanswered = computed(() => questions.value.flatMap((q, i) => (answerFor(i) ? [] : [q.header || tr('question {n}', { n: i + 1 })])))
 
 // ---- tool state ----
 const isPlan = computed(() => props.approval.toolName === 'ExitPlanMode' && typeof input.value.plan === 'string')
 const toolOptions = computed(() => isPlan.value
   ? [
-      { value: 'allow', label: 'Yes, start building', description: 'Claude leaves plan mode and works through this plan.' },
-      { value: 'tell', label: 'No, keep planning', description: 'Tell Claude what to change; it stays in plan mode and comes back with a new plan.' },
-      { value: 'deny', label: 'No', description: 'Claude stays in plan mode.' }
+      { value: 'allow', label: tr('Yes, start building'), description: tr('Claude leaves plan mode and works through this plan.') },
+      { value: 'tell', label: tr('No, keep planning'), description: tr('Tell Claude what to change; it stays in plan mode and comes back with a new plan.') },
+      { value: 'deny', label: tr('No'), description: tr('Claude stays in plan mode.') }
     ] as const
   : [
-      { value: 'allow', label: 'Yes, approve once', description: 'Run it this time. Claude Code asks again next time.' },
-      { value: 'deny', label: 'No', description: 'Claude is told you denied it and carries on.' },
-      { value: 'tell', label: 'No, and tell Claude what to do instead', description: 'Your words are sent to Claude with the denial.' }
+      { value: 'allow', label: tr('Yes, approve once'), description: tr('Run it this time. Claude Code asks again next time.') },
+      { value: 'deny', label: tr('No'), description: tr('Claude is told you denied it and carries on.') },
+      { value: 'tell', label: tr('No, and tell Claude what to do instead'), description: tr('Your words are sent to Claude with the denial.') }
     ] as const)
 const choice = ref<'allow' | 'deny' | 'tell' | null>(null)
 const message = ref('')
 watch(() => props.approval.id, () => { choice.value = null; message.value = '' })
 const toolTitle = computed(() => {
-  if (isPlan.value) return 'Claude has a plan. Ready to start?'
-  const t = props.approval.toolName ?? 'a tool'
-  return t.startsWith('mcp__') ? `Claude wants to use ${t.split('__').slice(1).join(' · ')}` : `Claude wants to use ${t}`
+  if (isPlan.value) return tr('Claude has a plan. Ready to start?')
+  const t = props.approval.toolName
+  if (t == null) return tr('Claude wants to use a tool')
+  return tr('Claude wants to use {tool}', { tool: t.startsWith('mcp__') ? t.split('__').slice(1).join(' · ') : t })
 })
 // Every field but the plan (rendered above) and Claude's own description (below).
 const fields = computed(() => {
@@ -145,9 +146,9 @@ async function submit() {
     : choice.value === 'allow' ? { behavior: 'allow', seen: full.value?.hash } : { behavior: 'deny', ...(choice.value === 'tell' ? { message: message.value } : {}) }
   try {
     await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body })
-    toast.add({ title: isQuestion.value ? 'Answer sent' : body.behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: 'i-lucide-check', duration: 1800 })
+    toast.add({ title: isQuestion.value ? tr('Answer sent') : body.behavior === 'allow' ? tr('Approved') : tr('Denied'), description: tr('Sent to Claude Code.'), icon: 'i-lucide-check', duration: 1800 })
   } catch (err: any) {
-    toast.add({ title: 'Not sent', description: err?.data?.statusMessage ?? err?.statusMessage ?? 'The request is no longer waiting. Answer it in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: tr('Not sent'), description: err?.data?.statusMessage ?? err?.statusMessage ?? tr('The request is no longer waiting. Answer it in Claude Code.'), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     busy.value = false
   }
@@ -166,12 +167,12 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
       <!-- No tool name: the prompt arrived only as a Notification (no PermissionRequest hook ran, e.g. Claude Code asking
            to allow a command its auto mode blocked), so no hook waits for a browser answer whatever the settings. -->
       <span v-if="!approval.toolName">
-        Read-only here: answer this in Claude Code. Claude Code sent only a notification for this prompt (no permission hook
-        ran, for example when it asks to allow a command its auto mode blocked), so nothing waits for an answer from the browser.
+        {{ tr('Read-only here: answer this in Claude Code. Claude Code sent only a notification for this prompt (no permission hook ran, for example when it asks to allow a command its auto mode blocked), so nothing waits for an answer from the browser.') }}
       </span>
       <span v-else>
-        Read-only here: answer this in Claude Code. The browser can answer only while the hook waits for it: with
-        Settings → Approve from the browser on, until its wait time runs out{{ isQuestion ? ', and for questions the hook installed by the current node hooks/install.mjs' : '' }}.
+        {{ isQuestion
+          ? tr('Read-only here: answer this in Claude Code. The browser can answer only while the hook waits for it: with Settings → Approve from the browser on, until its wait time runs out, and for questions the hook installed by the current node hooks/install.mjs.')
+          : tr('Read-only here: answer this in Claude Code. The browser can answer only while the hook waits for it: with Settings → Approve from the browser on, until its wait time runs out.') }}
       </span>
     </p>
     <p v-else-if="missing" role="alert" class="flex items-start gap-2 rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
@@ -179,7 +180,7 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
     </p>
     <!-- Questions -->
     <template v-if="isQuestion">
-      <div v-if="tabbed" class="flex flex-wrap gap-1 border-b obs-border pb-2" role="tablist" aria-label="Questions" @keydown="tabKey">
+      <div v-if="tabbed" class="flex flex-wrap gap-1 border-b obs-border pb-2" role="tablist" :aria-label="tr('Questions')" @keydown="tabKey">
         <button
           v-for="(q, qi) in questions" :key="qi" type="button" role="tab" :aria-selected="tab === qi" :aria-controls="`q-${approval.id}-panel-${qi}`" :tabindex="tab === qi ? 0 : -1"
           class="h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer max-w-56"
@@ -187,7 +188,7 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
           :title="q.question" @click="tab = qi"
         >
           <UIcon :name="answerFor(qi) ? 'i-lucide-circle-check' : 'i-lucide-circle'" class="size-3.5 shrink-0" :class="answerFor(qi) ? 'text-[var(--obs-accent)]' : ''" />
-          <span class="truncate">{{ q.header || `Question ${qi + 1}` }}</span>
+          <span class="truncate">{{ q.header || tr('Question {n}', { n: qi + 1 }) }}</span>
         </button>
       </div>
       <section v-for="(q, qi) in questions" v-show="!tabbed || tab === qi" :id="`q-${approval.id}-panel-${qi}`" :key="qi" :role="tabbed ? 'tabpanel' : undefined" class="space-y-3">
@@ -195,7 +196,7 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
           <span v-if="q.header && !tabbed" class="shrink-0 mt-0.5 rounded-md bg-elevated px-1.5 py-0.5 text-[11px] font-medium text-muted">{{ q.header }}</span>
           <p class="text-sm font-semibold text-highlighted whitespace-pre-line">{{ q.question }}</p>
         </div>
-        <pre v-if="previewFor(qi) !== null" class="max-h-72 overflow-auto rounded-lg border obs-border bg-elevated/60 p-3 text-xs font-mono text-highlighted whitespace-pre" :style="previewMinHeight(qi)">{{ previewFor(qi) || 'No preview for this option.' }}</pre>
+        <pre v-if="previewFor(qi) !== null" class="max-h-72 overflow-auto rounded-lg border obs-border bg-elevated/60 p-3 text-xs font-mono text-highlighted whitespace-pre" :style="previewMinHeight(qi)">{{ previewFor(qi) || tr('No preview for this option.') }}</pre>
         <div class="space-y-1" role="radiogroup" :aria-label="q.question" :class="answerable ? '' : 'opacity-55'">
           <label
             v-for="o in q.options"
@@ -211,8 +212,8 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
           <label :class="[row, picked[qi]?.includes(OTHER) ? rowOn : rowOff, answerable ? 'cursor-pointer' : 'cursor-default']">
             <input :type="q.multiSelect ? 'checkbox' : 'radio'" :name="`q-${approval.id}-${qi}`" class="mt-1 size-4 accent-[var(--obs-accent)]" :checked="picked[qi]?.includes(OTHER)" :disabled="!answerable" @change="toggle(qi, OTHER)">
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-semibold text-highlighted">Other</span>
-              <UTextarea v-if="picked[qi]?.includes(OTHER)" v-model="other[qi]" :rows="2" autoresize placeholder="Type your answer" class="mt-1.5 w-full" :disabled="!answerable" />
+              <span class="block text-sm font-semibold text-highlighted">{{ tr('Other') }}</span>
+              <UTextarea v-if="picked[qi]?.includes(OTHER)" v-model="other[qi]" :rows="2" autoresize :placeholder="tr('Type your answer')" class="mt-1.5 w-full" :disabled="!answerable" />
             </span>
           </label>
         </div>
@@ -223,7 +224,7 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
         :class="risk.level === 'low' ? 'border-default text-muted' : risk.level === 'medium' ? 'border-amber-500/50 text-amber-700 dark:text-amber-300' : 'border-red-500/50 text-red-700 dark:text-red-300'"
       >
         <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
-        <span><strong class="font-semibold">Risk level: {{ risk.level }}</strong><template v-if="risk.reason"> — {{ risk.reason }}</template></span>
+        <span><strong class="font-semibold">{{ tr('Risk level: {level}', { level: risk.level }) }}</strong><template v-if="risk.reason"> — {{ risk.reason }}</template></span>
       </p>
     </template>
 
@@ -242,10 +243,10 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
           v-if="tall" type="button" :aria-expanded="expanded" :aria-controls="`t-${approval.id}-text`"
           class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-highlighted cursor-pointer" @click="expanded = !expanded"
         >
-          <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ expanded ? 'Show less' : isPlan ? 'Show the whole plan' : `Show all of it (${toolLines} lines)` }}
+          <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ expanded ? tr('Show less') : isPlan ? tr('Show the whole plan') : tr('Show all of it ({n} lines)', { n: toolLines }) }}
         </button>
-        <span v-if="expanded && toolLines > 18" class="ml-2 text-xs text-dimmed">{{ toolLines }} lines: scroll to read the rest</span>
-        <p v-if="!isPlan && input.description" class="mt-1.5 text-xs text-muted" title="Claude's own words about it">{{ input.description }}</p>
+        <span v-if="expanded && toolLines > 18" class="ml-2 text-xs text-dimmed">{{ tr('{n} lines: scroll to read the rest', { n: toolLines }) }}</span>
+        <p v-if="!isPlan && input.description" class="mt-1.5 text-xs text-muted" :title="tr('Claude\'s own words about it')">{{ input.description }}</p>
       </div>
     </template>
     </div>
@@ -257,16 +258,16 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
         <span class="min-w-0 flex-1">
           <span class="text-sm font-semibold text-highlighted">{{ o.label }}</span>
           <span class="ml-2 text-xs text-muted">{{ o.description }}</span>
-          <UTextarea v-if="o.value === 'tell' && choice === 'tell'" v-model="message" :rows="2" autoresize :placeholder="isPlan ? 'What should change in the plan?' : 'What should Claude do instead?'" class="mt-1.5 w-full" />
+          <UTextarea v-if="o.value === 'tell' && choice === 'tell'" v-model="message" :rows="2" autoresize :placeholder="isPlan ? tr('What should change in the plan?') : tr('What should Claude do instead?')" class="mt-1.5 w-full" />
         </span>
       </label>
     </div>
     <div v-if="answerable" class="shrink-0 flex flex-wrap items-center gap-3">
       <template v-if="answerable">
-        <UButton v-if="tabbed && tab < questions.length - 1" color="neutral" variant="outline" trailing-icon="i-lucide-chevron-right" @click="tab++">Next</UButton>
-        <UButton :disabled="!canSubmit" :loading="busy" icon="i-lucide-send" @click="submit">{{ isQuestion ? `Submit answer${questions.length > 1 ? 's' : ''}` : 'Submit' }}</UButton>
-        <span v-if="isQuestion && unanswered.length && questions.length > 1" class="text-xs font-medium text-amber-700 dark:text-amber-300">Still to answer: {{ unanswered.join(', ') }}</span>
-        <span class="text-xs text-muted tnum">{{ left }} s left, then it goes back to the prompt in Claude Code</span>
+        <UButton v-if="tabbed && tab < questions.length - 1" color="neutral" variant="outline" trailing-icon="i-lucide-chevron-right" @click="tab++">{{ tr('Next') }}</UButton>
+        <UButton :disabled="!canSubmit" :loading="busy" icon="i-lucide-send" @click="submit">{{ isQuestion ? trn(questions.length, 'Submit answer', 'Submit answers') : tr('Submit') }}</UButton>
+        <span v-if="isQuestion && unanswered.length && questions.length > 1" class="text-xs font-medium text-amber-700 dark:text-amber-300">{{ tr('Still to answer: {list}', { list: unanswered.join(', ') }) }}</span>
+        <span class="text-xs text-muted tnum">{{ tr('{n} s left, then it goes back to the prompt in Claude Code', { n: left }) }}</span>
       </template>
     </div>
   </div>

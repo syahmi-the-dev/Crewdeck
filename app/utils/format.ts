@@ -17,13 +17,13 @@ export function formatNumber(n: number | null | undefined): string {
 export function formatDuration(ms: number | null | undefined): string {
   const v = Math.max(0, Number(ms) || 0)
   const s = Math.floor(v / 1000)
-  if (s < 60) return `${s}s`
+  if (s < 60) return tr('{s}s', { s })
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
+  if (m < 60) return tr('{m}m {s}s', { m, s: String(s % 60).padStart(2, '0') })
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  if (h < 24) return tr('{h}h {m}m', { h, m: String(m % 60).padStart(2, '0') })
   const d = Math.floor(h / 24)
-  return `${d}d ${h % 24}h`
+  return tr('{d}d {h}h', { d, h: h % 24 })
 }
 
 /** How long a session has waited for you ("12m"), for statuses in the Needs you queue; null while working or under a minute. */
@@ -31,7 +31,7 @@ export function waitingFor(s: { status: string, statusSince: number }, now = Dat
   if (!['needs_approval', 'your_turn', 'failed', 'unresponsive'].includes(s.status)) return null
   const m = Math.floor((now - s.statusSince) / 60_000)
   if (m < 1) return null
-  return { text: m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`, long: m >= 10 }
+  return { text: m < 60 ? tr('{m}m', { m }) : tr('{h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }), long: m >= 10 }
 }
 
 export function formatAgo(ts: number | null | undefined, now = Date.now()): string {
@@ -111,37 +111,39 @@ export function plainText(md: string): string {
 export function chapterTitle(md: string): string {
   const line = plainText(/^#{1,6}\s+.+$/m.exec(md)?.[0] ?? md).split('\n')[0]!
   const t = (/^.{12,}?[.!?:](?=\s|$)/.exec(line)?.[0] ?? line).replace(/[.:]$/, '')
+  // 'Reply' stays English: the title is kept with the chapter and goes into the /btw prompt.
   return t.length > 70 ? `${t.slice(0, 69).trimEnd()}…` : t || 'Reply'
 }
 
-// Tools that do the same thing, and how a run of them reads: once, or # times.
-const TOOL_WORDS: [string[], string, string][] = [
-  [['Bash', 'PowerShell'], 'ran a command', 'ran # commands'],
-  [['Read'], 'read a file', 'read # files'],
-  [['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], 'edited a file', 'edited # files'],
-  [['Grep', 'Glob'], 'searched the code', 'searched the code # times'],
-  [['WebSearch'], 'searched the web', 'searched the web # times'],
-  [['WebFetch'], 'read a web page', 'read # web pages'],
-  [['Agent', 'Task'], 'started a subagent', 'started # subagents'],
-  [['Skill'], 'used a skill', 'used # skills']
+// Tools that do the same thing, and how a run of them reads: once, or n times.
+const TOOL_WORDS: [string[], () => string, (n: number) => string][] = [
+  [['Bash', 'PowerShell'], () => tr('ran a command'), n => tr('ran {n} commands', { n })],
+  [['Read'], () => tr('read a file'), n => tr('read {n} files', { n })],
+  [['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], () => tr('edited a file'), n => tr('edited {n} files', { n })],
+  [['Grep', 'Glob'], () => tr('searched the code'), n => tr('searched the code {n} times', { n })],
+  [['WebSearch'], () => tr('searched the web'), n => tr('searched the web {n} times', { n })],
+  [['WebFetch'], () => tr('read a web page'), n => tr('read {n} web pages', { n })],
+  [['Agent', 'Task'], () => tr('started a subagent'), n => tr('started {n} subagents', { n })],
+  [['Skill'], () => tr('used a skill'), n => tr('used {n} skills', { n })]
 ]
 /** Tool calls in words, as Claude Desktop says them: "Ran 2 commands, read a file". Files count once each. */
 export function toolsSummary(tools: { name: string, input?: Record<string, any> | null }[]): string {
-  const seen = new Map<string, { one: string, many: string, of: Set<unknown> }>()
+  const seen = new Map<string, { one: string, many: (n: number) => string, of: Set<unknown> }>()
   tools.forEach((t, i) => {
     const w = TOOL_WORDS.find(([names]) => names.includes(t.name))
     const label = toolLabel(t.name).split(' · ')[0]!
-    const [, one, many] = w ?? [[], `used ${label}`, `used ${label} ×#`]
+    const one = w ? w[1]() : tr('used {tool}', { tool: label })
+    const many = w ? w[2] : (n: number) => tr('used {tool} ×{n}', { tool: label, n })
     if (!seen.has(one)) seen.set(one, { one, many, of: new Set() })
     seen.get(one)!.of.add(t.input?.file_path ?? t.input?.notebook_path ?? i)
   })
-  const text = [...seen.values()].map(s => s.of.size === 1 ? s.one : s.many.replace('#', String(s.of.size))).join(', ')
+  const text = [...seen.values()].map(s => s.of.size === 1 ? s.one : s.many(s.of.size)).join(tr(', '))
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function toolLabel(name: string): string {
-  if (name === 'mcp__ccd_turn__update_plan') return 'Plan' // Claude Desktop's checklist
-  if (isNextStep(name)) return 'Next step'
+  if (name === 'mcp__ccd_turn__update_plan') return tr('Plan') // Claude Desktop's checklist
+  if (isNextStep(name)) return tr('Next step')
   const m = /^mcp__(.+?)__(.+)$/.exec(name)
   return m ? `${m[1]!.replace(/^claude_ai_/, '')} · ${m[2]}` : name
 }

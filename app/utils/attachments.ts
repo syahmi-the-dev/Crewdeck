@@ -7,7 +7,7 @@ export function mergeFiles(current: File[], list: ArrayLike<File>): { files: Fil
   const all = [...current, ...Array.from(list)]
   return {
     files: all.filter(f => f.size <= MAX_FILE).slice(0, 10),
-    error: all.some(f => f.size > MAX_FILE) ? 'Files can be up to 25 MB' : all.length > 10 ? 'Up to 10 files per message' : null
+    error: all.some(f => f.size > MAX_FILE) ? tr('Files can be up to 25 MB') : all.length > 10 ? tr('Up to 10 files per message') : null
   }
 }
 

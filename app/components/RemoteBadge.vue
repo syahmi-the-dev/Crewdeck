@@ -8,8 +8,8 @@ defineProps<{ session: SessionView }>()
 
 <template>
   <span
-    v-if="session.desk?.remote" role="img" aria-label="Remote Control is on"
+    v-if="session.desk?.remote" role="img" :aria-label="tr('Remote Control is on')"
     class="shrink-0 inline-flex items-center rounded-md px-1 py-0.5 bg-[var(--obs-accent-soft)] text-highlighted ring-1 ring-inset ring-[var(--obs-accent)]/50"
-    title="Remote Control is on: this chat is also in the Claude app and on claude.ai"
+    :title="tr('Remote Control is on: this chat is also in the Claude app and on claude.ai')"
   ><UIcon name="i-lucide-smartphone" class="size-3.5" /></span>
 </template>

@@ -58,7 +58,7 @@ function removeShown() {
       <button
         v-if="kindOf(f) === 'image' || kindOf(f) === 'video'" type="button"
         class="block size-14 overflow-hidden rounded-md border obs-border bg-elevated cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]"
-        :aria-label="`View ${f.name}`" :title="`${f.name} · ${size(f.size)} · click to view`" @click="open(f)"
+        :aria-label="tr('View {name}', { name: f.name })" :title="tr('{name} · {size} · click to view', { name: f.name, size: size(f.size) })" @click="open(f)"
       >
         <img v-if="kindOf(f) === 'image'" :src="url(f)" :alt="f.name" class="size-full object-cover">
         <template v-else>
@@ -76,15 +76,15 @@ function removeShown() {
       <button
         type="button" class="absolute -top-1.5 -right-1.5 grid place-items-center size-4 rounded-full bg-[var(--ui-bg)] border obs-border text-muted hover:text-highlighted"
         :class="kindOf(f) === 'image' || kindOf(f) === 'video' ? '' : '!top-1.5 !right-1 border-0 bg-transparent'"
-        :aria-label="`Remove ${f.name}`" title="Remove" @click="emit('remove', i)"
+        :aria-label="tr('Remove {name}', { name: f.name })" :title="tr('Remove')" @click="emit('remove', i)"
       >
         <UIcon name="i-lucide-x" class="size-3" />
       </button>
     </div>
 
     <UModal
-      :open="!!current" :title="current?.name ?? 'Attachment'"
-      :description="current ? `${size(current.size)}${viewable.length > 1 ? ` · ${(shown ?? 0) + 1} of ${viewable.length} · arrow keys to move` : ''} · not sent yet` : undefined"
+      :open="!!current" :title="current?.name ?? tr('Attachment')"
+      :description="current ? (viewable.length > 1 ? tr('{size} · {n} of {total} · arrow keys to move · not sent yet', { size: size(current.size), n: (shown ?? 0) + 1, total: viewable.length }) : tr('{size} · not sent yet', { size: size(current.size) })) : undefined"
       :ui="{ content: 'w-full sm:max-w-[min(1200px,95vw)]' }" @update:open="(v: boolean) => { if (!v) shown = null }"
     >
       <template #body>
@@ -94,12 +94,12 @@ function removeShown() {
           <audio v-else-if="kindOf(current) === 'audio'" :key="url(current)" :src="url(current)" controls autoplay class="w-full" />
           <iframe v-else :src="url(current)" :title="current.name" class="w-full h-[72vh] rounded-md border obs-border bg-white" />
           <template v-if="viewable.length > 1">
-            <UButton icon="i-lucide-chevron-left" color="neutral" variant="solid" class="absolute left-1" aria-label="Previous" @click="step(-1)" />
-            <UButton icon="i-lucide-chevron-right" color="neutral" variant="solid" class="absolute right-1" aria-label="Next" @click="step(1)" />
+            <UButton icon="i-lucide-chevron-left" color="neutral" variant="solid" class="absolute left-1" :aria-label="tr('Previous')" @click="step(-1)" />
+            <UButton icon="i-lucide-chevron-right" color="neutral" variant="solid" class="absolute right-1" :aria-label="tr('Next')" @click="step(1)" />
           </template>
         </div>
         <div v-if="current" class="mt-2 flex justify-end">
-          <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-trash-2" label="Remove" @click="removeShown" />
+          <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-trash-2" :label="tr('Remove')" @click="removeShown" />
         </div>
       </template>
     </UModal>

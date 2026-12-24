@@ -109,7 +109,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Own colours** (Settings → Colours, [ADR 0036](decisions/0036-own-colours-as-a-style-sheet-over-the-defaults.md)): background, accent, main buttons, and the fill and border of every robot status. A session that failed on a plan limit shows as **Rate limited**. |
 | 2026-12-25 | committed | **Crew themes** (the robot button in the top bar, [ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)): characters made by others in place of the robots, installed from the theme list, a GitHub address or a folder; main agents and subagents can use different ones. First theme: Cat, in its own repository. |
 | 2026-12-25 | committed | **Chat**: code blocks have colours and JSON is laid out (in Claude's text, tool results and your own messages); tips above the message box name commands worth knowing. |
-| 2026-12-25 | committed | **Languages** (Settings → General, [ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)): Bahasa Indonesia, Bahasa Melayu and Simplified Chinese. First part: top bar, status names, usage limits, Settings → General; the other screens are still English. |
+| 2026-12-25 | committed | **Languages** (Settings → General, [ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)): Bahasa Indonesia, Bahasa Melayu and Simplified Chinese. Everything the page itself writes; activity lines, Windows notifications and error messages come from the server and are English. |
 
 ## Verified, and not yet verified
 

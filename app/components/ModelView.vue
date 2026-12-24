@@ -73,7 +73,7 @@ async function load() {
     else draw()
   } catch (e: any) {
     // shortcut: no Draco/KTX2 decoders, so a compressed export shows this message; add DRACOLoader when one is needed.
-    if (mine === seq) error.value = /DRACO|KTX2|meshopt/i.test(e?.message ?? '') ? 'This model is compressed (Draco, meshopt or KTX2), which the viewer can\'t read. Export it without compression.' : `Could not show this model: ${e?.message || 'unknown error'}`
+    if (mine === seq) error.value = /DRACO|KTX2|meshopt/i.test(e?.message ?? '') ? tr('This model is compressed (Draco, meshopt or KTX2), which the viewer can\'t read. Export it without compression.') : tr('Could not show this model: {error}', { error: e?.message || tr('unknown error') })
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -85,13 +85,13 @@ onMounted(() => {
     renderer = new WebGLRenderer({ antialias: true, alpha: true })
   } catch {
     loading.value = false
-    error.value = '3D (WebGL) is not available in this browser.'
+    error.value = tr('3D (WebGL) is not available in this browser.')
     return
   }
   renderer.toneMapping = NeutralToneMapping // keeps the material's own colours (no wash-out)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.domElement.setAttribute('role', 'img')
-  renderer.domElement.setAttribute('aria-label', `3D view of ${props.name}`)
+  renderer.domElement.setAttribute('aria-label', tr('3D view of {name}', { name: props.name }))
   el.prepend(renderer.domElement)
   const pmrem = new PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -124,10 +124,10 @@ onBeforeUnmount(() => {
 <template>
   <div ref="host" class="relative w-full h-full overflow-hidden bg-elevated [&>canvas]:block">
     <p v-if="error" class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-error bg-elevated">{{ error }}</p>
-    <p v-else-if="loading" class="absolute inset-0 grid place-items-center text-sm text-muted">Loading the model…</p>
+    <p v-else-if="loading" class="absolute inset-0 grid place-items-center text-sm text-muted">{{ tr('Loading the model…') }}</p>
     <div v-else class="absolute left-2 bottom-2 right-2 flex items-center gap-2 text-[11px] text-dimmed pointer-events-none">
-      <UButton size="xs" color="neutral" variant="subtle" icon="i-lucide-scan-eye" label="Reset view" class="pointer-events-auto" @click="frame" />
-      <span class="truncate">Drag to turn · wheel to zoom · right-drag to move</span>
+      <UButton size="xs" color="neutral" variant="subtle" icon="i-lucide-scan-eye" :label="tr('Reset view')" class="pointer-events-auto" @click="frame" />
+      <span class="truncate">{{ tr('Drag to turn · wheel to zoom · right-drag to move') }}</span>
     </div>
   </div>
 </template>

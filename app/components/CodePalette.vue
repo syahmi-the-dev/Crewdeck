@@ -91,7 +91,7 @@ function parts(label: string, at: number[]) {
         <span class="min-w-0 truncate font-mono text-highlighted"><template v-for="(p, j) in parts(s.item.label, s.at)" :key="j"><b v-if="p.hit" class="text-[var(--obs-accent-strong,var(--ui-primary))] font-semibold">{{ p.t }}</b><template v-else>{{ p.t }}</template></template></span>
         <span v-if="s.item.detail" class="ml-auto shrink-0 pl-3 truncate max-w-[45%] text-[11px] text-dimmed tnum">{{ s.item.detail }}</span>
       </li>
-      <li v-if="!shown.length" class="px-3 py-3 text-xs text-muted">{{ loading ? 'Loading…' : (empty || 'Nothing matches') }}</li>
+      <li v-if="!shown.length" class="px-3 py-3 text-xs text-muted">{{ loading ? tr('Loading…') : (empty || tr('Nothing matches')) }}</li>
     </ul>
   </div>
 </template>

@@ -2,11 +2,11 @@
 import type { ObserverSettings } from '#shared/types'
 
 const PRICE_FIELDS = [
-  { key: 'input', label: 'Base input', step: 0.25 },
-  { key: 'output', label: 'Output', step: 0.25 },
-  { key: 'cacheWrite5m', label: '5-min cache write', step: 0.25 },
-  { key: 'cacheWrite1h', label: '1-hour cache write', step: 0.25 },
-  { key: 'cacheRead', label: 'Cache read', step: 0.01 }
+  { key: 'input', label: tr('Base input'), step: 0.25 },
+  { key: 'output', label: tr('Output'), step: 0.25 },
+  { key: 'cacheWrite5m', label: tr('5-min cache write'), step: 0.25 },
+  { key: 'cacheWrite1h', label: tr('1-hour cache write'), step: 0.25 },
+  { key: 'cacheRead', label: tr('Cache read'), step: 0.01 }
 ] as const
 
 // Settings, grouped into sections. Shown in the navbar's modal and on /settings.
@@ -50,9 +50,9 @@ async function openInBrowser() {
 async function testAlert() {
   try {
     await $fetch('/api/alerts/test', { method: 'POST' })
-    toast.add({ title: 'Test notification sent', description: 'It should appear in the corner of the screen.', icon: 'i-lucide-check', duration: 2500 })
+    toast.add({ title: tr('Test notification sent'), description: tr('It should appear in the corner of the screen.'), icon: 'i-lucide-check', duration: 2500 })
   } catch (e: any) {
-    toast.add({ title: 'Not sent', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not sent'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 async function askNotify() {
@@ -150,27 +150,27 @@ const section = ref('general')
           <div v-if="section === 'alerts'" class="space-y-4">
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
-                <div class="text-highlighted">{{ systemName }} notifications</div>
-                <div class="text-xs text-muted">From the server, so they arrive while the dashboard window is minimised or behind others ({{ isMac ? 'quitting it stops' : 'closing the window stops' }} Crewdeck). Sent on Needs approval and Failed{{ isMac ? '.' : '; click one to open the session.' }}</div>
+                <div class="text-highlighted">{{ tr('{system} notifications', { system: systemName }) }}</div>
+                <div class="text-xs text-muted">{{ isMac ? tr('From the server, so they arrive while the dashboard window is minimised or behind others (quitting it stops Crewdeck). Sent on Needs approval and Failed.') : tr('From the server, so they arrive while the dashboard window is minimised or behind others (closing the window stops Crewdeck). Sent on Needs approval and Failed; click one to open the session.') }}</div>
               </div>
-              <USwitch v-model="form.windowsAlerts" size="sm" :aria-label="`${systemName} notifications`" />
+              <USwitch v-model="form.windowsAlerts" size="sm" :aria-label="tr('{system} notifications', { system: systemName })" />
             </div>
             <template v-if="form.windowsAlerts">
               <div class="flex items-start gap-4">
                 <div class="flex-1 min-w-0">
-                  <div class="text-highlighted">Also when a turn finishes</div>
-                  <div class="text-xs text-muted">Your turn: Claude is done and waits for your next message.</div>
+                  <div class="text-highlighted">{{ tr('Also when a turn finishes') }}</div>
+                  <div class="text-xs text-muted">{{ tr('Your turn: Claude is done and waits for your next message.') }}</div>
                 </div>
-                <USwitch v-model="form.alertYourTurn" size="sm" aria-label="Also when a turn finishes" />
+                <USwitch v-model="form.alertYourTurn" size="sm" :aria-label="tr('Also when a turn finishes')" />
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <label class="w-56 text-highlighted" for="remind">Remind me again every</label>
+                <label class="w-56 text-highlighted" for="remind">{{ tr('Remind me again every') }}</label>
                 <UInputNumber id="remind" v-model="form.reminderMinutes" :min="0" :max="240" size="sm" class="w-28" />
-                <span class="text-muted">minutes while a session still waits (up to 3 times; 0 = off)</span>
+                <span class="text-muted">{{ tr('minutes while a session still waits (up to 3 times; 0 = off)') }}</span>
               </div>
-              <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-bell-ring" @click="testAlert">Send a test notification</UButton>
+              <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-bell-ring" @click="testAlert">{{ tr('Send a test notification') }}</UButton>
             </template>
-            <p class="text-xs text-dimmed">Browser notifications (General) are separate and only work while a dashboard window is open; turn one of them off if you get both.</p>
+            <p class="text-xs text-dimmed">{{ tr('Browser notifications (General) are separate and only work while a dashboard window is open; turn one of them off if you get both.') }}</p>
           </div>
 
           <!-- Remote control -->
@@ -178,28 +178,28 @@ const section = ref('general')
             <section class="space-y-3">
               <div class="flex items-start gap-4">
                 <div class="flex-1 min-w-0">
-                  <h3 class="font-semibold text-highlighted">Approve from the browser</h3>
-                  <p class="text-muted mt-0.5">Approve once or deny tool calls from Live and Approvals. Approving here never adds a permanent rule.</p>
+                  <h3 class="font-semibold text-highlighted">{{ tr('Approve from the browser') }}</h3>
+                  <p class="text-muted mt-0.5">{{ tr('Approve once or deny tool calls from Live and Approvals. Approving here never adds a permanent rule.') }}</p>
                 </div>
-                <USwitch v-model="form.remoteApproval" size="sm" aria-label="Approve from the browser" />
+                <USwitch v-model="form.remoteApproval" size="sm" :aria-label="tr('Approve from the browser')" />
               </div>
               <div v-if="form.remoteApproval" class="rounded-md border obs-border bg-[var(--ui-bg)] divide-y divide-[var(--ui-border-muted)]">
                 <div class="flex items-center gap-4 px-3 py-2.5">
                   <div class="flex-1 min-w-0">
-                    <div class="text-highlighted">Antigravity and Desktop: wait until answered</div>
-                    <div class="text-xs text-muted">Up to 1 hour. Their own prompt shows alongside.</div>
+                    <div class="text-highlighted">{{ tr('Antigravity and Desktop: wait until answered') }}</div>
+                    <div class="text-xs text-muted">{{ tr('Up to 1 hour. Their own prompt shows alongside.') }}</div>
                   </div>
-                  <USwitch v-model="form.remoteApprovalLong" size="sm" aria-label="Wait until answered" />
+                  <USwitch v-model="form.remoteApprovalLong" size="sm" :aria-label="tr('Wait until answered')" />
                 </div>
                 <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
-                  <label class="flex-1 min-w-48 text-highlighted" for="rwait">{{ form.remoteApprovalLong ? 'Terminal sessions: wait up to' : 'Wait for a decision up to' }}</label>
+                  <label class="flex-1 min-w-48 text-highlighted" for="rwait">{{ form.remoteApprovalLong ? tr('Terminal sessions: wait up to') : tr('Wait for a decision up to') }}</label>
                   <UInputNumber id="rwait" v-model="form.remoteApprovalSeconds" :min="10" :max="300" size="sm" class="w-28" />
-                  <span class="text-muted">seconds</span>
+                  <span class="text-muted">{{ tr('seconds') }}</span>
                 </div>
               </div>
               <details class="text-xs text-muted">
-                <summary class="cursor-pointer hover:text-highlighted">How it works</summary>
-                <p class="mt-1.5 max-w-prose">When a tool needs permission, the hook waits for Approve once or Deny. In Antigravity and the Desktop app the normal prompt shows at the same time and whichever answers first wins. In a terminal session the prompt may only appear after the wait ends, then it is left to the prompt in Claude Code. Needs the hook from <code class="font-mono">node hooks/install.mjs</code> run after this feature was added.</p>
+                <summary class="cursor-pointer hover:text-highlighted">{{ tr('How it works') }}</summary>
+                <p class="mt-1.5 max-w-prose">{{ tr('When a tool needs permission, the hook waits for Approve once or Deny. In Antigravity and the Desktop app the normal prompt shows at the same time and whichever answers first wins. In a terminal session the prompt may only appear after the wait ends, then it is left to the prompt in Claude Code.') }} {{ tr('Needs the hook from') }} <code class="font-mono">node hooks/install.mjs</code> {{ tr('run after this feature was added.') }}</p>
               </details>
             </section>
 
@@ -208,14 +208,14 @@ const section = ref('general')
             <section class="space-y-3">
               <div class="flex items-start gap-4">
                 <div class="flex-1 min-w-0">
-                  <h3 class="font-semibold text-highlighted flex items-center gap-2">Reply from the browser <UBadge color="neutral" variant="outline" size="sm">Experiment</UBadge></h3>
-                  <p class="text-muted mt-0.5">Adds a reply box to the session pane. Replies sent while Claude works are queued until the turn ends.</p>
+                  <h3 class="font-semibold text-highlighted flex items-center gap-2">{{ tr('Reply from the browser') }} <UBadge color="neutral" variant="outline" size="sm">{{ tr('Experiment') }}</UBadge></h3>
+                  <p class="text-muted mt-0.5">{{ tr('Adds a reply box to the session pane. Replies sent while Claude works are queued until the turn ends.') }}</p>
                 </div>
-                <USwitch v-model="form.replyFromBrowser" size="sm" aria-label="Reply from the browser" />
+                <USwitch v-model="form.replyFromBrowser" size="sm" :aria-label="tr('Reply from the browser')" />
               </div>
               <details class="text-xs text-muted">
-                <summary class="cursor-pointer hover:text-highlighted">How it works</summary>
-                <p class="mt-1.5 max-w-prose">When the turn is over (for up to 1 hour), what you send wakes Claude as your next message. You can cancel a queued reply. The reply arrives as a hook note rather than a normal prompt, so Claude Code's chat shows it as "Stop hook feedback", not as your message. Needs the hook from <code class="font-mono">node hooks/install.mjs</code> (v4). Applies from the next turn that ends after you turn it on.</p>
+                <summary class="cursor-pointer hover:text-highlighted">{{ tr('How it works') }}</summary>
+                <p class="mt-1.5 max-w-prose">{{ tr('When the turn is over (for up to 1 hour), what you send wakes Claude as your next message. You can cancel a queued reply. The reply arrives as a hook note rather than a normal prompt, so Claude Code\'s chat shows it as "Stop hook feedback", not as your message.') }} {{ tr('Needs the hook from') }} <code class="font-mono">node hooks/install.mjs</code> {{ tr('(v4).') }} {{ tr('Applies from the next turn that ends after you turn it on.') }}</p>
               </details>
             </section>
           </div>
@@ -223,50 +223,50 @@ const section = ref('general')
           <!-- Status timers -->
           <div v-else-if="section === 'timers'" class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <label class="w-56 text-highlighted" for="unresp">Mark as Unresponsive after</label>
+              <label class="w-56 text-highlighted" for="unresp">{{ tr('Mark as Unresponsive after') }}</label>
               <UInputNumber id="unresp" v-model="form.unresponsiveMinutes" :min="1" :max="240" size="sm" class="w-28" />
-              <span class="text-muted">minutes with no events and no tool running</span>
+              <span class="text-muted">{{ tr('minutes with no events and no tool running') }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <label class="w-56 text-highlighted" for="idle">Move Your turn to Idle after</label>
+              <label class="w-56 text-highlighted" for="idle">{{ tr('Move Your turn to Idle after') }}</label>
               <UInputNumber id="idle" v-model="form.idleMinutes" :min="1" :max="1440" size="sm" class="w-28" />
-              <span class="text-muted">minutes</span>
+              <span class="text-muted">{{ tr('minutes') }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <label class="w-56 text-highlighted" for="gitn">Code panel → Git: list</label>
+              <label class="w-56 text-highlighted" for="gitn">{{ tr('Code panel → Git: list') }}</label>
               <UInputNumber id="gitn" v-model="form.gitCommits" :min="5" :max="500" size="sm" class="w-28" />
-              <span class="text-muted">newest commits of the current branch</span>
+              <span class="text-muted">{{ tr('newest commits of the current branch') }}</span>
             </div>
           </div>
 
           <!-- Data -->
           <div v-else-if="section === 'data'" class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <label class="w-56 text-highlighted" for="ret">Keep raw events for</label>
+              <label class="w-56 text-highlighted" for="ret">{{ tr('Keep raw events for') }}</label>
               <UInputNumber id="ret" v-model="form.retentionDays" :min="1" :max="3650" size="sm" class="w-28" />
-              <span class="text-muted">days</span>
+              <span class="text-muted">{{ tr('days') }}</span>
             </div>
-            <p class="text-xs text-dimmed -mt-2">Session summaries and token totals are kept.</p>
+            <p class="text-xs text-dimmed -mt-2">{{ tr('Session summaries and token totals are kept.') }}</p>
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
-                <div class="text-highlighted">Store prompts</div>
-                <div class="text-xs text-muted">Keeps the first 500 characters of each prompt, with secrets masked.</div>
+                <div class="text-highlighted">{{ tr('Store prompts') }}</div>
+                <div class="text-xs text-muted">{{ tr('Keeps the first 500 characters of each prompt, with secrets masked.') }}</div>
               </div>
-              <USwitch v-model="form.storePrompts" size="sm" aria-label="Store prompts" />
-            </div>
-            <div class="flex items-start gap-4">
-              <div class="flex-1 min-w-0">
-                <div class="text-highlighted">Show code changes</div>
-                <div class="text-xs text-muted">The conversation shows each file Claude writes or edits as a red/green diff, like Claude Code. Read from the transcript when you open a session, secrets masked, never stored. Off: only line counts.</div>
-              </div>
-              <USwitch v-model="form.showDiffs" size="sm" aria-label="Show code changes" />
+              <USwitch v-model="form.storePrompts" size="sm" :aria-label="tr('Store prompts')" />
             </div>
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
-                <div class="text-highlighted">Check for updates</div>
-                <div class="text-xs text-muted">At start and once a day, Git asks the repository Crewdeck came from (GitHub) for newer changes. Nothing about your sessions is sent. Installing always takes a click: General → Updates.</div>
+                <div class="text-highlighted">{{ tr('Show code changes') }}</div>
+                <div class="text-xs text-muted">{{ tr('The conversation shows each file Claude writes or edits as a red/green diff, like Claude Code. Read from the transcript when you open a session, secrets masked, never stored. Off: only line counts.') }}</div>
               </div>
-              <USwitch v-model="form.checkUpdates" size="sm" aria-label="Check for updates" />
+              <USwitch v-model="form.showDiffs" size="sm" :aria-label="tr('Show code changes')" />
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="flex-1 min-w-0">
+                <div class="text-highlighted">{{ tr('Check for updates') }}</div>
+                <div class="text-xs text-muted">{{ tr('At start and once a day, Git asks the repository Crewdeck came from (GitHub) for newer changes. Nothing about your sessions is sent. Installing always takes a click: General → Updates.') }}</div>
+              </div>
+              <USwitch v-model="form.checkUpdates" size="sm" :aria-label="tr('Check for updates')" />
             </div>
           </div>
 
@@ -274,10 +274,10 @@ const section = ref('general')
           <div v-else-if="section === 'cost'" class="space-y-4">
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
-                <h3 class="font-semibold text-highlighted">API-equivalent cost estimate</h3>
-                <p class="text-muted mt-0.5">Shows on Analytics what this usage would cost at API list prices. On a subscription plan this is not what you are billed.</p>
+                <h3 class="font-semibold text-highlighted">{{ tr('API-equivalent cost estimate') }}</h3>
+                <p class="text-muted mt-0.5">{{ tr('Shows on Analytics what this usage would cost at API list prices. On a subscription plan this is not what you are billed.') }}</p>
               </div>
-              <USwitch v-model="form.showCost" size="sm" aria-label="Show cost estimate on Analytics" />
+              <USwitch v-model="form.showCost" size="sm" :aria-label="tr('Show cost estimate on Analytics')" />
             </div>
             <div v-if="form.showCost" class="grid sm:grid-cols-2 gap-3">
               <div v-for="(p, fam) in form.pricing" :key="fam" class="rounded-md border obs-border p-3">
@@ -289,22 +289,22 @@ const section = ref('general')
               </div>
             </div>
             <p v-if="form.showCost" class="text-xs text-dimmed">
-              USD per million tokens. Defaults are the API list prices of Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 (prompts up to 100K tokens), read on 14 Dec 2026;
-              older models in a family cost more. 1-hour cache writes are counted separately for usage recorded since this version.
+              {{ tr('USD per million tokens. Defaults are the API list prices of Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 (prompts up to 100K tokens), read on 14 Dec 2026; older models in a family cost more.') }}
+              {{ tr('1-hour cache writes are counted separately for usage recorded since this version.') }}
             </p>
           </div>
 
           <!-- Connection -->
           <div v-else-if="section === 'connection'" class="space-y-4">
             <dl class="grid grid-cols-[160px_1fr] gap-y-2">
-              <dt class="text-muted">Hook token</dt><dd class="text-highlighted">{{ health?.tokenRequired ? 'Required (set by the installer)' : 'Not set: any local program can post events' }}</dd>
-              <dt class="text-muted">Transcripts</dt><dd class="text-highlighted">{{ health?.transcripts === 'mounted' ? 'Mounted read-only, token counts available' : health?.transcripts === 'missing' ? 'Not found. Check CLAUDE_PROJECTS_DIR' : 'Read directly from this machine' }}</dd>
-              <dt class="text-muted">Events received</dt><dd class="text-highlighted tnum">{{ formatNumber(health?.eventCount) }}</dd>
-              <dt class="text-muted">Last event</dt><dd class="text-highlighted tnum">{{ health?.lastEventAt ? `${formatDateTime(health.lastEventAt)} (${formatAgo(health.lastEventAt, now)})` : 'none yet' }}</dd>
+              <dt class="text-muted">{{ tr('Hook token') }}</dt><dd class="text-highlighted">{{ health?.tokenRequired ? tr('Required (set by the installer)') : tr('Not set: any local program can post events') }}</dd>
+              <dt class="text-muted">{{ tr('Transcripts') }}</dt><dd class="text-highlighted">{{ health?.transcripts === 'mounted' ? tr('Mounted read-only, token counts available') : health?.transcripts === 'missing' ? tr('Not found. Check {name}', { name: 'CLAUDE_PROJECTS_DIR' }) : tr('Read directly from this machine') }}</dd>
+              <dt class="text-muted">{{ tr('Events received') }}</dt><dd class="text-highlighted tnum">{{ formatNumber(health?.eventCount) }}</dd>
+              <dt class="text-muted">{{ tr('Last event') }}</dt><dd class="text-highlighted tnum">{{ health?.lastEventAt ? `${formatDateTime(health.lastEventAt)} (${formatAgo(health.lastEventAt, now)})` : tr('none yet') }}</dd>
             </dl>
             <div class="rounded-md border obs-border bg-[var(--ui-bg)] p-3 text-xs text-muted space-y-1">
-              <div>Reinstall or update the hook: <code class="font-mono text-highlighted">node hooks/install.mjs</code></div>
-              <div>Remove the hook: <code class="font-mono text-highlighted">node hooks/install.mjs --uninstall</code></div>
+              <div>{{ tr('Reinstall or update the hook:') }} <code class="font-mono text-highlighted">node hooks/install.mjs</code></div>
+              <div>{{ tr('Remove the hook:') }} <code class="font-mono text-highlighted">node hooks/install.mjs --uninstall</code></div>
             </div>
           </div>
         </template>

@@ -22,7 +22,7 @@ const used = computed(() => (props.context.parts ?? []).filter(p => p.kind === '
 // What the bar draws, in % of the window: every part, or one block when Claude Code gave no parts.
 const segments = computed(() => {
   const of = (tokens: number) => tokens / props.context.max * 100
-  if (!used.value.length) return [{ id: 'used', name: 'Used', tokens: props.context.used, start: 0, width: of(props.context.used), fill: colour.value }]
+  if (!used.value.length) return [{ id: 'used', name: tr('Used'), tokens: props.context.used, start: 0, width: of(props.context.used), fill: colour.value }]
   let end = 0
   return used.value.map((p) => {
     const start = end
@@ -39,14 +39,14 @@ const rows = computed(() => {
 
 <template>
   <UPopover v-model:open="open" :content="{ align: 'end', side: 'top' }" :ui="{ content: 'rounded-xl' }">
-    <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="`Context ${pct}% full`" :title="`Context ${pct}% of the way to ${context.compactAt ? 'auto-compact' : 'full'}`">
+    <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="tr('Context {n}% full', { n: pct })" :title="context.compactAt ? tr('Context {n}% of the way to auto-compact', { n: pct }) : tr('Context {n}% of the way to full', { n: pct })">
       <span class="h-2 w-7 overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
       {{ pct }}%
     </button>
     <template #content>
       <div class="w-80 p-3 text-xs space-y-2.5">
         <div class="flex items-baseline justify-between">
-          <span class="text-sm font-medium text-highlighted">{{ pct }}% {{ context.compactAt ? 'of the way to auto-compact' : 'used' }}</span>
+          <span class="text-sm font-medium text-highlighted">{{ context.compactAt ? tr('{n}% of the way to auto-compact', { n: pct }) : tr('{n}% used', { n: pct }) }}</span>
           <span class="text-muted tnum">{{ formatTokens(context.used) }} / {{ formatTokens(context.max) }}</span>
         </div>
         <!-- The bar is the whole window. The outer box is its grey outline and the parent of all it shows: parts and
@@ -56,7 +56,7 @@ const rows = computed(() => {
           <svg class="block h-2 w-full overflow-hidden" shape-rendering="crispEdges">
             <rect width="100%" height="100%" style="fill: var(--ui-bg-accented)" />
             <rect v-for="p in segments" :key="p.id" :x="`${p.start}%`" height="100%" :style="{ width: `${p.width}%`, fill: p.fill }"><title>{{ p.name }} · {{ formatTokens(p.tokens) }}</title></rect>
-            <rect v-if="context.compactAt" :x="`${context.compactAt / context.max * 100}%`" width="2" height="100%" style="fill: var(--ui-text-highlighted)"><title>Auto-compact at {{ formatTokens(context.compactAt) }}</title></rect>
+            <rect v-if="context.compactAt" :x="`${context.compactAt / context.max * 100}%`" width="2" height="100%" style="fill: var(--ui-text-highlighted)"><title>{{ tr('Auto-compact at {tokens}', { tokens: formatTokens(context.compactAt) }) }}</title></rect>
           </svg>
         </div>
         <ul v-if="rows.length" class="max-h-[45vh] space-y-1 overflow-y-auto">
@@ -69,12 +69,12 @@ const rows = computed(() => {
           </li>
         </ul>
         <p class="text-muted tnum">
-          <template v-if="context.compactAt">{{ context.used < context.compactAt ? `${formatTokens(context.compactAt - context.used)} until auto-compact` : 'Auto-compact is due' }}: Claude Code then summarises the chat and carries on.</template>
-          <template v-else>Auto-compact is off: Claude Code stops when the window is full.</template>
+          <template v-if="context.compactAt">{{ context.used < context.compactAt ? tr('{tokens} until auto-compact: Claude Code then summarises the chat and carries on.', { tokens: formatTokens(context.compactAt - context.used) }) : tr('Auto-compact is due: Claude Code then summarises the chat and carries on.') }}</template>
+          <template v-else>{{ tr('Auto-compact is off: Claude Code stops when the window is full.') }}</template>
         </p>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-dimmed">{{ context.exact ? "Claude Code's count" : "From the last reply's tokens" }} · {{ formatClock(context.asOf) }}</span>
-          <UButton v-if="canCompact" size="xs" color="neutral" variant="outline" @click="open = false; emit('compact')">Compact session</UButton>
+          <span class="text-dimmed">{{ context.exact ? tr('Claude Code\'s count') : tr('From the last reply\'s tokens') }} · {{ formatClock(context.asOf) }}</span>
+          <UButton v-if="canCompact" size="xs" color="neutral" variant="outline" @click="open = false; emit('compact')">{{ tr('Compact session') }}</UButton>
         </div>
       </div>
     </template>

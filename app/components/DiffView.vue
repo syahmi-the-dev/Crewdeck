@@ -36,15 +36,15 @@ const shown = computed(() => (open.value ? rows.value : rows.value.slice(0, FOLD
           <td
             class="w-4 select-none pl-1.5 align-top"
             :class="r.sign === '+' ? 'text-green-700 dark:text-green-400' : r.sign === '-' ? 'text-red-700 dark:text-red-400' : 'text-dimmed'"
-            :aria-label="r.sign === '+' ? 'added' : r.sign === '-' ? 'removed' : undefined"
+            :aria-label="r.sign === '+' ? tr('added') : r.sign === '-' ? tr('removed') : undefined"
           >{{ r.sign.trim() }}</td>
           <td class="whitespace-pre pr-3 align-top" :class="r.gap ? 'text-dimmed' : r.sign === ' ' ? 'text-muted' : 'text-highlighted'">{{ r.text }}</td>
         </tr>
       </tbody>
     </table>
     <button v-if="rows.length > FOLD" type="button" class="block w-full border-t obs-border px-2 py-1 text-left text-dimmed hover:text-highlighted" @click="open = !open">
-      {{ open ? 'Show less' : `Show all ${rows.length} lines` }}
+      {{ open ? tr('Show less') : tr('Show all {n} lines', { n: rows.length }) }}
     </button>
-    <p v-if="diff.truncated && (open || rows.length <= FOLD)" class="border-t obs-border px-2 py-1 text-dimmed">Only the first 300 lines are shown.</p>
+    <p v-if="diff.truncated && (open || rows.length <= FOLD)" class="border-t obs-border px-2 py-1 text-dimmed">{{ tr('Only the first 300 lines are shown.') }}</p>
   </div>
 </template>

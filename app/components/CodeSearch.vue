@@ -41,7 +41,7 @@ async function run() {
     error.value = ''
     folded.value = new Set()
   } catch (e: any) {
-    if (mine === seq) { error.value = e?.data?.statusMessage || e?.message || 'Search failed'; result.value = null }
+    if (mine === seq) { error.value = e?.data?.statusMessage || e?.message || tr('Search failed'); result.value = null }
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -123,20 +123,19 @@ async function doReplace() {
     })
     confirming.value = null
     toast.add({
-      title: `Replaced ${r.replacements} ${r.replacements === 1 ? 'match' : 'matches'} in ${r.files} ${r.files === 1 ? 'file' : 'files'}`,
-      description: r.skipped ? `${r.skipped} skipped (binary, not UTF-8, a link or too large)` : undefined,
+      title: tr('Replaced {matches} in {files}', { matches: trn(r.replacements, '{n} match', '{n} matches'), files: trn(r.files, '{n} file', '{n} files') }),
+      description: r.skipped ? tr('{n} skipped (binary, not UTF-8, a link or too large)', { n: r.skipped }) : undefined,
       icon: 'i-lucide-check',
       duration: 2500
     })
     emit('replaced')
     await run()
   } catch (e: any) {
-    toast.add({ title: 'Not replaced', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not replaced'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     replacing.value = false
   }
 }
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 function folderOf(p: string) { const i = p.lastIndexOf('/'); return i > 0 ? p.slice(0, i) : '' }
 </script>
 
@@ -145,57 +144,62 @@ function folderOf(p: string) { const i = p.lastIndexOf('/'); return i > 0 ? p.sl
     <div class="p-2 border-b obs-border space-y-1.5">
       <div class="flex items-center gap-1">
         <button
-          type="button" class="obs-search-opt self-stretch !px-0.5" :aria-expanded="showReplace" aria-label="Toggle replace"
-          :title="showReplace ? 'Hide replace' : 'Replace'" @click="showReplace = !showReplace"
+          type="button" class="obs-search-opt self-stretch !px-0.5" :aria-expanded="showReplace" :aria-label="tr('Toggle replace')"
+          :title="showReplace ? tr('Hide replace') : tr('Replace')" @click="showReplace = !showReplace"
         >
           <UIcon :name="showReplace ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5 align-[-3px]" />
         </button>
         <UInput
-          ref="input" v-model="q" size="xs" class="flex-1 min-w-0" placeholder="Search in files" aria-label="Search in files"
+          ref="input" v-model="q" size="xs" class="flex-1 min-w-0" :placeholder="tr('Search in files')" :aria-label="tr('Search in files')"
           :ui="{ base: 'font-mono' }" @keydown.enter.prevent="run" @keydown.esc="q ? (q = '') : null"
         >
           <template #trailing>
             <div class="flex items-center gap-0.5 -mr-1">
-              <button type="button" class="obs-search-opt" :class="caseSensitive && 'is-on'" :aria-pressed="caseSensitive" title="Match case" @click="caseSensitive = !caseSensitive">Aa</button>
-              <button type="button" class="obs-search-opt underline" :class="word && 'is-on'" :aria-pressed="word" title="Whole word" @click="word = !word">ab</button>
-              <button type="button" class="obs-search-opt" :class="regex && 'is-on'" :aria-pressed="regex" title="Regular expression" @click="regex = !regex">.*</button>
+              <button type="button" class="obs-search-opt" :class="caseSensitive && 'is-on'" :aria-pressed="caseSensitive" :title="tr('Match case')" @click="caseSensitive = !caseSensitive">Aa</button>
+              <button type="button" class="obs-search-opt underline" :class="word && 'is-on'" :aria-pressed="word" :title="tr('Whole word')" @click="word = !word">ab</button>
+              <button type="button" class="obs-search-opt" :class="regex && 'is-on'" :aria-pressed="regex" :title="tr('Regular expression')" @click="regex = !regex">.*</button>
             </div>
           </template>
         </UInput>
       </div>
       <div v-if="showReplace" class="flex items-center gap-1 pl-5">
         <UInput
-          ref="replaceInput" v-model="replaceText" size="xs" class="flex-1 min-w-0" placeholder="Replace" aria-label="Replace with"
+          ref="replaceInput" v-model="replaceText" size="xs" class="flex-1 min-w-0" :placeholder="tr('Replace')" :aria-label="tr('Replace with')"
           :ui="{ base: 'font-mono' }" @keydown.enter.prevent="askReplace()" @keydown.esc="confirming = null"
         />
         <UButton
           size="xs" color="neutral" variant="ghost" icon="i-lucide-replace-all" :disabled="!result?.total || loading || replacing"
-          :title="regex ? 'Replace all ($1, $2… for groups)' : 'Replace all'" aria-label="Replace all" @click="askReplace()"
+          :title="regex ? tr('Replace all ($1, $2… for groups)') : tr('Replace all')" :aria-label="tr('Replace all')" @click="askReplace()"
         />
       </div>
-      <div v-if="confirming" class="rounded-sm border border-amber-400/60 bg-amber-50 px-2 py-1.5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 space-y-1.5" role="alertdialog" aria-label="Confirm replace">
+      <div v-if="confirming" class="rounded-sm border border-amber-400/60 bg-amber-50 px-2 py-1.5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 space-y-1.5" role="alertdialog" :aria-label="tr('Confirm replace')">
         <p>
-          Replace {{ plural(confirming.matches, 'match', 'matches') }}{{ confirming.more ? ' (and more not listed)' : '' }}
-          in {{ confirming.file ? fileName(confirming.file) : plural(confirming.files, 'file', 'files') }}
-          with <code class="font-mono">{{ replaceText || '(nothing)' }}</code>?
+          {{ tr('Replace {matches}{more} in {where} with', {
+            matches: trn(confirming.matches, '{n} match', '{n} matches'),
+            more: confirming.more ? ` ${tr('(and more not listed)')}` : '',
+            where: confirming.file ? fileName(confirming.file) : trn(confirming.files, '{n} file', '{n} files')
+          }) }} <code class="font-mono">{{ replaceText || tr('(nothing)') }}</code>?
         </p>
-        <p v-if="confirming.unsaved.length">{{ confirming.unsaved.join(', ') }} {{ confirming.unsaved.length === 1 ? 'has' : 'have' }} unsaved edits in the panel: the file on disk changes and you choose which to keep.</p>
+        <p v-if="confirming.unsaved.length">{{ trn(confirming.unsaved.length, '{names} has unsaved edits in the panel: the file on disk changes and you choose which to keep.', '{names} have unsaved edits in the panel: the file on disk changes and you choose which to keep.', { names: confirming.unsaved.join(', ') }) }}</p>
         <div class="flex gap-1">
-          <UButton size="xs" color="warning" variant="solid" :loading="replacing" :label="confirming.file ? 'Replace in file' : 'Replace all'" @click="doReplace" />
-          <UButton size="xs" color="neutral" variant="outline" label="Cancel" @click="confirming = null" />
+          <UButton size="xs" color="warning" variant="solid" :loading="replacing" :label="confirming.file ? tr('Replace in file') : tr('Replace all')" @click="doReplace" />
+          <UButton size="xs" color="neutral" variant="outline" :label="tr('Cancel')" @click="confirming = null" />
         </div>
       </div>
       <p class="text-muted flex items-center gap-1 min-h-4" aria-live="polite">
         <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-3 animate-spin" />
         <template v-if="error"><span class="text-error">{{ error }}</span></template>
         <template v-else-if="result">
-          {{ result.total }}{{ result.truncated ? '+' : '' }} {{ result.total === 1 ? 'result' : 'results' }} in {{ result.files.length }} {{ result.files.length === 1 ? 'file' : 'files' }}
-          <span v-if="result.truncated">· first {{ result.total }} shown</span>
+          {{ tr('{results} in {files}', {
+            results: trn(result.total, '{n} result', '{n} results', { n: `${result.total}${result.truncated ? '+' : ''}` }),
+            files: trn(result.files.length, '{n} file', '{n} files')
+          }) }}
+          <span v-if="result.truncated">· {{ tr('first {n} shown', { n: result.total }) }}</span>
         </template>
       </p>
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto py-1">
-      <p v-if="result && !result.total && !loading" class="px-3 py-2 text-muted">No results.</p>
+      <p v-if="result && !result.total && !loading" class="px-3 py-2 text-muted">{{ tr('No results.') }}</p>
       <div v-for="f in result?.files ?? []" :key="f.path">
         <div class="group relative flex items-center hover:bg-elevated/60">
           <button type="button" class="flex-1 min-w-0 flex items-center gap-1 px-2 py-0.5 text-left" :aria-expanded="!folded.has(f.path)" :title="f.path" @click="toggleFold(f.path)">
@@ -206,7 +210,7 @@ function folderOf(p: string) { const i = p.lastIndexOf('/'); return i > 0 ? p.sl
           </button>
           <button
             v-if="showReplace" type="button" class="shrink-0 mr-1 px-1 rounded-sm text-muted hover:text-highlighted hover:bg-accented/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            :disabled="replacing" :title="`Replace in ${fileName(f.path)}`" :aria-label="`Replace in ${fileName(f.path)}`" @click="askReplace(f.path)"
+            :disabled="replacing" :title="tr('Replace in {name}', { name: fileName(f.path) })" :aria-label="tr('Replace in {name}', { name: fileName(f.path) })" @click="askReplace(f.path)"
           >
             <UIcon name="i-lucide-replace" class="size-3.5 align-[-3px]" />
           </button>

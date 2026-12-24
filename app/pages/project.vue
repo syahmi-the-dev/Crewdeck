@@ -15,7 +15,7 @@ const { data, refresh, error } = useFetch<Detail>('/api/projects/detail', { quer
 const live = useLive()
 const now = useNow()
 watch(() => live.value.lastUpdateAt, debounce(() => refresh(), 2500))
-useHead({ title: computed(() => `${data.value ? (data.value.project.name === data.value.project.folderName ? titleCase(data.value.project.name) : data.value.project.name) : 'Project'} · Crewdeck`) })
+useHead({ title: computed(() => `${data.value ? (data.value.project.name === data.value.project.folderName ? titleCase(data.value.project.name) : data.value.project.name) : tr('Project')} · Crewdeck`) })
 
 // Prefer live views for sessions that are on the live board.
 const sessions = computed(() => (data.value?.sessions ?? []).map(s => live.value.sessions[s.id] ?? s))
@@ -36,43 +36,43 @@ function relPath(file: string, root: string) {
 
 <template>
   <div class="px-4 sm:px-6 py-6 max-w-[1600px] mx-auto space-y-4">
-    <div v-if="error" class="obs-card p-10 text-center text-sm text-muted">Project not found. <NuxtLink to="/projects" class="underline">Back to projects</NuxtLink></div>
+    <div v-if="error" class="obs-card p-10 text-center text-sm text-muted">{{ tr('Project not found.') }} <NuxtLink to="/projects" class="underline">{{ tr('Back to projects') }}</NuxtLink></div>
     <template v-else-if="data">
       <header class="flex flex-wrap items-start gap-3">
         <div class="min-w-0">
-          <NuxtLink to="/projects" class="text-xs text-muted hover:text-highlighted inline-flex items-center gap-1"><UIcon name="i-lucide-arrow-left" class="size-3.5" />Projects</NuxtLink>
+          <NuxtLink to="/projects" class="text-xs text-muted hover:text-highlighted inline-flex items-center gap-1"><UIcon name="i-lucide-arrow-left" class="size-3.5" />{{ tr('Projects') }}</NuxtLink>
           <h1 class="mt-1 obs-page-title">{{ data.project.name === data.project.folderName ? titleCase(data.project.name) : data.project.name }}</h1>
           <p class="text-xs font-mono text-dimmed mt-0.5">{{ data.project.path }}</p>
         </div>
         <div class="ml-auto flex gap-2">
-          <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-copy" @click="copyText(data.project.path, 'Path copied')">Copy path</UButton>
+          <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-copy" @click="copyText(data.project.path, tr('Path copied'))">{{ tr('Copy path') }}</UButton>
         </div>
       </header>
 
       <section class="obs-card grid grid-cols-2 md:grid-cols-5 p-1.5 gap-1">
-        <MetricTile label="Active now" icon="i-lucide-activity" :value="active.length" hint="not idle or ended" />
-        <MetricTile label="Need you" icon="i-lucide-bell-ring" tone="warn" :value="active.filter(s => ['needs_approval','your_turn','failed','unresponsive'].includes(s.status)).length" hint="now" />
-        <MetricTile label="Sessions" icon="i-lucide-square-terminal" :value="sessions.length" :hint="data.time.first ? `since ${formatDateTime(data.time.first)}` : ''" />
-        <MetricTile label="Turns" icon="i-lucide-check-check" :value="formatNumber(data.time.turns ?? 0)" hint="all time" />
-        <MetricTile label="Tokens" icon="i-lucide-coins" :value="formatTokens(data.totals.input + data.totals.output + data.totals.cacheRead + data.totals.cacheWrite)" :hint="`${formatTokens(data.totals.output)} output`" />
+        <MetricTile :label="tr('Active now')" icon="i-lucide-activity" :value="active.length" :hint="tr('not idle or ended')" />
+        <MetricTile :label="tr('Need you')" icon="i-lucide-bell-ring" tone="warn" :value="active.filter(s => ['needs_approval','your_turn','failed','unresponsive'].includes(s.status)).length" :hint="tr('now')" />
+        <MetricTile :label="tr('Sessions')" icon="i-lucide-square-terminal" :value="sessions.length" :hint="data.time.first ? tr('since {date}', { date: formatDateTime(data.time.first) }) : ''" />
+        <MetricTile :label="tr('Turns')" icon="i-lucide-check-check" :value="formatNumber(data.time.turns ?? 0)" :hint="tr('all time')" />
+        <MetricTile :label="tr('Tokens')" icon="i-lucide-coins" :value="formatTokens(data.totals.input + data.totals.output + data.totals.cacheRead + data.totals.cacheWrite)" :hint="tr('{n} output', { n: formatTokens(data.totals.output) })" />
       </section>
 
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
         <div class="min-w-0 space-y-6">
           <div class="flex items-center gap-2">
-            <h2 class="text-[15px] font-semibold text-highlighted">Active sessions</h2>
+            <h2 class="text-[15px] font-semibold text-highlighted">{{ tr('Active sessions') }}</h2>
             <span class="text-xs text-muted">{{ active.length }}</span>
           </div>
-          <p v-if="!active.length" class="obs-card p-6 text-sm text-muted text-center">Nothing running in this project right now.</p>
+          <p v-if="!active.length" class="obs-card p-6 text-sm text-muted text-center">{{ tr('Nothing running in this project right now.') }}</p>
           <div v-else class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             <SessionCard v-for="s in active" :key="s.id" :session="s" :show-project="false" />
           </div>
 
           <section v-if="recent.length">
-            <h2 class="text-[15px] font-semibold text-highlighted mb-2.5">Recent runs</h2>
+            <h2 class="text-[15px] font-semibold text-highlighted mb-2.5">{{ tr('Recent runs') }}</h2>
             <div class="obs-card overflow-hidden">
               <table class="w-full text-sm">
-                <thead class="text-xs text-muted text-left"><tr class="border-b obs-border"><th class="px-4 py-2 font-medium">Started</th><th class="px-4 py-2 font-medium">Task</th><th class="px-4 py-2 font-medium">Outcome</th><th class="px-4 py-2 font-medium text-right">Duration</th><th class="px-4 py-2 font-medium text-right">Tokens</th></tr></thead>
+                <thead class="text-xs text-muted text-left"><tr class="border-b obs-border"><th class="px-4 py-2 font-medium">{{ tr('Started') }}</th><th class="px-4 py-2 font-medium">{{ tr('Task') }}</th><th class="px-4 py-2 font-medium">{{ tr('Outcome') }}</th><th class="px-4 py-2 font-medium text-right">{{ tr('Duration') }}</th><th class="px-4 py-2 font-medium text-right">{{ tr('Tokens') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="s in recent" :key="s.id" class="border-b obs-border last:border-0 hover:bg-elevated/50 cursor-pointer" @click="open(s.id)">
                     <td class="px-4 py-2 text-xs text-muted whitespace-nowrap tnum">{{ formatDateTime(s.startedAt) }}</td>
@@ -87,7 +87,7 @@ function relPath(file: string, root: string) {
           </section>
 
           <section>
-            <h2 class="text-[15px] font-semibold text-highlighted mb-2.5">Files changed <span class="text-xs text-muted font-normal">{{ data.files.length }}</span></h2>
+            <h2 class="text-[15px] font-semibold text-highlighted mb-2.5">{{ tr('Files changed') }} <span class="text-xs text-muted font-normal">{{ data.files.length }}</span></h2>
             <div class="obs-card">
               <ul v-if="data.files.length" class="divide-y divide-[var(--obs-border)] max-h-[360px] overflow-y-auto">
                 <li v-for="f in data.files" :key="f.path" class="flex items-center gap-3 px-4 py-2 text-sm">
@@ -97,11 +97,11 @@ function relPath(file: string, root: string) {
                   <span class="text-[11px] text-dimmed tnum w-20 text-right">{{ formatAgo(f.ts, now) }}</span>
                 </li>
               </ul>
-              <p v-else class="p-6 text-center text-sm text-muted">No file changes recorded.</p>
+              <p v-else class="p-6 text-center text-sm text-muted">{{ tr('No file changes recorded.') }}</p>
             </div>
           </section>
         </div>
-        <ActivityFeed :events="events" title="Project activity" :show-project="false" class="xl:sticky xl:top-6 xl:max-h-[calc(100vh-48px)]" />
+        <ActivityFeed :events="events" :title="tr('Project activity')" :show-project="false" class="xl:sticky xl:top-6 xl:max-h-[calc(100vh-48px)]" />
       </div>
     </template>
     <div v-else class="space-y-3"><USkeleton class="h-20" /><USkeleton class="h-64" /></div>

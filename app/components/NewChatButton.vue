@@ -8,24 +8,24 @@ const busy = ref(false)
 const error = ref('')
 
 const FALLBACK_MODELS = [
-  { label: 'Default model', value: 'default' }, { label: 'Opus', value: 'opus' }, { label: 'Sonnet', value: 'sonnet' },
+  { label: tr('Default model'), value: 'default' }, { label: 'Opus', value: 'opus' }, { label: 'Sonnet', value: 'sonnet' },
   { label: 'Haiku', value: 'haiku' }, { label: 'Fable', value: 'fable' }
 ]
 const deskModels = useDeskModels()
 const MODELS = computed(() => deskModels.value.length ? deskModels.value.filter(m => !m.older) : FALLBACK_MODELS)
 const EFFORT_LEVELS = [
-  { label: 'Low', value: 'low' }, { label: 'Medium', value: 'medium' },
-  { label: 'High', value: 'high' }, { label: 'Extra high', value: 'xhigh' }, { label: 'Max', value: 'max' }
+  { label: tr('Low'), value: 'low' }, { label: tr('Medium'), value: 'medium' },
+  { label: tr('High'), value: 'high' }, { label: tr('Extra high'), value: 'xhigh' }, { label: tr('Max'), value: 'max' }
 ]
 // "Default effort (High)": what Claude Code runs the chosen model at when no effort is given (its settings).
 const EFFORTS = computed(() => {
   const def = EFFORT_LEVELS.find(e => e.value === deskModels.value.find(m => m.value === form.model)?.effort)?.label
-  return [{ label: def ? `Default effort (${def})` : 'Default effort', value: 'default' }, ...EFFORT_LEVELS]
+  return [{ label: def ? tr('Default effort ({effort})', { effort: def }) : tr('Default effort'), value: 'default' }, ...EFFORT_LEVELS]
 })
-const MODE_LABELS: Record<string, string> = { default: 'Ask before acting', acceptEdits: 'Accept edits', plan: 'Plan first', auto: 'Auto' }
+const MODE_LABELS: Record<string, string> = { default: tr('Ask before acting'), acceptEdits: tr('Accept edits'), plan: tr('Plan first'), auto: tr('Auto') }
 const settingsMode = ref<string | null>(null)
 const MODES = computed(() => [
-  { label: `Claude Code default${settingsMode.value ? ` (${MODE_LABELS[settingsMode.value] ?? settingsMode.value})` : ''}`, value: 'settings' },
+  { label: settingsMode.value ? tr('Claude Code default ({mode})', { mode: MODE_LABELS[settingsMode.value] ?? settingsMode.value }) : tr('Claude Code default'), value: 'settings' },
   ...Object.entries(MODE_LABELS).map(([value, label]) => ({ label, value }))
 ])
 
@@ -47,7 +47,7 @@ async function chooseFolder() {
       form.cwd = p
       allProjects.push({ path: p })
     }
-  } catch (e: any) { error.value = e?.data?.statusMessage || e?.statusMessage || 'Could not open the folder dialog' }
+  } catch (e: any) { error.value = e?.data?.statusMessage || e?.statusMessage || tr('Could not open the folder dialog') }
 }
 
 watch(open, async (v) => {
@@ -87,7 +87,7 @@ async function start() {
   try {
     if (!(await folders.allow(form.cwd.trim(), allProjects))) return
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.statusMessage || 'Could not add the folder'
+    error.value = e?.data?.statusMessage || e?.statusMessage || tr('Could not add the folder')
     return
   }
   allProjects.push({ path: form.cwd.trim() })
@@ -103,7 +103,7 @@ async function start() {
     open.value = false
     inspect(id)
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.statusMessage || e?.message || 'Could not start Claude Code'
+    error.value = e?.data?.statusMessage || e?.statusMessage || e?.message || tr('Could not start Claude Code')
   } finally {
     busy.value = false
   }
@@ -157,21 +157,21 @@ const hotkeys = useHotkeys()
 
 <template>
   <UButton icon="i-lucide-square-pen" size="sm" color="primary" :title="`${tr('New chat')} (${formatCombo(hotkeys.newChat)})`" @click="open = true">{{ tr('New chat') }}</UButton>
-  <UModal v-model:open="open" :title="tr('New chat')" description="Claude Code starts in this folder, with your normal login, settings, hooks and skills." :ui="{ content: 'sm:max-w-2xl' }">
+  <UModal v-model:open="open" :title="tr('New chat')" :description="tr('Claude Code starts in this folder, with your normal login, settings, hooks and skills.')" :ui="{ content: 'sm:max-w-2xl' }">
     <template #body>
       <form class="relative flex flex-col gap-4" @submit.prevent="start" @paste="onPaste" v-on="drop.on">
-        <div v-if="drop.over" class="pointer-events-none absolute inset-1 z-30 grid place-items-center rounded-md border-2 border-dashed border-[var(--obs-accent)] bg-[var(--ui-bg)]/85 text-sm font-medium text-highlighted">Drop files to attach them</div>
+        <div v-if="drop.over" class="pointer-events-none absolute inset-1 z-30 grid place-items-center rounded-md border-2 border-dashed border-[var(--obs-accent)] bg-[var(--ui-bg)]/85 text-sm font-medium text-highlighted">{{ tr('Drop files to attach them') }}</div>
         <div v-if="templates.length" class="flex flex-wrap items-center gap-1.5 -mb-1">
-          <span class="text-xs text-dimmed mr-1">Templates</span>
+          <span class="text-xs text-dimmed mr-1">{{ tr('Templates') }}</span>
           <span v-for="t in templates" :key="t.name" class="inline-flex items-center rounded border obs-border text-xs">
             <button type="button" class="px-2 py-0.5 hover:bg-elevated" :title="`${t.cwd}\n${t.prompt.slice(0, 200)}`" @click="useTemplate(t)">{{ t.name }}</button>
-            <button type="button" class="px-1 py-0.5 text-dimmed hover:text-highlighted border-l obs-border" :aria-label="`Delete template ${t.name}`" title="Delete template" @click="removeTemplate(t)"><UIcon name="i-lucide-x" class="size-3" /></button>
+            <button type="button" class="px-1 py-0.5 text-dimmed hover:text-highlighted border-l obs-border" :aria-label="tr('Delete template {name}', { name: t.name })" :title="tr('Delete template')" @click="removeTemplate(t)"><UIcon name="i-lucide-x" class="size-3" /></button>
           </span>
         </div>
-        <UFormField label="Project folder" required>
+        <UFormField :label="tr('Project folder')" required>
           <div class="flex gap-2">
             <UInput v-model="form.cwd" class="flex-1" placeholder="C:\Projects\my-app" icon="i-lucide-folder" autocomplete="off" />
-            <UButton color="neutral" variant="outline" icon="i-lucide-folder-search" title="Choose a folder in the system's folder dialog" @click="chooseFolder">Choose…</UButton>
+            <UButton color="neutral" variant="outline" icon="i-lucide-folder-search" :title="tr('Choose a folder in the system\'s folder dialog')" @click="chooseFolder">{{ tr('Choose…') }}</UButton>
           </div>
           <div v-if="projects.length" class="mt-2 flex flex-wrap gap-1.5">
             <UButton
@@ -184,7 +184,7 @@ const hotkeys = useHotkeys()
         <div ref="promptWrap" class="relative">
           <UTextarea
             v-model="form.prompt" class="w-full" :rows="4" autoresize :maxrows="14" autofocus
-            placeholder="What should Claude do? (/ for commands and skills)" aria-label="First message" @keydown="onKey"
+            :placeholder="tr('What should Claude do? (/ for commands and skills)')" :aria-label="tr('First message')" @keydown="onKey"
           />
           <CommandMenu
             v-if="picker.open.value" id="obs-new-cmds" class="absolute inset-x-0 top-full mt-1 z-20" :matches="picker.matches.value" :index="picker.index.value" :loading="picker.loading.value"
@@ -193,19 +193,19 @@ const hotkeys = useHotkeys()
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <input ref="fileInput" type="file" multiple class="hidden" @change="addFiles(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''">
-          <UButton icon="i-lucide-paperclip" size="sm" color="neutral" variant="outline" title="Attach files or photos (or paste or drag them here)" @click="fileInput?.click()">Attach</UButton>
-          <USelect v-model="form.model" :items="MODELS" size="sm" class="w-44" aria-label="Model" />
-          <USelect v-model="form.effort" :items="EFFORTS" size="sm" class="w-48" aria-label="Effort" />
-          <USelect v-model="form.mode" :items="MODES" size="sm" class="w-60" aria-label="Permission mode" />
-          <UCheckbox v-model="form.worktree" label="Own git worktree" size="sm" title="Claude Code makes a new git worktree for this chat (.claude/worktrees/chat-…, branch worktree-chat-…) so its changes stay apart from your working copy. The folder must be in a git repository. The worktree stays after the chat; remove it with git worktree remove." />
+          <UButton icon="i-lucide-paperclip" size="sm" color="neutral" variant="outline" :title="tr('Attach files or photos (or paste or drag them here)')" @click="fileInput?.click()">{{ tr('Attach') }}</UButton>
+          <USelect v-model="form.model" :items="MODELS" size="sm" class="w-44" :aria-label="tr('Model')" />
+          <USelect v-model="form.effort" :items="EFFORTS" size="sm" class="w-48" :aria-label="tr('Effort')" />
+          <USelect v-model="form.mode" :items="MODES" size="sm" class="w-60" :aria-label="tr('Permission mode')" />
+          <UCheckbox v-model="form.worktree" :label="tr('Own git worktree')" size="sm" :title="tr('Claude Code makes a new git worktree for this chat (.claude/worktrees/chat-…, branch worktree-chat-…) so its changes stay apart from your working copy. The folder must be in a git repository. The worktree stays after the chat; remove it with git worktree remove.')" />
           <span class="flex-1" />
           <UInput
-            v-if="naming" v-model="templateName" size="sm" class="w-40" placeholder="Template name" aria-label="Template name" autofocus
+            v-if="naming" v-model="templateName" size="sm" class="w-40" :placeholder="tr('Template name')" :aria-label="tr('Template name')" autofocus
             @keydown.enter.prevent.stop="saveTemplate" @keydown.esc.prevent.stop="naming = false" @blur="saveTemplate"
           />
-          <UButton v-else size="sm" color="neutral" variant="ghost" icon="i-lucide-bookmark-plus" :disabled="!form.cwd.trim()" title="Save the folder, model, effort, mode and message as a template (this browser)" @click="naming = true">Save as template</UButton>
-          <span class="text-xs text-dimmed">Enter to start · Shift+Enter new line</span>
-          <UButton type="submit" icon="i-lucide-send-horizontal" :loading="busy" :disabled="!ready">Start</UButton>
+          <UButton v-else size="sm" color="neutral" variant="ghost" icon="i-lucide-bookmark-plus" :disabled="!form.cwd.trim()" :title="tr('Save the folder, model, effort, mode and message as a template (this browser)')" @click="naming = true">{{ tr('Save as template') }}</UButton>
+          <span class="text-xs text-dimmed">{{ tr('Enter to start · Shift+Enter new line') }}</span>
+          <UButton type="submit" icon="i-lucide-send-horizontal" :loading="busy" :disabled="!ready">{{ tr('Start') }}</UButton>
         </div>
         <p v-if="error" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ error }}</p>
       </form>

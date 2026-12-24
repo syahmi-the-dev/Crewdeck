@@ -1,29 +1,31 @@
+import { tr } from './i18n.ts'
+
 /** The small tips above the message box, like the ones Claude Code shows in the terminal. `command` works in a New Chat as
  *  typed there; without one it is a tip about the dashboard. Short: the line is cut, not wrapped. */
 export interface ChatTip { command?: string, text: string }
 
 export const CHAT_TIPS: ChatTip[] = [
-  { command: '/btw', text: 'asks something on the side, Claude keeps working' },
-  { command: '/remote-control', text: 'continues this chat on your phone' },
-  { command: '/compact', text: 'sums up a long chat to make room' },
-  { command: '/context', text: 'shows what fills the context window' },
-  { command: '/usage', text: 'shows what counts toward your plan limits' },
-  { command: '/resume', text: 'opens an earlier chat of this folder' },
-  { command: '/rename', text: 'gives this chat a name you will find again' },
-  { command: '/clear', text: 'starts fresh in the same folder' },
-  { command: '/recap', text: 'says in one line where this chat stands' },
-  { command: '/goal', text: 'keeps Claude working until a condition is met' },
-  { command: '/loop', text: 'repeats a task, for example /loop 5m check the build' },
-  { command: '/mcp', text: 'switches MCP servers on and off' },
-  { command: '/init', text: 'writes a CLAUDE.md about this project' },
-  { command: '/code-review', text: 'looks for bugs in your changes' },
-  { command: '/security-review', text: 'checks your changes for security problems' },
-  { command: '/simplify', text: 'tidies the code you just changed' },
-  { command: '/skill-doctor', text: 'finds skills that cost context and are never used' },
-  { command: '/insights', text: 'reports how you use Claude Code' },
-  { command: '/doctor', text: 'checks your Claude Code setup' },
-  { text: 'Type / anywhere in a message to use a skill' },
-  { text: 'Paste or drop a picture to show it to Claude' }
+  { command: '/btw', get text() { return tr('asks something on the side, Claude keeps working') } },
+  { command: '/remote-control', get text() { return tr('continues this chat on your phone') } },
+  { command: '/compact', get text() { return tr('sums up a long chat to make room') } },
+  { command: '/context', get text() { return tr('shows what fills the context window') } },
+  { command: '/usage', get text() { return tr('shows what counts toward your plan limits') } },
+  { command: '/resume', get text() { return tr('opens an earlier chat of this folder') } },
+  { command: '/rename', get text() { return tr('gives this chat a name you will find again') } },
+  { command: '/clear', get text() { return tr('starts fresh in the same folder') } },
+  { command: '/recap', get text() { return tr('says in one line where this chat stands') } },
+  { command: '/goal', get text() { return tr('keeps Claude working until a condition is met') } },
+  { command: '/loop', get text() { return tr('repeats a task, for example /loop 5m check the build') } },
+  { command: '/mcp', get text() { return tr('switches MCP servers on and off') } },
+  { command: '/init', get text() { return tr('writes a CLAUDE.md about this project') } },
+  { command: '/code-review', get text() { return tr('looks for bugs in your changes') } },
+  { command: '/security-review', get text() { return tr('checks your changes for security problems') } },
+  { command: '/simplify', get text() { return tr('tidies the code you just changed') } },
+  { command: '/skill-doctor', get text() { return tr('finds skills that cost context and are never used') } },
+  { command: '/insights', get text() { return tr('reports how you use Claude Code') } },
+  { command: '/doctor', get text() { return tr('checks your Claude Code setup') } },
+  { get text() { return tr('Type / anywhere in a message to use a skill') } },
+  { get text() { return tr('Paste or drop a picture to show it to Claude') } }
 ]
 
 /** Which tip to show now: a new one every 40 s, in an order of its own per chat, all of them before one comes again. */

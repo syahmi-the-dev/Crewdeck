@@ -14,13 +14,13 @@ const current = computed(() => models.value.find(m => m.id === running.value || 
 const defaultId = computed(() => list.value.find(m => m.value === 'default')?.id)
 const main = computed(() => models.value.filter(m => !m.older))
 
-const EFFORTS: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' }
+const EFFORTS: Record<string, string> = { low: tr('Low'), medium: tr('Medium'), high: tr('High'), xhigh: tr('Extra'), max: tr('Max') }
 // A model without effort levels (Haiku 4.5) shows none, though the chat still keeps the last one chosen.
 const effort = computed(() => props.desk.effort && current.value?.efforts.length !== 0 ? EFFORTS[props.desk.effort] ?? props.desk.effort : null)
-const label = computed(() => current.value?.label ?? modelEffortLabel(running.value, null) ?? 'Model')
+const label = computed(() => current.value?.label ?? modelEffortLabel(running.value, null) ?? tr('Model'))
 
 const modelItem = (m: (typeof models.value)[number], i?: number) => ({
-  label: m.label, type: 'checkbox' as const, checked: m === current.value, badge: m.id === defaultId.value ? 'Default' : undefined,
+  label: m.label, type: 'checkbox' as const, checked: m === current.value, badge: m.id === defaultId.value ? tr('Default') : undefined,
   kbds: i === undefined || m === current.value ? undefined : [{ value: String(i + 1), class: 'bg-transparent ring-0 text-dimmed' }], // plain number; the check mark takes its place
   onSelect: () => emit('set', { model: m.value })
 })
@@ -32,14 +32,14 @@ const items = computed(() => {
     [
       ...(efforts.length
         ? [{
-            label: effort.value ? `Effort (${effort.value})` : 'Effort',
+            label: effort.value ? tr('Effort ({effort})', { effort: effort.value }) : tr('Effort'),
             children: [
-              [{ type: 'label' as const, label: 'More effort: more thorough, slower, more tokens', class: 'font-normal text-muted text-xs' }],
-              efforts.map(e => ({ label: EFFORTS[e] ?? e, type: 'checkbox' as const, checked: e === props.desk.effort, badge: e === current.value?.effort ? 'Default' : undefined, onSelect: () => emit('set', { effort: e }) }))
+              [{ type: 'label' as const, label: tr('More effort: more thorough, slower, more tokens'), class: 'font-normal text-muted text-xs' }],
+              efforts.map(e => ({ label: EFFORTS[e] ?? e, type: 'checkbox' as const, checked: e === props.desk.effort, badge: e === current.value?.effort ? tr('Default') : undefined, onSelect: () => emit('set', { effort: e }) }))
             ]
           }]
         : []),
-      ...(older.length ? [{ label: 'More models', children: [older.map(m => modelItem(m))] }] : [])
+      ...(older.length ? [{ label: tr('More models'), children: [older.map(m => modelItem(m))] }] : [])
     ]
   ].filter(g => g.length)
 })
@@ -58,7 +58,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 
 <template>
   <UDropdownMenu v-model:open="open" :items="items" size="sm" :content="{ side: 'top', align: 'end' }" :ui="{ content: 'min-w-56 rounded-xl' }">
-    <button type="button" class="obs-chat-chip" title="Model and effort for the next turn" :aria-label="`Model and effort: ${label} ${effort ?? ''}`">
+    <button type="button" class="obs-chat-chip" :title="tr('Model and effort for the next turn')" :aria-label="tr('Model and effort: {model} {effort}', { model: label, effort: effort ?? '' })">
       <span class="text-highlighted">{{ label }}</span><span v-if="effort">{{ effort }}</span>
     </button>
     <template #item-label="{ item }">

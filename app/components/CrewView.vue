@@ -90,7 +90,7 @@ const cards = computed(() => props.sessions.map((s) => {
         type="button"
         class="absolute -top-14 left-1/2 -ml-14 size-28 rounded-full border-4 bg-[var(--obs-surface)] overflow-hidden cursor-pointer transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--obs-accent)]"
         :class="c.meta.ring"
-        :aria-label="`${c.s.projectName} session, ${c.meta.label}.${c.s.id === highlightId ? ' Keyboard highlight.' : ''} Open details.`"
+        :aria-label="`${tr('{name} session, {status}.', { name: c.s.projectName, status: c.meta.label })}${c.s.id === highlightId ? ` ${tr('Keyboard highlight.')}` : ''} ${tr('Open details.')}`"
         @click="open(c.s.id)"
       >
         <span class="block size-full" :class="c.meta.fill"><CrewBot kind="captain" :state="c.s.status" /></span>
@@ -99,10 +99,10 @@ const cards = computed(() => props.sessions.map((s) => {
       <!-- Inset focus ring: the browser's default ring sits outside the button and paints over the card outline. -->
       <button type="button" class="px-4 pb-3 flex flex-col items-center gap-1 text-center cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--obs-accent)]" @click="open(c.s.id)">
         <span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" :class="c.meta.pill">
-          <UIcon :name="c.meta.icon" class="size-3.5" />{{ c.meta.label }}<template v-if="waitingFor(c.s, now)"> · <span :class="waitingFor(c.s, now)!.long ? 'font-extrabold underline' : ''" :title="`Waiting for you since ${formatClock(c.s.statusSince, true)}`">{{ waitingFor(c.s, now)!.text }}</span></template>
+          <UIcon :name="c.meta.icon" class="size-3.5" />{{ c.meta.label }}<template v-if="waitingFor(c.s, now)"> · <span :class="waitingFor(c.s, now)!.long ? 'font-extrabold underline' : ''" :title="tr('Waiting for you since {time}', { time: formatClock(c.s.statusSince, true) })">{{ waitingFor(c.s, now)!.text }}</span></template>
         </span>
         <span class="flex items-center gap-1.5 min-w-0 max-w-full mt-1">
-          <span class="truncate text-[15px] font-semibold text-highlighted">{{ c.s.title || c.s.currentTask || 'No task yet' }}</span>
+          <span class="truncate text-[15px] font-semibold text-highlighted">{{ c.s.title || c.s.currentTask || tr('No task yet') }}</span>
         </span>
         <span class="text-[13px] truncate max-w-full" :class="c.s.status === 'failed' ? c.meta.text : 'text-toned'">{{ sessionPhase(c.s, now) }}</span>
       </button>
@@ -112,14 +112,14 @@ const cards = computed(() => props.sessions.map((s) => {
 
       <div v-if="c.total" class="border-t obs-border px-4 pt-3 pb-3 flex flex-col gap-3">
         <div class="flex justify-between text-xs text-muted">
-          <span class="font-medium text-toned">Crew</span>
-          <span class="tnum">{{ plural(c.total, 'subagent') }}<template v-if="c.working"> · {{ c.working }} working</template></span>
+          <span class="font-medium text-toned">{{ tr('Crew') }}</span>
+          <span class="tnum">{{ trn(c.total, '{n} subagent', '{n} subagents') }}<template v-if="c.working"> · {{ tr('{n} working', { n: c.working }) }}</template></span>
         </div>
         <div class="flex flex-wrap justify-center gap-3">
           <button
             v-for="a in c.agents" :key="a.id" type="button"
             class="w-[68px] flex flex-col items-center gap-1 cursor-pointer group"
-            :aria-label="`${titleCase(a.type)}: ${agentMeta(a).label}. Open details.`"
+            :aria-label="`${titleCase(a.type)}: ${agentMeta(a).label}. ${tr('Open details.')}`"
             @click="open(c.s.id, 'overview', a.id)"
           >
             <span class="size-16 rounded-full border-[3px] overflow-hidden transition-colors duration-500 group-hover:brightness-95" :class="[agentMeta(a).ring, agentMeta(a).fill]">
@@ -137,7 +137,7 @@ const cards = computed(() => props.sessions.map((s) => {
               <span class="flex-1 min-w-0 flex flex-col gap-0.5">
                 <span class="flex items-baseline gap-2 text-[13px] min-w-0">
                   <span class="shrink-0 font-medium" :class="isLive(a) ? 'text-highlighted' : 'text-muted'">{{ titleCase(a.type) }}</span>
-                  <span class="truncate text-muted">{{ a.description || 'No task description' }}</span>
+                  <span class="truncate text-muted">{{ a.description || tr('No task description') }}</span>
                 </span>
                 <span class="flex items-baseline gap-2 text-[11px] text-dimmed min-w-0">
                   <span class="flex-1 min-w-0 truncate" :class="a.currentTool && isLive(a) ? 'font-mono' : ''" :title="a.currentTool ?? undefined">{{ agentAction(a) }}</span>
@@ -151,15 +151,15 @@ const cards = computed(() => props.sessions.map((s) => {
             </button>
           </li>
         </ul>
-        <button v-if="c.hidden" type="button" class="self-start text-xs text-muted hover:text-highlighted underline cursor-pointer" @click="open(c.s.id)">{{ c.hidden }} more finished subagents</button>
+        <button v-if="c.hidden" type="button" class="self-start text-xs text-muted hover:text-highlighted underline cursor-pointer" @click="open(c.s.id)">{{ tr('{n} more finished subagents', { n: c.hidden }) }}</button>
       </div>
-      <p v-else class="mx-4 mb-3 rounded-md border border-dashed obs-border px-3 py-2.5 text-center text-xs text-dimmed">No subagents.</p>
+      <p v-else class="mx-4 mb-3 rounded-md border border-dashed obs-border px-3 py-2.5 text-center text-xs text-dimmed">{{ tr('No subagents.') }}</p>
 
       <!-- min-h-9: the footer keeps its height with or without the Hide button. -->
       <div class="mt-auto border-t obs-border pl-4 pr-2 py-1.5 min-h-9 flex items-center gap-2 text-xs text-muted">
-        <span class="flex-1 min-w-0 truncate tnum">{{ [formatDuration((c.s.endedAt ?? now) - c.s.startedAt), `${formatTokens(totalTokens(c.s.tokens))} tokens`].filter(Boolean).join(' · ') }}</span>
+        <span class="flex-1 min-w-0 truncate tnum">{{ [formatDuration((c.s.endedAt ?? now) - c.s.startedAt), tr('{n} tokens', { n: formatTokens(totalTokens(c.s.tokens)) })].filter(Boolean).join(' · ') }}</span>
         <PinButton :id="c.s.id" />
-        <UButton v-if="canHide(c.s)" size="xs" color="neutral" variant="ghost" icon="i-lucide-eye-off" :loading="hiding === c.s.id" title="Move to Idle and off the board. A new event in the session brings it back." @click="hide(c.s.id)">Hide</UButton>
+        <UButton v-if="canHide(c.s)" size="xs" color="neutral" variant="ghost" icon="i-lucide-eye-off" :loading="hiding === c.s.id" :title="tr('Move to Idle and off the board. A new event in the session brings it back.')" @click="hide(c.s.id)">{{ tr('Hide') }}</UButton>
       </div>
     </article>
   </div>

@@ -13,9 +13,9 @@ const ROWS: Row[] = [
   ...HOTKEYS.filter(h => !h.panel).map(h => ({ id: h.action, label: h.label, hint: h.hint, group: 'app' as const }))
 ]
 const GROUPS: { key: Row['group'], title: string, note: string }[] = [
-  { key: 'panel', title: 'Code panel', note: 'While the code panel is open and you are not typing somewhere else. On the same keys as an app shortcut, these win inside the panel.' },
-  { key: 'editor', title: 'Editor', note: 'In the code panel\'s editor. A moved or switched-off command stops answering to its old keys.' },
-  { key: 'app', title: 'App', note: 'Anywhere in Crewdeck.' }
+  { key: 'panel', title: tr('Code panel'), note: tr('While the code panel is open and you are not typing somewhere else. On the same keys as an app shortcut, these win inside the panel.') },
+  { key: 'editor', title: tr('Editor'), note: tr('In the code panel\'s editor. A moved or switched-off command stops answering to its old keys.') },
+  { key: 'app', title: tr('App'), note: tr('Anywhere in Crewdeck.') }
 ]
 const shown = (g: Row['group']) => ROWS.filter(r => r.group === g && (!filter.value || `${r.label} ${formatCombo(keys.value[r.id] ?? '')}`.toLowerCase().includes(filter.value.toLowerCase())))
 
@@ -52,8 +52,8 @@ function clash(r: Row): string | null {
   const other = ROWS.find(o => o.id !== r.id && keys.value[o.id] === c && !((r.group === 'panel' && o.group === 'app') || (r.group === 'app' && o.group === 'panel')))
   if (!other) return null
   // The window listener (panel, app) runs before the editor's keymap.
-  if (r.group === 'editor' && other.group !== 'editor') return `Taken by ${other.label} first`
-  return `Same keys as ${other.label}`
+  if (r.group === 'editor' && other.group !== 'editor') return tr('Taken by {name} first', { name: other.label })
+  return tr('Same keys as {name}', { name: other.label })
 }
 const isDefault = (id: string) => keys.value[id] === ALL_DEFAULTS[id]
 const changed = computed(() => ROWS.some(r => !isDefault(r.id)))
@@ -63,9 +63,9 @@ function resetAll() { keys.value = { ...ALL_DEFAULTS } }
 <template>
   <div class="space-y-4">
     <div class="flex items-center gap-3">
-      <UInput v-model="filter" icon="i-lucide-search" size="sm" placeholder="Filter shortcuts" class="w-56" aria-label="Filter shortcuts" />
-      <UButton v-if="changed" size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-cw" @click="resetAll">Reset all</UButton>
-      <span class="ml-auto text-xs text-dimmed">Kept in this browser</span>
+      <UInput v-model="filter" icon="i-lucide-search" size="sm" :placeholder="tr('Filter shortcuts')" class="w-56" :aria-label="tr('Filter shortcuts')" />
+      <UButton v-if="changed" size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-cw" @click="resetAll">{{ tr('Reset all') }}</UButton>
+      <span class="ml-auto text-xs text-dimmed">{{ tr('Kept in this browser') }}</span>
     </div>
     <p v-if="error" class="text-xs text-error" role="alert">{{ error }}</p>
     <section v-for="g in GROUPS" :key="g.key" class="space-y-1.5">
@@ -81,20 +81,20 @@ function resetAll() { keys.value = { ...ALL_DEFAULTS } }
             </div>
             <UButton
               size="sm" color="neutral" :variant="recording === r.id ? 'soft' : 'outline'" class="min-w-36 justify-center font-mono"
-              :class="keys[r.id] ? '' : 'text-dimmed'" :aria-label="`Change the shortcut for ${r.label}`" @click="recording === r.id ? stop() : record(r.id)"
-            >{{ recording === r.id ? 'Press keys… (Esc)' : formatCombo(keys[r.id] ?? '') }}</UButton>
+              :class="keys[r.id] ? '' : 'text-dimmed'" :aria-label="tr('Change the shortcut for {name}', { name: r.label })" @click="recording === r.id ? stop() : record(r.id)"
+            >{{ recording === r.id ? tr('Press keys… (Esc)') : formatCombo(keys[r.id] ?? '') }}</UButton>
             <UButton
               size="xs" color="neutral" variant="ghost" icon="i-lucide-ban" :class="keys[r.id] ? '' : 'invisible'"
-              :title="`Turn off ${r.label}`" :aria-label="`Turn off ${r.label}`" @click="keys[r.id] = ''"
+              :title="tr('Turn off {name}', { name: r.label })" :aria-label="tr('Turn off {name}', { name: r.label })" @click="keys[r.id] = ''"
             />
             <UButton
               size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-cw" :class="isDefault(r.id) ? 'invisible' : ''"
-              :title="`Back to ${formatCombo(ALL_DEFAULTS[r.id]!)}`" :aria-label="`Reset ${r.label}`" @click="keys[r.id] = ALL_DEFAULTS[r.id]!"
+              :title="tr('Back to {keys}', { keys: formatCombo(ALL_DEFAULTS[r.id]!) })" :aria-label="tr('Reset {name}', { name: r.label })" @click="keys[r.id] = ALL_DEFAULTS[r.id]!"
             />
           </div>
         </div>
       </template>
     </section>
-    <p class="text-xs text-dimmed">Keys the browser or {{ systemName }} keep for themselves ({{ isMac ? '⌘W, ⌘T, ⌘N, ⌘Q, ⌘1–9, F12' : 'Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab, Ctrl+1–9, F12, Alt+F4, Windows-key combinations' }}…) are refused when you record: a page can't use them. {{ isMac ? '⌥' : 'Alt' }}+click adds a cursor (mouse, not a key).</p>
+    <p class="text-xs text-dimmed">{{ isMac ? tr('Keys the browser or {system} keep for themselves (⌘W, ⌘T, ⌘N, ⌘Q, ⌘1–9, F12…) are refused when you record: a page can\'t use them.', { system: systemName }) : tr('Keys the browser or {system} keep for themselves (Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab, Ctrl+1–9, F12, Alt+F4, Windows-key combinations…) are refused when you record: a page can\'t use them.', { system: systemName }) }} {{ tr('{key}+click adds a cursor (mouse, not a key).', { key: isMac ? '⌥' : 'Alt' }) }}</p>
   </div>
 </template>

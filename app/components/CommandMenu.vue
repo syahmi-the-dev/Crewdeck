@@ -9,14 +9,14 @@ watch(() => props.index, i => nextTick(() => listEl.value?.querySelector(`#${pro
 const heading = (i: number) => {
   const k = props.matches[i]?.kind
   if (i > 0 && props.matches[i - 1]?.kind === k) return null
-  return k === 'skill' ? 'Skills' : k === 'command' ? 'Commands' : null
+  return k === 'skill' ? tr('Skills') : k === 'command' ? tr('Commands') : null
 }
 </script>
 
 <template>
-  <ul :id="id" ref="listEl" role="listbox" aria-label="Commands and skills" class="max-h-80 overflow-y-auto overflow-x-hidden rounded-xl border obs-border bg-default py-1 shadow-lg">
-    <li v-if="loading && !matches.length" class="px-3 py-2 text-xs text-muted">Loading commands…</li>
-    <li v-else-if="!matches.length" class="px-3 py-2 text-xs text-muted">No matching command or skill</li>
+  <ul :id="id" ref="listEl" role="listbox" :aria-label="tr('Commands and skills')" class="max-h-80 overflow-y-auto overflow-x-hidden rounded-xl border obs-border bg-default py-1 shadow-lg">
+    <li v-if="loading && !matches.length" class="px-3 py-2 text-xs text-muted">{{ tr('Loading commands…') }}</li>
+    <li v-else-if="!matches.length" class="px-3 py-2 text-xs text-muted">{{ tr('No matching command or skill') }}</li>
     <template v-for="(k, i) in matches" :key="k.name">
       <li v-if="heading(i)" role="presentation" class="px-3 pt-2 pb-1 obs-label">{{ heading(i) }}</li>
       <li

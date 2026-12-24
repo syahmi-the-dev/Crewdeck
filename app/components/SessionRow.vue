@@ -15,8 +15,10 @@ const subagentsWorking = computed(() => subagents.value.filter(a => a.status ===
 const phase = computed(() => sessionPhase(s.value, now.value))
 const modelEffort = computed(() => sessionModelEffort(s.value))
 const facts = computed(() => [
-  subagentsWorking.value ? `${subagentsWorking.value} of ${plural(subagents.value.length, 'subagent')} working` : subagents.value.length ? plural(subagents.value.length, 'subagent') : null,
-  s.value.taskProgress ? `${s.value.taskProgress.done} of ${s.value.taskProgress.total} tasks` : null,
+  subagentsWorking.value
+    ? trn(subagents.value.length, '{working} of {n} subagent working', '{working} of {n} subagents working', { working: subagentsWorking.value })
+    : subagents.value.length ? trn(subagents.value.length, '{n} subagent', '{n} subagents') : null,
+  s.value.taskProgress ? tr('{done} of {total} tasks', { done: s.value.taskProgress.done, total: s.value.taskProgress.total }) : null,
   formatDuration((s.value.endedAt ?? now.value) - s.value.startedAt),
   formatTokens(totalTokens(s.value.tokens))
 ].filter(Boolean).join(' · '))
@@ -40,13 +42,13 @@ async function dismiss() {
       type="button"
       class="w-full text-left px-3 py-2.5 flex flex-col gap-1 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--obs-accent)]"
       :aria-current="selected ? 'true' : undefined"
-      :aria-label="`${titleCase(s.projectName)}, ${meta.label}.${highlighted ? ' Keyboard highlight.' : ''} ${s.title || s.currentTask || 'No task yet'}`"
+      :aria-label="`${tr('{name}, {status}.', { name: titleCase(s.projectName), status: meta.label })}${highlighted ? ` ${tr('Keyboard highlight.')}` : ''} ${s.title || s.currentTask || tr('No task yet')}`"
       @click="$emit('select')"
     >
       <span class="flex items-center gap-2 min-w-0">
         <span class="obs-dot" :class="[meta.dot, meta.pulse ? 'obs-pulse' : '']" aria-hidden="true" />
-        <span class="flex-1 min-w-0 truncate text-[13px] font-semibold text-highlighted">{{ s.title || s.currentTask || 'No task yet' }}</span>
-        <span class="shrink-0 text-[11px] text-dimmed tnum" :title="`Last event ${formatClock(s.lastEventAt, true)}`">{{ formatAgo(s.lastEventAt, now) }}</span>
+        <span class="flex-1 min-w-0 truncate text-[13px] font-semibold text-highlighted">{{ s.title || s.currentTask || tr('No task yet') }}</span>
+        <span class="shrink-0 text-[11px] text-dimmed tnum" :title="tr('Last event {time}', { time: formatClock(s.lastEventAt, true) })">{{ formatAgo(s.lastEventAt, now) }}</span>
       </span>
       <span class="flex items-center gap-1.5 pl-4 text-xs text-muted min-w-0">
         <span v-if="showProject !== false" class="truncate rounded-md border px-1.5 leading-4 text-[11px] font-medium" v-bind="projectBadge(s.projectColor)">{{ titleCase(s.projectName) }}</span>
@@ -54,10 +56,10 @@ async function dismiss() {
         <span
           v-if="s.permissionMode === 'bypassPermissions'"
           class="shrink-0 px-1 rounded-sm bg-red-600 text-white text-[10px] font-semibold uppercase tracking-wide"
-          title="Permission mode: bypassPermissions"
-        >bypass</span>
+          :title="tr('Permission mode: {mode}', { mode: 'bypassPermissions' })"
+        >{{ tr('bypass') }}</span>
         <RemoteBadge :session="s" />
-        <span class="ml-auto shrink-0" :class="meta.text">{{ meta.label }}<template v-if="waitingFor(s, now)"> · <span :class="waitingFor(s, now)!.long ? 'font-bold underline' : ''" :title="`Waiting for you since ${formatClock(s.statusSince, true)}`">{{ waitingFor(s, now)!.text }}</span></template></span>
+        <span class="ml-auto shrink-0" :class="meta.text">{{ meta.label }}<template v-if="waitingFor(s, now)"> · <span :class="waitingFor(s, now)!.long ? 'font-bold underline' : ''" :title="tr('Waiting for you since {time}', { time: formatClock(s.statusSince, true) })">{{ waitingFor(s, now)!.text }}</span></template></span>
       </span>
       <span class="pl-4 text-xs truncate" :class="s.status === 'failed' ? meta.text : 'text-muted'">{{ phase }}</span>
       <span class="pl-4 flex items-center gap-1.5 text-[11px] text-dimmed tnum min-w-0">
@@ -72,7 +74,7 @@ async function dismiss() {
       <StopButton :session="s" />
     </div>
     <div v-else-if="s.status === 'failed' || s.status === 'unresponsive'" class="pl-7 pr-3 pb-2.5">
-      <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-bell-off" :loading="dismissing" title="Move to Idle. Typing in the session later brings it back." @click="dismiss">Dismiss</UButton>
+      <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-bell-off" :loading="dismissing" :title="tr('Move to Idle. Typing in the session later brings it back.')" @click="dismiss">{{ tr('Dismiss') }}</UButton>
     </div>
   </div>
 </template>

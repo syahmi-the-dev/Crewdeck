@@ -38,7 +38,7 @@ const rows = computed(() => {
   const walk = (dir: string, depth: number) => {
     const list = children.value.get(key(dir))
     if (list === 'loading' || list === 'error') {
-      out.push({ path: `${dir}/…`, name: list === 'loading' ? 'Loading…' : 'Could not read this folder', dir: false, depth, state: list })
+      out.push({ path: `${dir}/…`, name: list === 'loading' ? tr('Loading…') : tr('Could not read this folder'), dir: false, depth, state: list })
       return
     }
     for (const e of list ?? []) {
@@ -77,7 +77,7 @@ watch(() => props.current, async (c) => {
 </script>
 
 <template>
-  <div class="h-full overflow-auto py-1 text-[12.5px]" role="tree" aria-label="Files">
+  <div class="h-full overflow-auto py-1 text-[12.5px]" role="tree" :aria-label="tr('Files')">
     <template v-for="r in rows" :key="r.path">
       <p v-if="r.state" class="py-0.5 text-dimmed flex items-center gap-1.5" :style="{ paddingLeft: `${12 + r.depth * 12}px` }"><UIcon v-if="r.state === 'loading'" name="i-lucide-loader" class="size-3 animate-spin" />{{ r.name }}</p>
       <button
