@@ -62,19 +62,26 @@ export function useTriage(queue: Readonly<Ref<SessionView[]>>, enabled: Readonly
   }
 
   // Same rule and call as ApprovalButtons.vue: only while the hook still waits (until, on the server's clock);
-  // a question needs answers, so it opens the panel. Approve is "once" only.
+  // a question needs answers, and a request longer than its line must be read, so those open the panel. Approve is "once"
+  // only. A request that has just taken another's place is not answered by a key meant for that one.
   const busy = new Set<number>()
+  const firstSeen = new Map<number, number>()
+  watch(queue, (q) => {
+    const ids = q.flatMap(s => s.openApproval ? [s.openApproval.id] : [])
+    for (const id of firstSeen.keys()) if (!ids.includes(id)) firstSeen.delete(id)
+    for (const id of ids) if (!firstSeen.has(id)) firstSeen.set(id, Date.now())
+  }, { immediate: true })
   async function decide(s: SessionView, behavior: 'allow' | 'deny') {
     const a = s.openApproval
     if (!a?.until || a.until - now.value - (live.value.serverOffset ?? 0) <= 0) {
       toast.add({ title: 'Not sent', description: 'This request can only be answered in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
       return
     }
-    if (a.toolName === 'AskUserQuestion') return open(s.id)
-    if (busy.has(a.id)) return
+    if (a.toolName === 'AskUserQuestion' || (behavior === 'allow' && !a.quick)) return open(s.id)
+    if (busy.has(a.id) || Date.now() - (firstSeen.get(a.id) ?? 0) < 600) return
     busy.add(a.id)
     try {
-      await $fetch(`/api/approvals/${a.id}/decide`, { method: 'POST', body: { behavior } })
+      await $fetch(`/api/approvals/${a.id}/decide`, { method: 'POST', body: { behavior, seen: a.quick } })
       toast.add({ title: behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: behavior === 'allow' ? 'i-lucide-check' : 'i-lucide-ban', duration: 1800 })
     } catch (err: any) {
       toast.add({ title: 'Not sent', description: err?.data?.statusMessage ?? err?.statusMessage ?? 'The request is no longer waiting. Answer it in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })

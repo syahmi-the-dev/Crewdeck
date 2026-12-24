@@ -143,3 +143,7 @@ export function toolLabel(name: string): string {
   const m = /^mcp__(.+?)__(.+)$/.exec(name)
   return m ? `${m[1]!.replace(/^claude_ai_/, '')} · ${m[2]}` : name
 }
+
+/** Characters that take no space or turn the reading direction, made visible: a request to approve must read as it is. */
+export const showHidden = (s: string) => s.replace(/\r(?!\n)|[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\xAD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/g,
+  c => `⟨U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}⟩`)

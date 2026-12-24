@@ -49,6 +49,8 @@ const post = async (p, body) => {
   return j
 }
 const detail = id => fetch(`${base}/api/sessions/${id}`).then(r => r.json())
+// Approving needs the hash of the whole request, as the card reads it.
+const approve = async id => post(`/api/approvals/${id}/decide`, { behavior: 'allow', seen: (await (await fetch(`${base}/api/approvals/${id}/input`)).json()).hash })
 const wait = async (fn, ms, what) => {
   for (const t = Date.now(); Date.now() - t < ms; await new Promise(r => setTimeout(r, 1000))) { const v = await fn(); if (v) return v }
   throw new Error(`timeout: ${what}`)
@@ -70,7 +72,7 @@ async function cardCheck() {
 async function queuedCheck(early) {
   const file = join(project, early ? 'early.txt' : 'late.txt')
   const { id } = await post('/api/desk/start', { cwd: project, model: 'haiku', effort: 'low', mode: 'default', prompt: `Call the Agent tool exactly once (general-purpose, run_in_background: false) with this prompt: "Run the shell command: sleep 20 . Then use the Write tool to create ${file.replace(/\\/g, '/')} containing ok. Then reply AGENT-DONE." When it has returned, tell me what it replied.` })
-  const allow = async () => { const a = (await detail(id)).session.openApproval; if (a) await post(`/api/approvals/${a.id}/decide`, { behavior: 'allow' }) }
+  const allow = async () => { const a = (await detail(id)).session.openApproval; if (a) await approve(a.id) }
   if (!early) await wait(async () => { await allow(); return (await detail(id)).session.status === 'waiting_subagent' }, 60000, 'waiting on the subagent')
   await post(`/api/desk/${id}/send`, { text: 'Meanwhile: what is 6 times 7? Answer with the number.' })
   const t0 = Date.now()
@@ -126,7 +128,7 @@ try {
   console.log('approval:', appr.toolName ?? appr.tool, appr.summary ?? '')
   d = await detail(id)
   assert.equal(d.approvals.filter(a => !a.resolved_at).length, 1, 'one open approval (no duplicate from the hook)')
-  await post(`/api/approvals/${appr.id}/decide`, { behavior: 'allow' })
+  await approve(appr.id)
   await wait(async () => existsSync(join(project, 'desk.txt')), 60000, 'file written')
   d = await wait(async () => { const x = await detail(id); return x.session.status === 'your_turn' && x.messages.filter(m => m.role === 'assistant').length >= 1 && x }, 90000, 'turn 1 done')
   assert.ok(d.messages.some(m => m.role === 'user' && /desk\.txt/.test(m.text)), 'the first prompt is in the conversation (UserPromptSubmit fired)')
@@ -166,7 +168,7 @@ try {
   await post(`/api/desk/${id}/send`, { text: 'Use your shell tool (Bash or PowerShell) to run exactly: sleep 40 . Then say done.' })
   await wait(async () => { const x = await detail(id); return ['running_tool', 'needs_approval'].includes(x.session.status) && x }, 60000, 'shell started')
   const p2 = (await detail(id)).session.openApproval
-  if (p2) await post(`/api/approvals/${p2.id}/decide`, { behavior: 'allow' })
+  if (p2) await approve(p2.id)
   await new Promise(r => setTimeout(r, 4000))
   const t0 = Date.now()
   await post(`/api/sessions/${id}/stop`)

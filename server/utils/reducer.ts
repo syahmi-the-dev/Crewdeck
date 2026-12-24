@@ -551,6 +551,7 @@ export function applyEvent(ev: NormalisedEvent): void {
         if (input && input.length > (plan ? 80_000 : 20_000)) input = null
         db.prepare('INSERT INTO approvals (session_id, agent_id, tool_name, input_summary, requested_at, request_id, remote_until, input_json, tool_use_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .run(sid, agentKey, name, maskTrim(tool?.summary, 300), ts, remote ? ev.decisionId : null, remote ? Date.now() + waitSec * 1000 : null, input, ev.desk ? tool?.id ?? null : null)
+        if (remote && ev.decisionId) keepOriginal(ev.decisionId, tool?.input ?? {}, !!ev.desk)
         if (isSub) db.prepare("UPDATE agents SET status = 'needs_approval' WHERE id = ?").run(agentKey)
         if (!stale) setStatus(sid, 'needs_approval', ts, detail)
         summary = `Needs approval: ${detail}`

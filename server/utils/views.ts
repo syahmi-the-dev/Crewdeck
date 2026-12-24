@@ -49,7 +49,7 @@ export function approvalView(a: Row): OpenApproval {
     input = a.input_json ? JSON.parse(a.input_json) : null
   } catch {}
   const live = a.remote_until && a.remote_until > Date.now() && !a.resolved_at
-  return { id: a.id, toolName: a.tool_name, summary: a.input_summary, input, until: live ? a.remote_until : null }
+  return { id: a.id, toolName: a.tool_name, summary: a.input_summary, input, until: live ? a.remote_until : null, quick: live ? quickHash(a.request_id, a.input_summary) : null }
 }
 
 /** The main agent's context fill: Claude Code's own count for a running Desk chat, else the newest reply's input
@@ -129,7 +129,7 @@ export function buildSessionView(sessionId: string): SessionView | null {
   }
 
   // One the browser can still answer first, else the oldest.
-  const appr = db.prepare(`SELECT id, tool_name, input_summary, input_json, remote_until FROM approvals WHERE session_id = ? AND resolved_at IS NULL
+  const appr = db.prepare(`SELECT id, request_id, tool_name, input_summary, input_json, remote_until FROM approvals WHERE session_id = ? AND resolved_at IS NULL
     ORDER BY (remote_until > ?) DESC, requested_at ASC LIMIT 1`).get(sessionId, Date.now()) as Row | undefined
 
   const tasks = db.prepare('SELECT title, active_form, status FROM tasks WHERE session_id = ? ORDER BY position ASC').all(sessionId) as Row[]

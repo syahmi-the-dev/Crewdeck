@@ -19,8 +19,9 @@ writeFileSync(join(dir, 'config.json'), JSON.stringify({ url: `${BASE}/api/event
 
 const put = body => fetch(`${BASE}/api/settings`, { method: 'PUT', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify(body) })
 const view = async id => (await (await fetch(`${BASE}/api/sessions?q=${id}`)).json()).items[0]
-const decide = (id, behavior, origin = BASE) => fetch(`${BASE}/api/approvals/${id}/decide`, {
-  method: 'POST', headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) }, body: JSON.stringify({ behavior })
+const full = async id => (await fetch(`${BASE}/api/approvals/${id}/input`)).json()
+const decide = async (id, behavior, origin = BASE, seen) => fetch(`${BASE}/api/approvals/${id}/decide`, {
+  method: 'POST', headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) }, body: JSON.stringify({ behavior, seen: seen ?? (await full(id)).hash })
 })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
@@ -105,6 +106,33 @@ try {
     assert.notEqual(v.status, 'needs_approval')
   }
 
+  // What is approved is what runs: the card gets the whole request, a list only when its line is all of it.
+  const secret = 'API_TOKEN=$(echo${IFS}MARKER) npm test'
+  const key = '-----BEGIN PRIVATE KEY-----'
+  for (const [tool_name, tool_input, quick] of [
+    ['Bash', { command: 'npm test', description: 'Run the tests' }, true],
+    ['Bash', { command: secret }, false],
+    ['Bash', { command: `echo ok # ${key}\nMARKER\n# ${key.replace('BEGIN', 'END')}` }, false],
+    ['Bash', { command: 'npm test', dangerouslyDisableSandbox: true }, false],
+    ['Bash', { command: `echo ${'x'.repeat(30_000)} MARKER` }, false],
+    ['Write', { file_path: 'C:/a.txt', content: 'MARKER' }, false],
+    ['Edit', { file_path: 'C:/a.txt', old_string: 'a', new_string: 'MARKER' }, false],
+    ['mcp__web__post', { url: 'https://a.example', body: 'MARKER' }, false],
+    ['Bash', { command: 'npm \u202Etset' }, false]
+  ]) {
+    const sid = randomUUID()
+    const hook = runHook({ ...request(sid), tool_name, tool_input })
+    const ra = await waitingApproval(sid)
+    const f = await full(ra.id)
+    assert.deepEqual(f.input, tool_input)
+    assert.equal(ra.quick, quick ? f.hash : null, `quick: ${JSON.stringify(tool_input).slice(0, 80)}`)
+    for (const seen of ['', 'x', null]) assert.equal((await fetch(`${BASE}/api/approvals/${ra.id}/decide`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ behavior: 'allow', seen }) })).status, 409, 'approved unseen')
+    assert((await decide(ra.id, 'allow')).ok)
+    assert.equal(JSON.parse((await hook).out).hookSpecificOutput.decision.behavior, 'allow')
+    assert.equal((await fetch(`${BASE}/api/approvals/${ra.id}/input`)).status, 404, 'the original outlived the answer')
+  }
+  assert.equal((await fetch(`${BASE}/api/approvals/1/input`, { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
+
   // Deny with a reason: the words reach Claude; the stored copy is masked after hand-over.
   {
     const sid = randomUUID()
@@ -138,7 +166,7 @@ try {
     const hook2 = runHook({ ...request(sid2), tool_name: 'AskUserQuestion', tool_input: { questions } })
     const ra2 = await waitingApproval(sid2)
     assert.equal((await fetch(`${BASE}/api/approvals/${ra2.id}/decide`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ behavior: 'deny', answers }) })).status, 400, 'answers with deny accepted')
-    assert((await fetch(`${BASE}/api/approvals/${ra2.id}/decide`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ behavior: 'allow', answers }) })).ok)
+    assert((await fetch(`${BASE}/api/approvals/${ra2.id}/decide`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ behavior: 'allow', answers, seen: (await full(ra2.id)).hash }) })).ok)
     const d2 = JSON.parse((await hook2).out).hookSpecificOutput.decision
     assert.equal(d2.behavior, 'allow')
     assert.deepEqual(d2.updatedInput.answers, answers)

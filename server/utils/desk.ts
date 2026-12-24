@@ -575,6 +575,7 @@ export async function restoreDesks() {
         const m = parse(l)
         if (!m?.request_id) continue
         d.pending.set(m.request_id, m.request?.input ?? {})
+        keepOriginal(m.request_id, m.request?.input ?? {}, true)
         useDb().prepare('UPDATE approvals SET resolved_at = NULL, outcome = NULL, tool_use_id = ? WHERE request_id = ? AND decision IS NULL').run(m.request?.tool_use_id ?? null, m.request_id)
       }
       console.log(`[desk] picked up running chat ${c.id}`)

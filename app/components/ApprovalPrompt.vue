@@ -3,7 +3,8 @@
 // question, then the preview, then the options, then Submit. Two kinds:
 //  - AskUserQuestion: Claude's questions with their options (+ Other); answers go back to Claude.
 //  - ExitPlanMode: Claude's plan, rendered; start building / keep planning (with what to change).
-//  - any other tool: approve once / deny / deny and tell Claude what to do instead.
+//  - any other tool: approve once / deny / deny and tell Claude what to do instead. Every field of the request is shown,
+//    not masked: what you approve is what runs.
 // Answerable only while the hook waits (approval.until); otherwise read-only.
 // In a box of limited height (session panel) the text scrolls (for a question, its options too) and Submit stays in
 // view. A tall command or plan starts collapsed.
@@ -19,7 +20,21 @@ const toast = useToast()
 
 const left = computed(() => props.approval.until ? Math.max(0, Math.ceil((props.approval.until - now.value - (live.value.serverOffset ?? 0)) / 1000)) : 0)
 const answerable = computed(() => left.value > 0)
-const input = computed(() => props.approval.input ?? {})
+// The whole request (the live data has a masked, shortened copy). Without it nothing can be approved from here.
+const full = ref<{ input: Record<string, any>, hash: string } | null>(null)
+const missing = ref('')
+watch(() => props.approval.id, async (id) => {
+  full.value = null
+  missing.value = ''
+  if (!props.approval.until) return
+  try {
+    const r = await $fetch<{ input: Record<string, any>, hash: string }>(`/api/approvals/${id}/input`)
+    if (props.approval.id === id) full.value = r
+  } catch (err: any) {
+    if (props.approval.id === id) missing.value = err?.data?.statusMessage ?? 'The whole request could not be read. Approve it in Claude Code, or deny it here.'
+  }
+}, { immediate: true })
+const input = computed(() => full.value?.input ?? props.approval.input ?? {})
 const questions = computed<Q[]>(() => props.approval.toolName === 'AskUserQuestion' && Array.isArray(input.value.questions) ? input.value.questions : [])
 const isQuestion = computed(() => questions.value.length > 0)
 // The asking agent rates its request in AskUserQuestion's metadata.source as "risk:<level>|<reason>" (global CLAUDE.md rule).
@@ -32,7 +47,7 @@ const risk = computed(() => {
 const OTHER = '\u0000other'
 const picked = ref<string[][]>([])
 const other = ref<string[]>([])
-watch(() => props.approval.id, () => {
+watch([() => props.approval.id, full], () => {
   picked.value = questions.value.map(() => [])
   other.value = questions.value.map(() => '')
 }, { immediate: true })
@@ -101,27 +116,33 @@ const toolTitle = computed(() => {
   const t = props.approval.toolName ?? 'a tool'
   return t.startsWith('mcp__') ? `Claude wants to use ${t.split('__').slice(1).join(' · ')}` : `Claude wants to use ${t}`
 })
-const toolPreview = computed(() => {
-  const i = input.value
-  return i.command ?? i.file_path ?? i.url ?? i.pattern ?? props.approval.summary ?? (Object.keys(i).length ? JSON.stringify(i, null, 2) : null)
+// Every field but the plan (rendered above) and Claude's own description (below).
+const fields = computed(() => {
+  const list = Object.entries(input.value).filter(([k]) => k !== 'description' && !(isPlan.value && k === 'plan'))
+    .map(([name, v]) => ({ name, text: showHidden(typeof v === 'string' ? v : JSON.stringify(v, null, 2) ?? '') }))
+  return list.length || isPlan.value || !props.approval.summary ? list : [{ name: '', text: props.approval.summary }]
 })
+const plainCommand = computed(() => fields.value.length === 1 && ['', 'command'].includes(fields.value[0]!.name))
 // Counted from the text, for a narrow panel (80 characters a line). Only a text that counts as tall is cut, so nothing
 // is ever hidden without the button that shows it.
-const toolLines = computed(() => String(isPlan.value ? input.value.plan : toolPreview.value ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 80)), 0))
+const linesOf = (t: string) => t.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 80)), 0)
+const toolLines = computed(() => fields.value.reduce((n, f) => n + linesOf(f.text) + (f.text.length > 60 ? 1 : 0), isPlan.value ? linesOf(input.value.plan) : 0))
 const tall = computed(() => toolLines.value > (isPlan.value ? 10 : 6))
 const expanded = ref(false)
 watch(() => props.approval.id, () => { expanded.value = false })
+// Choosing Yes opens what was collapsed: seen before it is sent.
+watch(choice, (c) => { if (c === 'allow') expanded.value = true })
 const FADE = 'overflow-hidden [mask-image:linear-gradient(black_55%,transparent)]'
 
 // ---- submit ----
 const busy = ref(false)
-const canSubmit = computed(() => answerable.value && !busy.value && (isQuestion.value ? allAnswered.value : choice.value && (choice.value !== 'tell' || message.value.trim())))
+const canSubmit = computed(() => answerable.value && !busy.value && (isQuestion.value ? full.value && allAnswered.value : choice.value && (choice.value !== 'allow' || full.value) && (choice.value !== 'tell' || message.value.trim())))
 async function submit() {
   if (!canSubmit.value) return
   busy.value = true
   const body = isQuestion.value
-    ? { behavior: 'allow', answers: Object.fromEntries(questions.value.map((q, i) => [q.question, answerFor(i)!])) }
-    : choice.value === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', ...(choice.value === 'tell' ? { message: message.value } : {}) }
+    ? { behavior: 'allow', seen: full.value?.hash, answers: Object.fromEntries(questions.value.map((q, i) => [q.question, answerFor(i)!])) }
+    : choice.value === 'allow' ? { behavior: 'allow', seen: full.value?.hash } : { behavior: 'deny', ...(choice.value === 'tell' ? { message: message.value } : {}) }
   try {
     await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body })
     toast.add({ title: isQuestion.value ? 'Answer sent' : body.behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: 'i-lucide-check', duration: 1800 })
@@ -152,6 +173,9 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
         Read-only here: answer this in Claude Code. The browser can answer only while the hook waits for it: with
         Settings → Approve from the browser on, until its wait time runs out{{ isQuestion ? ', and for questions the hook installed by the current node hooks/install.mjs' : '' }}.
       </span>
+    </p>
+    <p v-else-if="missing" role="alert" class="flex items-start gap-2 rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+      <UIcon name="i-lucide-triangle-alert" class="size-3.5 mt-0.5 shrink-0" />{{ missing }}
     </p>
     <!-- Questions -->
     <template v-if="isQuestion">
@@ -206,18 +230,22 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
     <!-- Any other tool -->
     <template v-else>
       <p class="text-sm font-semibold text-highlighted">{{ toolTitle }}</p>
-      <div v-if="isPlan || toolPreview" class="rounded-lg border obs-border bg-elevated/60 p-3">
-        <div v-if="isPlan" :id="`t-${approval.id}-text`" class="px-1 text-sm" :class="!tall ? '' : expanded ? 'max-h-[60vh] overflow-y-auto' : `max-h-40 ${FADE}`">
-          <Markdown :text="input.plan" />
+      <div v-if="isPlan || fields.length" class="rounded-lg border obs-border bg-elevated/60 p-3">
+        <div :id="`t-${approval.id}-text`" class="space-y-1.5" :class="!tall ? '' : expanded ? (isPlan ? 'max-h-[60vh] overflow-y-auto' : 'max-h-72 overflow-y-auto') : isPlan ? `max-h-40 ${FADE}` : `max-h-24 ${FADE}`">
+          <div v-if="isPlan" class="px-1 text-sm"><Markdown :text="input.plan" /></div>
+          <div v-for="f in fields" :key="f.name" :class="f.text.length <= 60 && !f.text.includes('\n') ? 'flex gap-2' : ''">
+            <span v-if="!plainCommand" class="shrink-0 text-xs text-muted">{{ f.name }}</span>
+            <pre class="min-w-0 text-xs font-mono text-highlighted whitespace-pre-wrap break-all">{{ f.text }}</pre>
+          </div>
         </div>
-        <pre v-else :id="`t-${approval.id}-text`" class="text-xs font-mono text-highlighted whitespace-pre-wrap break-all" :class="!tall ? '' : expanded ? 'max-h-72 overflow-auto' : `max-h-[4lh] ${FADE}`">{{ toolPreview }}</pre>
         <button
           v-if="tall" type="button" :aria-expanded="expanded" :aria-controls="`t-${approval.id}-text`"
           class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-highlighted cursor-pointer" @click="expanded = !expanded"
         >
-          <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ expanded ? 'Show less' : isPlan ? 'Show the whole plan' : 'Show all of it' }}
+          <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ expanded ? 'Show less' : isPlan ? 'Show the whole plan' : `Show all of it (${toolLines} lines)` }}
         </button>
-        <p v-if="!isPlan && input.description" class="mt-1.5 text-xs text-muted">{{ input.description }}</p>
+        <span v-if="expanded && toolLines > 18" class="ml-2 text-xs text-dimmed">{{ toolLines }} lines: scroll to read the rest</span>
+        <p v-if="!isPlan && input.description" class="mt-1.5 text-xs text-muted" title="Claude's own words about it">{{ input.description }}</p>
       </div>
     </template>
     </div>

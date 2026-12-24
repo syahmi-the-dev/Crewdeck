@@ -53,6 +53,8 @@ const post = async (p, body) => {
   return j
 }
 const detail = id => fetch(`${base}/api/sessions/${id}`).then(r => r.json())
+// Approving needs the hash of the whole request, as the card reads it.
+const approve = async id => post(`/api/approvals/${id}/decide`, { behavior: 'allow', seen: (await (await fetch(`${base}/api/approvals/${id}/input`)).json()).hash })
 const hostChats = () => fetch(`http://127.0.0.1:${HOST_PORT}/chats`, { headers: { 'x-desk-token': token } }).then(r => r.json())
 const wait = async (fn, ms, what) => {
   for (const t = Date.now(); Date.now() - t < ms; await new Promise(r => setTimeout(r, 1000))) { const v = await fn().catch(() => null); if (v) return v }
@@ -84,7 +86,7 @@ try {
   await wait(async () => (await detail(id)).session.openApproval, 120000, 'approval')
   await restart()
   const appr = await wait(async () => { const x = await detail(id); return x.session.desk?.alive && x.session.openApproval }, 20000, 'approval still open after restart')
-  await post(`/api/approvals/${appr.id}/decide`, { behavior: 'allow' })
+  await approve(appr.id)
   await wait(async () => existsSync(join(project, 'host.txt')), 60000, 'file written after approving')
   await answered(id, 'written')
   console.log('approval across restart ok')

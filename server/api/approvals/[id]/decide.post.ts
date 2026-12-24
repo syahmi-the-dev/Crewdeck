@@ -2,7 +2,7 @@
 export default defineEventHandler(async (event) => {
   requireDashboardOrigin(event)
   const id = Number(getRouterParam(event, 'id'))
-  const body = await readBody<{ behavior?: string, answers?: unknown, message?: unknown }>(event) ?? {}
+  const body = await readBody<{ behavior?: string, answers?: unknown, message?: unknown, seen?: unknown }>(event) ?? {}
   const { behavior } = body
   if (!Number.isInteger(id) || (behavior !== 'allow' && behavior !== 'deny')) {
     throw createError({ statusCode: 400, statusMessage: 'Expected an approval id and behavior "allow" or "deny"' })
@@ -22,10 +22,18 @@ export default defineEventHandler(async (event) => {
     if (body.message.trim()) data.message = body.message.trim()
   }
   const requestId = (useDb().prepare('SELECT request_id FROM approvals WHERE id = ?').get(id) as { request_id: string | null } | undefined)?.request_id ?? null
+  const original = originalOf(requestId)
+  if (behavior === 'allow') {
+    // `seen`: the hash of the request as the page showed it in full (GET …/input, or the list when one line is all of it).
+    if (requestId && !original) throw createError({ statusCode: 409, statusMessage: NO_ORIGINAL })
+    if (original && body.seen !== original.hash) throw createError({ statusCode: 409, statusMessage: 'Open the request first: it holds more than the list shows' })
+  }
   if (!decideApproval(id, behavior, data)) {
     throw createError({ statusCode: 409, statusMessage: 'This request is no longer waiting for a decision' })
   }
   // A Desk chat waits on stdio, not on a hook: answer it now.
-  decideDesk(requestId, behavior, data)
+  const sent = decideDesk(requestId, behavior, data)
+  dropOriginal(requestId)
+  if (original?.desk && !sent) throw createError({ statusCode: 409, statusMessage: 'The chat no longer runs, so the answer did not reach Claude' })
   return { ok: true }
 })

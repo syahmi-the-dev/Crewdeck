@@ -180,9 +180,11 @@ export interface OpenApproval {
   id: number
   toolName: string | null
   summary: string | null
-  /** The tool input, masked (AskUserQuestion: its questions and options). */
+  /** The tool input, masked and shortened; the card reads the whole of it from /api/approvals/:id/input. */
   input: Record<string, any> | null
   until: number | null
+  /** Set when `summary` is the complete request, so a list can approve it: sent back as `seen`. */
+  quick: string | null
 }
 
 export interface ActivityEvent {
