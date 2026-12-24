@@ -1,0 +1,227 @@
+<script setup lang="ts">
+// The full approval prompt, laid out like Claude Code's own dialog but in one column:
+// question, then the preview, then the options, then Submit. Two kinds:
+//  - AskUserQuestion: Claude's questions with their options (+ Other); answers go back to Claude.
+//  - ExitPlanMode: Claude's plan, rendered; start building / keep planning (with what to change).
+//  - any other tool: approve once / deny / deny and tell Claude what to do instead.
+// Answerable only while the hook waits (approval.until); otherwise read-only.
+import type { OpenApproval } from '#shared/types'
+
+interface Opt { label: string, description?: string, preview?: string }
+interface Q { question: string, header?: string, options: Opt[], multiSelect?: boolean }
+
+const props = defineProps<{ approval: OpenApproval }>()
+const now = useNow()
+const live = useLive()
+const toast = useToast()
+
+const left = computed(() => props.approval.until ? Math.max(0, Math.ceil((props.approval.until - now.value - (live.value.serverOffset ?? 0)) / 1000)) : 0)
+const answerable = computed(() => left.value > 0)
+const input = computed(() => props.approval.input ?? {})
+const questions = computed<Q[]>(() => props.approval.toolName === 'AskUserQuestion' && Array.isArray(input.value.questions) ? input.value.questions : [])
+const isQuestion = computed(() => questions.value.length > 0)
+// The asking agent rates its request in AskUserQuestion's metadata.source as "risk:<level>|<reason>" (global CLAUDE.md rule).
+const risk = computed(() => {
+  const m = /^risk:\s*([a-z ]+?)\s*(?:\|\s*(.*))?$/i.exec(String(input.value.metadata?.source ?? ''))
+  return m ? { level: (m[1] ?? '').toLowerCase(), reason: (m[2] ?? '').trim() } : null
+})
+
+// ---- question state (per question index) ----
+const OTHER = '\u0000other'
+const picked = ref<string[][]>([])
+const other = ref<string[]>([])
+watch(() => props.approval.id, () => {
+  picked.value = questions.value.map(() => [])
+  other.value = questions.value.map(() => '')
+}, { immediate: true })
+
+// Several questions: one tab each (header, ✓ once answered), like Claude Code. Picking an option of a single-choice
+// question moves on to the next unanswered one; Submit stays below every tab.
+const tab = ref(0)
+watch(() => props.approval.id, () => { tab.value = 0 })
+const tabbed = computed(() => questions.value.length > 1)
+function toggle(qi: number, label: string) {
+  const q = questions.value[qi]!
+  const cur = picked.value[qi] ?? []
+  picked.value[qi] = q.multiSelect ? (cur.includes(label) ? cur.filter(l => l !== label) : [...cur, label]) : [label]
+  if (tabbed.value && !q.multiSelect && label !== OTHER) {
+    const n = questions.value.length
+    const next = [...Array(n).keys()].map(i => (qi + 1 + i) % n).find(i => i !== qi && !answerFor(i))
+    if (next !== undefined) setTimeout(() => { tab.value = next }, 150)
+  }
+}
+function tabKey(e: KeyboardEvent) {
+  const n = questions.value.length
+  if (e.key === 'ArrowRight') tab.value = (tab.value + 1) % n
+  else if (e.key === 'ArrowLeft') tab.value = (tab.value + n - 1) % n
+  else return
+  e.preventDefault()
+  nextTick(() => (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus())
+}
+/** The preview of the picked option (else the first). Not the hovered one: a preview of another
+ *  height moves the options under the pointer, which flips the hover back and forth. */
+function previewFor(qi: number) {
+  const q = questions.value[qi]!
+  if (!q.options?.some(o => o.preview)) return null
+  const i = q.options.findIndex(o => picked.value[qi]?.includes(o.label))
+  return q.options[i >= 0 ? i : 0]?.preview ?? ''
+}
+/** Room for the tallest preview, so switching options doesn't move what is below. */
+function previewMinHeight(qi: number) {
+  const lines = Math.max(...questions.value[qi]!.options.map(o => (o.preview ? o.preview.split('\n').length : 1)))
+  return { minHeight: `min(18rem, calc(${lines} * 1lh + 1.5rem))` }
+}
+function answerFor(qi: number): string | null {
+  const parts = (picked.value[qi] ?? []).map(l => (l === OTHER ? other.value[qi]?.trim() : l)).filter(Boolean)
+  return parts.length ? parts.join(', ') : null
+}
+const allAnswered = computed(() => questions.value.every((_, i) => answerFor(i)))
+const unanswered = computed(() => questions.value.flatMap((q, i) => (answerFor(i) ? [] : [q.header || `question ${i + 1}`])))
+
+// ---- tool state ----
+const isPlan = computed(() => props.approval.toolName === 'ExitPlanMode' && typeof input.value.plan === 'string')
+const toolOptions = computed(() => isPlan.value
+  ? [
+      { value: 'allow', label: 'Yes, start building', description: 'Claude leaves plan mode and works through this plan.' },
+      { value: 'tell', label: 'No, keep planning', description: 'Tell Claude what to change; it stays in plan mode and comes back with a new plan.' },
+      { value: 'deny', label: 'No', description: 'Claude stays in plan mode.' }
+    ] as const
+  : [
+      { value: 'allow', label: 'Yes, approve once', description: 'Run it this time. Claude Code asks again next time.' },
+      { value: 'deny', label: 'No', description: 'Claude is told you denied it and carries on.' },
+      { value: 'tell', label: 'No, and tell Claude what to do instead', description: 'Your words are sent to Claude with the denial.' }
+    ] as const)
+const choice = ref<'allow' | 'deny' | 'tell' | null>(null)
+const message = ref('')
+watch(() => props.approval.id, () => { choice.value = null; message.value = '' })
+const toolTitle = computed(() => {
+  if (isPlan.value) return 'Claude has a plan. Ready to start?'
+  const t = props.approval.toolName ?? 'a tool'
+  return t.startsWith('mcp__') ? `Claude wants to use ${t.split('__').slice(1).join(' · ')}` : `Claude wants to use ${t}`
+})
+const toolPreview = computed(() => {
+  const i = input.value
+  return i.command ?? i.file_path ?? i.url ?? i.pattern ?? props.approval.summary ?? (Object.keys(i).length ? JSON.stringify(i, null, 2) : null)
+})
+
+// ---- submit ----
+const busy = ref(false)
+const canSubmit = computed(() => answerable.value && !busy.value && (isQuestion.value ? allAnswered.value : choice.value && (choice.value !== 'tell' || message.value.trim())))
+async function submit() {
+  if (!canSubmit.value) return
+  busy.value = true
+  const body = isQuestion.value
+    ? { behavior: 'allow', answers: Object.fromEntries(questions.value.map((q, i) => [q.question, answerFor(i)!])) }
+    : choice.value === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', ...(choice.value === 'tell' ? { message: message.value } : {}) }
+  try {
+    await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body })
+    toast.add({ title: isQuestion.value ? 'Answer sent' : body.behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: 'i-lucide-check', duration: 1800 })
+  } catch (err: any) {
+    toast.add({ title: 'Not sent', description: err?.data?.statusMessage ?? err?.statusMessage ?? 'The request is no longer waiting. Answer it in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    busy.value = false
+  }
+}
+
+const row = 'flex items-start gap-3 rounded-lg px-3 py-2.5 border transition-colors'
+const rowOn = 'border-[var(--obs-accent)] bg-[var(--obs-accent-soft)]'
+const rowOff = 'border-transparent hover:bg-elevated/70'
+</script>
+
+<template>
+  <div class="space-y-4" @click.stop>
+    <p v-if="!answerable" class="flex items-start gap-2 rounded-lg bg-elevated px-3 py-2 text-xs text-muted">
+      <UIcon name="i-lucide-info" class="size-3.5 mt-0.5 shrink-0" />
+      <!-- No tool name: the prompt arrived only as a Notification (no PermissionRequest hook ran, e.g. Claude Code asking
+           to allow a command its auto mode blocked), so no hook waits for a browser answer whatever the settings. -->
+      <span v-if="!approval.toolName">
+        Read-only here: answer this in Claude Code. Claude Code sent only a notification for this prompt (no permission hook
+        ran, for example when it asks to allow a command its auto mode blocked), so nothing waits for an answer from the browser.
+      </span>
+      <span v-else>
+        Read-only here: answer this in Claude Code. The browser can answer only while the hook waits for it: with
+        Settings → Approve from the browser on, until its wait time runs out{{ isQuestion ? ', and for questions the hook installed by the current node hooks/install.mjs' : '' }}.
+      </span>
+    </p>
+    <!-- Questions -->
+    <template v-if="isQuestion">
+      <div v-if="tabbed" class="flex flex-wrap gap-1 border-b obs-border pb-2" role="tablist" aria-label="Questions" @keydown="tabKey">
+        <button
+          v-for="(q, qi) in questions" :key="qi" type="button" role="tab" :aria-selected="tab === qi" :aria-controls="`q-${approval.id}-panel-${qi}`" :tabindex="tab === qi ? 0 : -1"
+          class="h-7 px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer max-w-56"
+          :class="tab === qi ? 'border-[var(--obs-accent)] bg-[var(--obs-accent-soft)] text-highlighted font-medium' : 'border-transparent text-muted hover:text-highlighted'"
+          :title="q.question" @click="tab = qi"
+        >
+          <UIcon :name="answerFor(qi) ? 'i-lucide-circle-check' : 'i-lucide-circle'" class="size-3.5 shrink-0" :class="answerFor(qi) ? 'text-[var(--obs-accent)]' : ''" />
+          <span class="truncate">{{ q.header || `Question ${qi + 1}` }}</span>
+        </button>
+      </div>
+      <section v-for="(q, qi) in questions" v-show="!tabbed || tab === qi" :id="`q-${approval.id}-panel-${qi}`" :key="qi" :role="tabbed ? 'tabpanel' : undefined" class="space-y-3">
+        <div class="flex items-start gap-2">
+          <span v-if="q.header && !tabbed" class="shrink-0 mt-0.5 rounded-md bg-elevated px-1.5 py-0.5 text-[11px] font-medium text-muted">{{ q.header }}</span>
+          <p class="text-sm font-semibold text-highlighted whitespace-pre-line">{{ q.question }}</p>
+        </div>
+        <pre v-if="previewFor(qi) !== null" class="max-h-72 overflow-auto rounded-lg border obs-border bg-elevated/60 p-3 text-xs font-mono text-highlighted whitespace-pre" :style="previewMinHeight(qi)">{{ previewFor(qi) || 'No preview for this option.' }}</pre>
+        <div class="space-y-1" role="radiogroup" :aria-label="q.question" :class="answerable ? '' : 'opacity-55'">
+          <label
+            v-for="o in q.options"
+            :key="o.label"
+            :class="[row, picked[qi]?.includes(o.label) ? rowOn : rowOff, answerable ? 'cursor-pointer' : 'cursor-default']"
+          >
+            <input :type="q.multiSelect ? 'checkbox' : 'radio'" :name="`q-${approval.id}-${qi}`" class="mt-1 size-4 accent-[var(--obs-accent)]" :checked="picked[qi]?.includes(o.label)" :disabled="!answerable" @change="toggle(qi, o.label)">
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-highlighted">{{ o.label }}</span>
+              <span v-if="o.description" class="block text-xs text-muted mt-0.5">{{ o.description }}</span>
+            </span>
+          </label>
+          <label :class="[row, picked[qi]?.includes(OTHER) ? rowOn : rowOff, answerable ? 'cursor-pointer' : 'cursor-default']">
+            <input :type="q.multiSelect ? 'checkbox' : 'radio'" :name="`q-${approval.id}-${qi}`" class="mt-1 size-4 accent-[var(--obs-accent)]" :checked="picked[qi]?.includes(OTHER)" :disabled="!answerable" @change="toggle(qi, OTHER)">
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold text-highlighted">Other</span>
+              <UTextarea v-if="picked[qi]?.includes(OTHER)" v-model="other[qi]" :rows="2" autoresize placeholder="Type your answer" class="mt-1.5 w-full" :disabled="!answerable" />
+            </span>
+          </label>
+        </div>
+      </section>
+      <p
+        v-if="risk" role="note"
+        class="flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+        :class="risk.level === 'low' ? 'border-default text-muted' : risk.level === 'medium' ? 'border-amber-500/50 text-amber-700 dark:text-amber-300' : 'border-red-500/50 text-red-700 dark:text-red-300'"
+      >
+        <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
+        <span><strong class="font-semibold">Risk level: {{ risk.level }}</strong><template v-if="risk.reason"> — {{ risk.reason }}</template></span>
+      </p>
+    </template>
+
+    <!-- Any other tool -->
+    <template v-else>
+      <p class="text-sm font-semibold text-highlighted">{{ toolTitle }}</p>
+      <div v-if="isPlan" class="max-h-[60vh] overflow-y-auto rounded-lg border obs-border bg-elevated/60 px-4 py-3 text-sm">
+        <Markdown :text="input.plan" />
+      </div>
+      <div v-else-if="toolPreview" class="rounded-lg border obs-border bg-elevated/60 p-3">
+        <pre class="max-h-72 overflow-auto text-xs font-mono text-highlighted whitespace-pre-wrap break-all">{{ toolPreview }}</pre>
+        <p v-if="input.description" class="mt-1.5 text-xs text-muted">{{ input.description }}</p>
+      </div>
+      <div v-if="answerable" class="space-y-1" role="radiogroup" :aria-label="toolTitle">
+        <label v-for="o in toolOptions" :key="o.value" :class="[row, choice === o.value ? rowOn : rowOff, answerable ? 'cursor-pointer' : 'cursor-default']">
+          <input type="radio" :name="`t-${approval.id}`" class="mt-1 size-4 accent-[var(--obs-accent)]" :checked="choice === o.value" :disabled="!answerable" @change="choice = o.value">
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold text-highlighted">{{ o.label }}</span>
+            <span class="block text-xs text-muted mt-0.5">{{ o.description }}</span>
+            <UTextarea v-if="o.value === 'tell' && choice === 'tell'" v-model="message" :rows="2" autoresize :placeholder="isPlan ? 'What should change in the plan?' : 'What should Claude do instead?'" class="mt-1.5 w-full" :disabled="!answerable" />
+          </span>
+        </label>
+      </div>
+    </template>
+
+    <div v-if="answerable" class="flex flex-wrap items-center gap-3 pt-1">
+      <template v-if="answerable">
+        <UButton v-if="tabbed && tab < questions.length - 1" color="neutral" variant="outline" trailing-icon="i-lucide-chevron-right" @click="tab++">Next</UButton>
+        <UButton :disabled="!canSubmit" :loading="busy" icon="i-lucide-send" @click="submit">{{ isQuestion ? `Submit answer${questions.length > 1 ? 's' : ''}` : 'Submit' }}</UButton>
+        <span v-if="isQuestion && unanswered.length && questions.length > 1" class="text-xs font-medium text-amber-700 dark:text-amber-300">Still to answer: {{ unanswered.join(', ') }}</span>
+        <span class="text-xs text-muted tnum">{{ left }} s left, then it goes back to the prompt in Claude Code</span>
+      </template>
+    </div>
+  </div>
+</template>

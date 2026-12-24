@@ -1,0 +1,125 @@
+# History
+
+How Crewdeck (called The Observer until 2026-12-24) grew, commit by commit, so you can see why the code looks the way it does. The commit ids
+belong to the original private repository.
+
+## The question that started it
+
+Can one dashboard show every Claude agent across several Antigravity workspaces and what each is doing, and does
+reporting status cost many tokens? Claude Code hooks answered both: they run outside the model, so reporting is free
+and doesn't depend on the agent remembering. See [ADR 0001](decisions/0001-hooks-not-mcp-reporting.md).
+
+The owner's first mock-up (AI-generated) was changed in several ways: invented agent roles,
+progress percentages and "Blocked"/"Paused" statuses were removed because no hook signal supports them. See
+[ADR 0003](decisions/0003-status-model-from-hook-signals.md).
+
+## Timeline
+
+| Date | Commit | What changed |
+|---|---|---|
+| 2026-12-08 | 59277a8 | First version: hooks, reducer, SQLite, live board, inspector, history, analytics. |
+| 2026-12-08 | aead3bc | Board keeps active cards in place (stable order). |
+| 2026-12-08 | 209e8fe | Claude Code's own session title on cards. |
+| 2026-12-08 | b2eec44 | Privacy fix: file contents from tool results no longer stored. |
+| 2026-12-08 | 83f2688 | Subagents without SubagentStop no longer stay "working". |
+| 2026-12-08 | 65d692d, 5691680, e936cc9 | Approve or deny from the browser (opt-in); all subagents shown, finished ones dimmed. |
+| 2026-12-09 | 3b924c2, fe2e304, 1c2db71, 7ad555f | Answer Claude's questions (AskUserQuestion) from the browser. |
+| 2026-12-09 | 67cdd99 | Last exchange rendered like the chat; clearer read-only approvals. |
+| 2026-12-09 | 7f7c38a | Reply from the browser, reply queue, conversation view, 1-hour approval wait. |
+| 2026-12-09 | 2e93121 | UI redesign: top navbar, list + detail, boxy look. Temp-folder probe sessions hidden. Vue Flow removed. |
+| 2026-12-10 | 9b698f6 | Dismiss on rows, instant greyed reply, working status in the chat. |
+| 2026-12-10 | 93ab4a9 | Attachments in the conversation and on replies; subagent model and effort. |
+| 2026-12-12 | d5fcda2 | Antigravity agents (agy CLI, IDE, desktop) as a second runtime. Stop from the dashboard (opt-in). |
+| 2026-12-14 | 9f91e54 | Crew view with Lottie robots (default Live view); subagent actions in activity. |
+| 2026-12-14 | 5ee7719 | Plan usage limits in the navbar; five-price cost estimate; agy UI polish. |
+| 2026-12-14 | 492057f | Explain why a notification-only approval prompt is read-only. |
+
+## Project colours (2026-12-22)
+
+Each project's name badge on the board (Crew, List, Graph) can have a colour, chosen on Projects or taken from the
+palette file by folder name, else given a distinct automatic colour ([ADR 0024](decisions/0024-project-colour-on-the-name-badge.md)).
+
+## Pinned sessions (2026-12-22)
+
+A pin on each card (Crew footer; List row and Graph card corner) keeps a session first on the Live board, in a
+"Pinned" group at the top of the List, and on the board while Idle. Pins are kept per browser.
+
+## The Observer Desk
+
+This repo began on 2026-12-17 as a separate "Observer Desk" MVP: a small server that ran `claude -p` in stream-JSON
+mode and drew its own board from the stream (f87d7fb to 1e73efe). The same day it was replaced by a copy of The
+Observer's working tree (2bf0808), which already had Pause all, the conversation view and the Crew board. From then on
+the Desk was built as The Observer plus New Chat. The older Docker version lives on in its own repo. Why New Chat
+kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-claude-code.md).
+
+| Date | Commit | What changed |
+|---|---|---|
+| 2026-12-17 | 2bf0808 | Copy of The Observer as the base of the Desk. |
+| 2026-12-17 | f5b09c7 | Claude Code only: Antigravity agents adapter removed ([ADR 0014](decisions/0014-claude-code-only.md)). Docker removed: runs on the host ([ADR 0013](decisions/0013-run-on-the-windows-host.md)). |
+| 2026-12-17 | 87cffe4 | New Chat: start and drive headless Claude Code from the dashboard (approvals, interrupt, model and mode over stdio). `start.cmd` opens it in its own window. |
+| 2026-12-17 | 3b9a24d | Conversation drawn like Claude Code (thinking, tool calls, diffs, Mermaid), `/` command picker, Add project with a folder dialog, chat bubbles; ended Desk chats resume on send. |
+| 2026-12-17 | c3f9240 | Context window gauge, skills named mid-message, thinking display setting. |
+| 2026-12-17 | 61c023d | Fix: `start.cmd` rebuilds when the source is newer than the build. |
+| 2026-12-17 | d43d270 | Fix: a Desk chat whose process died mid-turn no longer stays "working". |
+| 2026-12-17 | e6cd80f | `/btw` side questions, answered without stopping the turn. |
+| 2026-12-17 | 1db663f | Fix: files sent from a chat show as attachments; a queued message stays until Claude takes it. |
+| 2026-12-17 | 6ad406a, 6f88e19 | Code panel: syntax colours, highlighted lines, folder tree, saving with a stale-file check ([ADR 0016](decisions/0016-code-panel-shows-local-files-raw.md)). Session activity and kept reply drafts in the inspector. |
+| 2026-12-17 | 04a328d, 337da00, ccb095d, 2b5e58d | Active session on Crew; Code button; WSL paths and drive roots open; the code panel floats full height above the session panel. |
+| 2026-12-17 | 8d6235f | New Chat starts in Claude Code's own default permission mode ([ADR 0018](decisions/0018-desk-chats-follow-claude-code-defaults.md)). |
+| 2026-12-18 | 30ee814, 0092855 | Model dropdowns show versions and effort dropdowns the real default effort, from Claude Code's own answers. |
+| 2026-12-18 | a8f200e | Projects: New chat per row; remove from the list hides a project, with Undo ([ADR 0017](decisions/0017-remove-project-hides-it.md)). |
+| 2026-12-18 | 442a012 | Desk chats get `--chrome` when Claude in Chrome is on by default. |
+| 2026-12-18 | 8c22256, 38ce5a8, 92ed11a | Docs brought up to date with the Desk (ADRs 0013 to 0018); origin guard on settings, project rename and dismiss; README rewritten. |
+| 2026-12-18 | cf0a971 | Windows notifications from the server with reminders ([ADR 0019](decisions/0019-windows-toasts-from-the-server.md)); "(n)" count in the page title and waiting time on cards and rows; keyboard triage on Live (`j`/`k`, `Enter`, `r`, `a`/`d`); open a session in the Antigravity IDE or a terminal, or resume an ended one ([ADR 0020](decisions/0020-open-in-ide-antigravity-only.md)); solid status-colour fill behind the captain robot (owner's request); live Stop/Pause test; MIT license. |
+| 2026-12-18 | 6851543, 66bf417 | Settings → Claude Code: read-only plugins, skills, MCP servers, agents and hooks per folder ([ADR 0021](decisions/0021-claude-code-inventory-read-only.md)). Desk chats get an MCP servers popover: status, on/off, reconnect. |
+| 2026-12-18 | d93ac37, 9012974 | Code panel gets a left rail (Files / Git). Git mode lists the current branch's last 30 commits and uncommitted changes; selecting one or several shows the files changed across them as one combined diff, like a merge request, and a file opens read-only with added and removed lines marked. Thin scrollbars. |
+| 2026-12-18 | 1ffb681, 5b429a1, 55f081d, 01b98c6, 88bae14 | Code panel: Markdown files open rendered with a "Show code" switch; Git view gets a commit-count setting, the file's own line numbers and previous/next change buttons; Settings → Claude Code descriptions expand on click. |
+| 2026-12-18 | 46dc33f | Desk chats: Stop one subagent from its row (`stop_task`). Fix: a turn end superseded a background subagent's open approval, so it could not be answered and a duplicate came from the Notification hook. |
+| 2026-12-19 | f54ac4e | New Chat survives a Claude Code update: the driver finds `claude.exe` itself, retries a start while Claude Code is missing, and stores a final failure as Failed ([ADR 0022](decisions/0022-desk-start-finds-claude-and-retries.md)). Fix: Projects → Add project hung because the folder "Allow" popup opened behind it. |
+| 2026-12-19 | uncommitted | Session panel: scrolled up in the conversation, the Current task header shows your prompt that the part on screen answers, with a link back to the current task. |
+| 2026-12-19 | uncommitted | Code panel Git view faster: the repository root is remembered, git calls run in parallel, and results between two commits are cached (a file's diff 296 → 69 ms, 2 ms when opened again). Loaders on the commit list, the changed files and the editor; with fast clicks only the newest file opens. |
+| 2026-12-19 | uncommitted | New Chats run on a separate chat host and outlive server restarts; Settings → General → Rebuild and restart builds beside the running app and swaps it in, about 2 s offline ([ADR 0023](decisions/0023-chat-host-outlives-server-restarts.md)). |
+| 2026-12-20 | committed | Session panel: the side column (Subagents, Usage, Activity) is as tall as the chat and scrolls inside. |
+| 2026-12-20 | committed | Artifacts: the code panel shows HTML (clickable mockups, links between pages work), SVG, images, video and PDF rendered, sandboxed under `/preview/<token>/…`. New navbar **Gallery** panel (built like the code panel): files Claude wrote or edited, by session, project or all, opened large or in their Windows app. Plan approvals (ExitPlanMode) show the plan rendered with "start building" / "keep planning". History search also finds words in the stored conversation and shows the matching line. |
+| 2026-12-20 | committed | Settings → Shortcuts (this browser): code panel, gallery and New chat keys can be changed. Code panel: Go to file (Ctrl+P, fuzzy, from `git ls-files`), Go to symbol (Ctrl+Shift+O: functions, classes, headings found by pattern), Find in file (Ctrl+F). Live toolbar: Gallery sits next to Code, the state tabs are centred. The editor's own keys (CodeMirror: Ctrl+D, Ctrl+/, Alt+↑…) can be moved or switched off there too. |
+| 2026-12-20 | committed | Renamed from "The Observer Desk" (TOD) to **The Observer**; the Docker version is retired. Its history imported with `scripts/importOld.mjs` (dry run by default, backup first, adds only). Data folder `%LOCALAPPDATA%\the-observer` (moved from `the-observer-desk` at the next start). |
+| 2026-12-20 | committed | Code panel **Search in files** (Ctrl+Shift+F, third rail button): text or regex across the folder (`git grep`, ignored files left out), case and whole-word toggles, results by file, a click opens the line. Gallery also lists files a script made (Bash/PowerShell) when the command or its output names them and they changed during that call. |
+| 2026-12-20 | uncommitted | Claude Desktop scratch folders (Code tab with no folder) are one project, "Claude Desktop (scratch)"; each session keeps its own folder for resume. |
+| 2026-12-20 | uncommitted | Session ⋯ → **Memory files** (CLAUDE.md, rules, auto memory) open in the code panel. New Chat **templates**. Gallery also finds files a script made in a git repo through `git status`. Settings → Claude Code: own skills, agents and hook files open in the code panel; **Skill usage** tab (unused skills and their token cost). Remote Control comes back on when a chat resumes. Analytics: tokens per project per week, most expensive sessions, models used. Code panel **tabs** (Alt+PageDown/PageUp, Alt+W) and **replace in files**. Settings → Claude Code → **Permissions** (read-only). New Chat **own git worktree** option; the session panel shows the worktree's branch. New Chat **Rewind** on your messages: restore the files Claude changed since and/or fork the conversation before it. **Session tabs** above the session panel. |
+| 2026-12-20 | committed | New Chat follows `/clear` to its new session, `/resume` (and ⋯ → Continue in New Chat) switches a chat to an earlier session of the folder from any source, `/rename` and Rename (double-click the title) set a title Claude's own titles no longer replace; `/mcp` opens the MCP list. |
+| 2026-12-20 | committed | New Chat **Remote Control** (phone button or `/remote-control`): the same session also in the Claude app, like the IDE's command (control `remote_control`); an approval answered on the phone closes here as "elsewhere". Badges by the reply box for Remote Control and Claude in Chrome. MCP popover laid out like `/mcp`. Attached images, videos and PDFs can be viewed before sending. |
+| 2026-12-23 | committed | **3D files** in the Gallery (Blender work): `.glb`/`.gltf` in a viewer you can turn, `.blend`/`.fbx` open in their app ([ADR 0025](decisions/0025-three-js-viewer-for-gltf.md)); files a script writes to a folder your message names are found. Conversation: pictures Claude saw show as thumbnails, Claude Desktop's plan as a checklist. Remote Control shows on the board cards. Fixed: garbled characters in the conversation since 3de5d1c. |
+| 2026-12-23 | committed | Conversation, like Claude Desktop: under a final reply (on hover) copy, **fork** into a New Chat (any session), **pin as chapter** with a menu at the top right, read aloud (local voices only) and ask beside the chat; Desktop's **next-step card** with one-click answers. Fixed: Desktop's plan also moves on by step numbers. |
+| 2026-12-23 | committed | **Chat laid out like Claude Desktop** ([ADR 0026](decisions/0026-chat-laid-out-like-claude-desktop.md)): rounded message box with a + menu and one Send/Stop button, below it folder, permission mode, model with effort (older models too) and a context gauge that lists what fills the window; Claude's text plain, tool runs in words, one-line code blocks compact. The terminal look stays in Settings → Chat look. |
+| 2026-12-23 | committed | **Next-step card in New Chats** ([ADR 0027](decisions/0027-next-step-card-through-a-small-mcp-tool.md)): when only you can go on (install something, check, confirm), Claude ends with a question and one-click answers. Answered questions stay in the conversation as question and answer, with all options on a click. |
+| 2026-12-23 | committed | Fixed: messages sent to a New Chat while Claude waited on a subagent arrived only when the subagent ended or you pressed Stop. The subagent now moves to the background and keeps working, and Claude answers at once. |
+| 2026-12-23 | committed | **3D Crew robots** ([ADR 0028](decisions/0028-3d-crew-robots-from-one-renderer.md)): jointed arms, a lit face and 2 to 4 moves per status that change by themselves. The flat robots stay: Settings → General → Crew robots. Your turn is now fuchsia, no longer close to the amber of Needs approval. |
+| 2026-12-23 | committed | The 3D Crew robots redrawn as **solid versions of the flat ones** ([ADR 0029](decisions/0029-3d-robots-keep-the-flat-ones-character.md)): cartoon shading with ink outlines, rubber arms, a head on a spring, and 3 new moves per status, each a small gag. |
+| 2026-12-23 | committed | **Round subagent robots** ([ADR 0030](decisions/0030-round-subagent-robots-in-the-status-colours.md)) with two shiny eyes and feelers; at least five moves per status, all shown before one repeats (running has more: a golden-haired power-up, mad typing, a saw); a working subagent shows as Thinking or Running, in the main agent's colours. |
+| 2026-12-24 | committed | Fixed: a New Chat's open question or approval closed when another tool call of the same step ended. It now stays until its own call ends. |
+| 2026-12-24 | committed | Fixed: an idle terminal's old status line no longer lowers the plan usage %; the navbar % follows new readings every minute. |
+| 2026-12-24 | committed | **Files in New chat**: the Attach button, paste, or a drag onto the dialog adds files to the first message. Files can also be dragged onto the conversation of the session panel. Fixed: after a free limit reset an idle terminal's old reading no longer puts the old weekly % back. |
+| 2026-12-24 | committed | The **flat Crew robots are removed** with their setting ([ADR 0031](decisions/0031-only-the-3d-crew-robots.md)): only the 3D ones stay. |
+| 2026-12-24 | committed | Thinking, Running and Completed no longer look alike: yellow-green, blue-green and dark green. |
+| 2026-12-24 | committed | Renamed from "The Observer" to **Crewdeck**, with a new logo (a robot on a deck). Folders and settings keep their internal names (`~/.the-observer`, `OBSERVER_*`). |
+
+## Verified, and not yet verified
+
+| Feature | State |
+|---|---|
+| Reply from the browser | Verified 2026-12-09 in Antigravity: woke an idle session; the reply arrives as a "Stop hook blocking error" system reminder, not a chat message. A session open before the installer ran also picked up the new entry. |
+| Desk chats (New Chat) | Checked end to end against real Claude Code by `scripts/desk.test.mjs`. |
+| Pause | Verified 2026-12-18 on a live hook-driven turn (`scripts/stopPause.test.mjs`, `claude -p` with Haiku): ended the turn after 1 of 8 Read calls, "Paused from The Observer". |
+| Stop control | Verified 2026-12-18 the same way: ended the turn after 1 of 8 Read calls, "Stopped from The Observer". |
+| Windows notifications | Built; checked 2026-12-18 on the owner's machine (test toast and a Needs approval toast found in Windows' notification history). How to check: [test-a-change.md](../how-to/test-a-change.md#check-windows-notifications). |
+| Open in IDE / terminal / resume | Built (uncommitted) for the Antigravity IDE and Windows Terminal (Command Prompt fallback); checked 2026-12-18: "Open in IDE" opened the folder in the Antigravity IDE, and the endpoint's 400/403/404/409 refusals. Terminal and resume not yet seen. |
+| Browser approval | Works in the IDE. Verified 2026-12-22 in a terminal too (Haiku 5.5, a question answered from the dashboard after 10 s, inside the 60 s a terminal session waits). Whether the terminal shows its own prompt while the hook waits is not yet verified. |
+| Claude Desktop Code tab | Reports: seen 2026-12-23 (a Blender session: status, tools, tokens, plan, pictures). |
+
+## Not built yet
+
+- Tray badge (`start.cmd` opens the dashboard in its own app window; the "(n)" title count and Windows notifications
+  cover alerts so far).
+- One shared SSE stream across tabs (only needed with 6 or more dashboard tabs open).
+- Open in IDE for IDEs other than the Antigravity IDE (add a launcher: [ADR 0020](decisions/0020-open-in-ide-antigravity-only.md)).
+- A setting for the 12 h Failed to Idle timer (Dismiss covers it).

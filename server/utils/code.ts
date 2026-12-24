@@ -1,0 +1,154 @@
+// The code panel: open, save and list files on this machine, like an IDE. Read on demand and never stored.
+// Reading needs the dashboard's own page (requireDashboardRead), saving its origin (requireDashboardOrigin).
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
+
+const MAX_BYTES = 5 * 1024 * 1024
+// Skipped in the tree: version control internals and dependency folders.
+const SKIP = new Set(['.git', 'node_modules'])
+
+// WSL distros on this machine (\\wsl.localhost\<distro>\…, \\wsl$\<distro>\…): served locally by WSL, no sign-in to another
+// computer. Also what a drive mapped onto a WSL folder (Z: → \\wsl.localhost\Ubuntu\…) points at.
+const WSL_UNC = /^\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(?:\\|$)/i
+
+/** An absolute local path, normalised. Other network paths are refused: opening one would make Windows sign in to that
+ *  server. "Z:" (a drive root) becomes "Z:\", WSL's "/mnt/c/…" becomes "C:\…". */
+export function codePath(input: unknown): string {
+  let raw = String(input ?? '').trim().replace(/^"|"$/g, '')
+  if (!raw || raw.includes('\0')) throw createError({ statusCode: 400, statusMessage: 'No path given' })
+  raw = raw.replace(/^\/mnt\/([a-zA-Z])(?=\/|$)/, (_, d: string) => `${d.toUpperCase()}:`)
+  if (/^[a-zA-Z]:$/.test(raw)) raw += '\\'
+  if (/^[\\/]{2}/.test(raw)) {
+    // Checked after resolving, so "..", "\\?\" and "\\.\" forms can't reach anything but a WSL distro.
+    const p = resolve(raw)
+    if (!WSL_UNC.test(p)) throw createError({ statusCode: 400, statusMessage: 'Network paths are not opened (WSL paths are)' })
+    return p
+  }
+  if (!isAbsolute(raw)) throw createError({ statusCode: 400, statusMessage: 'The path must be absolute' })
+  return resolve(raw)
+}
+
+const hashOf = (buf: Buffer) => createHash('sha1').update(buf).digest('hex')
+
+export interface CodeFile { path: string, content: string, hash: string, mtime: number, size: number, eol: 'lf' | 'crlf', bom: boolean }
+
+export function readCode(path: string): CodeFile {
+  let st
+  try { st = statSync(path) } catch { throw createError({ statusCode: 404, statusMessage: 'File not found' }) }
+  if (st.isDirectory()) throw createError({ statusCode: 400, statusMessage: 'That is a folder' })
+  if (st.size > MAX_BYTES) throw createError({ statusCode: 413, statusMessage: `Too large to open here (${Math.round(st.size / 1048576)} MB; up to 5 MB)` })
+  const buf = readFileSync(path)
+  // A NUL byte early on: binary (images, archives…), not text.
+  if (buf.subarray(0, 8000).includes(0)) throw createError({ statusCode: 415, statusMessage: 'Binary file: not shown as text' })
+  const bom = buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF
+  const text = buf.toString('utf8', bom ? 3 : 0)
+  const crlf = (text.match(/\r\n/g)?.length ?? 0)
+  const lf = (text.match(/\n/g)?.length ?? 0) - crlf
+  return { path, content: text, hash: hashOf(buf), mtime: st.mtimeMs, size: st.size, eol: crlf > lf ? 'crlf' : 'lf', bom }
+}
+
+/** Has the file changed since `hash` was read? Cheap enough to poll: stat first, hash only when the time moved. */
+export function codeStat(path: string): { mtime: number, size: number, hash: string } | null {
+  try {
+    const st = statSync(path)
+    if (st.isDirectory() || st.size > MAX_BYTES) return null
+    return { mtime: st.mtimeMs, size: st.size, hash: hashOf(readFileSync(path)) }
+  } catch {
+    return null
+  }
+}
+
+/** Save from the editor. Refused when the file changed on disk since it was opened (Claude may have edited it),
+ *  unless `force`. Line endings and a byte-order mark are written back as the file had them. */
+export function writeCode(path: string, content: unknown, baseHash: unknown, opts: { eol?: unknown, bom?: unknown, force?: unknown }) {
+  if (typeof content !== 'string') throw createError({ statusCode: 400, statusMessage: 'No content' })
+  const text = opts.eol === 'crlf' ? content.replace(/\r?\n/g, '\r\n') : content.replace(/\r\n/g, '\n')
+  const buf = Buffer.concat([opts.bom ? Buffer.from([0xEF, 0xBB, 0xBF]) : Buffer.alloc(0), Buffer.from(text, 'utf8')])
+  if (buf.length > MAX_BYTES) throw createError({ statusCode: 413, statusMessage: 'Too large to save here (up to 5 MB)' })
+  if (existsSync(path)) {
+    if (statSync(path).isDirectory()) throw createError({ statusCode: 400, statusMessage: 'That is a folder' })
+    if (!opts.force && hashOf(readFileSync(path)) !== baseHash) {
+      throw createError({ statusCode: 409, statusMessage: 'The file changed on disk since you opened it' })
+    }
+  } else if (!opts.force) {
+    throw createError({ statusCode: 409, statusMessage: 'The file no longer exists' })
+  }
+  writeFileSync(path, buf)
+  const st = statSync(path)
+  return { hash: hashOf(buf), mtime: st.mtimeMs, size: st.size }
+}
+
+export interface TreeEntry { name: string, dir: boolean }
+/** One folder level for the tree (folders first), loaded as folders are opened. */
+export function listDir(path: string): TreeEntry[] {
+  let entries
+  try { entries = readdirSync(path, { withFileTypes: true }) } catch { throw createError({ statusCode: 404, statusMessage: 'Folder not found' }) }
+  return entries
+    .filter(e => !SKIP.has(e.name))
+    .map(e => ({ name: e.name, dir: e.isDirectory() || (e.isSymbolicLink() && isDirSafe(join(path, e.name))) }))
+    .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
+    .slice(0, 5000)
+}
+function isDirSafe(p: string) {
+  try { return statSync(p).isDirectory() } catch { return false }
+}
+
+// Go to file and Search in files outside a git repository: every file under `root`, relative, skipping dependency and
+// build folders. Up to WALK_MAX.
+const WALK_SKIP = new Set(['.git', 'node_modules', '.output', '.output-next', '.output-old', '.nuxt', 'dist', 'build', 'vendor', '__pycache__', '.venv', '.next', 'target'])
+export const WALK_MAX = 50_000
+export function walkFiles(root: string): { files: string[], truncated: boolean } {
+  const files: string[] = []
+  const stack = ['']
+  while (stack.length) {
+    const rel = stack.pop()!
+    let entries
+    try { entries = readdirSync(join(root, rel), { withFileTypes: true }) } catch { continue }
+    for (const e of entries) {
+      if (WALK_SKIP.has(e.name)) continue
+      const p = rel ? `${rel}/${e.name}` : e.name
+      if (e.isDirectory()) stack.push(p)
+      else files.push(p)
+      if (files.length >= WALK_MAX) return { files, truncated: true }
+    }
+  }
+  return { files, truncated: false }
+}
+
+/** Search in files' pattern as a JavaScript RegExp: text or a regular expression, whole word, case. 400 when it isn't
+ *  a valid regular expression. */
+export function searchRegExp(query: string, o: { regex: boolean, caseSensitive: boolean, word: boolean }, flags = ''): RegExp {
+  try {
+    const src = o.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(o.word ? `\\b(?:${src})\\b` : src, flags + (o.caseSensitive ? '' : 'i'))
+  } catch (e: any) {
+    throw createError({ statusCode: 400, statusMessage: `Not a valid regular expression: ${e.message}` })
+  }
+}
+
+const utf8 = new TextDecoder('utf-8', { fatal: true })
+/** Replace in files: every match of `re` (global) in one file, line by line like the search (a match never spans
+ *  lines), the line endings and a byte-order mark kept. `groups`: the replacement may use $1, $& (regular expression
+ *  on), else it is taken literally. Returns the number replaced; -1 = skipped (missing, a link, too large, binary or
+ *  not UTF-8: writing it back would change bytes we didn't mean to). */
+export function replaceInFile(path: string, re: RegExp, replacement: string, groups: boolean, maxBytes = MAX_BYTES): number {
+  let st
+  try { st = lstatSync(path) } catch { return -1 }
+  if (!st.isFile() || st.size > maxBytes) return -1
+  const buf = readFileSync(path)
+  if (buf.subarray(0, 8000).includes(0)) return -1
+  const bom = buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF
+  let text: string
+  try { text = utf8.decode(buf.subarray(bom ? 3 : 0)) } catch { return -1 }
+  let n = 0
+  const out = text.replace(/[^\r\n]+/g, (line) => {
+    const m = line.match(re)
+    if (!m) return line
+    n += m.length
+    return groups ? line.replace(re, replacement) : line.replace(re, () => replacement)
+  })
+  if (out === text) return 0 // no match, or each replaced by itself
+  writeFileSync(path, Buffer.concat([bom ? Buffer.from([0xEF, 0xBB, 0xBF]) : Buffer.alloc(0), Buffer.from(out, 'utf8')]))
+  return n
+}

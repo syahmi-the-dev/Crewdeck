@@ -1,0 +1,83 @@
+# Hook and installer reference
+
+Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 12`, Claude Code only), [install.mjs](../../hooks/install.mjs).
+
+## install.mjs
+
+| Command | Effect |
+|---|---|
+| `node hooks/install.mjs` | Install or update. Safe to run again. |
+| `node hooks/install.mjs --stop` | Also allow Stop and Pause from the dashboard. Remembered in `config.json`. |
+| `node hooks/install.mjs --no-stop` | Turn Stop off again. |
+| `node hooks/install.mjs --uninstall` | Remove the hook entries and our status line. `~/.the-observer` stays. |
+
+What it writes:
+
+| File | Content |
+|---|---|
+| `~/.the-observer/hook.mjs` | Copy of `hooks/hook.mjs`. |
+| `~/.the-observer/config.json` | `url` (`http://127.0.0.1:<port>/api/events`), `token` (random, kept on re-runs), `stop` (true/false). |
+| `~/.claude/settings.json` | One entry for each of the 15 hook events, plus a second Stop entry (`--wake`), merged in (your own hooks kept, backup written next to it). `statusLine` set to `hook.mjs --status` only if you have none. |
+| `.env` (repo root) | `OBSERVER_TOKEN`, `OBSERVER_PORT` and `TZ`. `start.cmd` ([scripts/desk.mjs](../../scripts/desk.mjs)) passes each value not already in the environment to the server. |
+| `~/.gemini/config/hooks.json` | Only cleaned, on install and uninstall: an old `"the-observer"` entry from earlier versions (Antigravity agents) is removed, backup kept. Other keys stay. |
+
+`CLAUDE_CONFIG_DIR` and `OBSERVER_PORT` in the environment change where it writes and which port it uses.
+
+### Hook entries in `settings.json`
+
+| Event | Command | Options |
+|---|---|---|
+| PermissionRequest | `hook.mjs` | synchronous, `timeout: 3660` |
+| PreToolUse | `hook.mjs --gate` when installed with `--stop`, else `hook.mjs` | `--gate`: synchronous, `timeout: 10`; else `async: true` |
+| Stop | `hook.mjs`, then `hook.mjs --wake` | `async: true`; `--wake`: `asyncRewake: true`, `timeout: 3660` |
+| Every other event | `hook.mjs` | `async: true` |
+
+PreToolUse, PostToolUse, PostToolUseFailure and PermissionRequest have `matcher: '*'`. An entry counts as ours when its
+command contains `.the-observer/hook.mjs`; re-running the installer replaces only those.
+
+## hook.mjs modes
+
+| Invocation | Used by | Behaviour |
+|---|---|---|
+| `node hook.mjs` | every hook entry | Reads the payload on stdin, adds `_observer` (`ts`, `runtime`, `source`, `entrypoint`, `v`), POSTs to `/api/events` (1.5 s timeout), spools to `spool.jsonl` if the server is down. Always exits 0. Waits only for PermissionRequest decisions. Starts `--limits` after a Stop, or when the reply says `refreshLimits`. In a Desk chat (`OBSERVER_DESK` set) it sends nothing for PermissionRequest: the Desk driver reports and answers those. |
+| `node hook.mjs --gate` | PreToolUse with `--stop` | Sets `_observer.gate` and waits for the ingest reply (1 s fetch timeout). Prints `{"continue": false}` when Stop was pressed, or `hookSpecificOutput.additionalContext` (the tool still runs) when Pause was pressed (v11+). |
+| `node hook.mjs --wake` | second Stop entry (`asyncRewake`) | Waits in the background up to 1 hour for a dashboard reply. Writes it to stderr and exits 2 to wake the session. |
+| `node hook.mjs --status` | Claude Code status line | Prints "5h 63% · 7d 91%" and posts the limits. |
+| `node hook.mjs --limits` | started detached after a Stop (at most every 3 min), or at once on `refreshLimits` | Asks a headless `claude -p` for per-model limits (`get_usage`, no model call). |
+
+### Source detection
+
+`_observer.source` comes from the environment Claude Code runs the hook in. The first match wins.
+
+| Source | When |
+|---|---|
+| `Desk` | `OBSERVER_DESK` is set (a chat started by New Chat). |
+| `Desktop` | `CLAUDE_CODE_ENTRYPOINT` contains `desktop`. |
+| `Antigravity` | `TERM_PROGRAM` contains `antigravity`, or any `ANTIGRAVITY*` variable is set; also VS Code-style hosts (`CLAUDE_CODE_ENTRYPOINT` contains `vscode` or `ide`, `VSCODE_PID`, `VSCODE_IPC_HOOK`, `VSCODE_IPC_HOOK_CLI`, `TERM_PROGRAM=vscode`). |
+| `Terminal` | `CLAUDE_CODE_ENTRYPOINT` is `cli`, or `WT_SESSION` or `TERM_PROGRAM` is set. |
+| the entrypoint, else `unknown` | Anything else. |
+
+## Files in `~/.the-observer/`
+
+| File | Meaning |
+|---|---|
+| `spool.jsonl` | Events the hook could not deliver. Drained by the server every 60 s and at start. |
+| `replies/<id>/` | Files attached to dashboard replies and Desk chat messages. Deleted by retention. |
+| `limits-at` | Stamp file that throttles `--limits`. |
+
+## Environment variables
+
+| Variable | Read by | Meaning |
+|---|---|---|
+| `OBSERVER_TOKEN` | server (from `.env`) | Token the hook must send. Unset = no check. |
+| `OBSERVER_PORT` | installer, start script (from `.env`) | Port (default 4317). |
+| `OBSERVER_DATA_DIR` | server | Where `observer.db` lives. Server default `./data`; the start script sets `%LOCALAPPDATA%\the-observer\data` when unset. |
+| `OBSERVER_SPOOL_DIR` | server | Spool folder and `replies/` root. Default `~/.the-observer`. |
+| `OBSERVER_HOOK_DIR` | server | Folder named in the file paths handed to Claude for reply and Desk attachments. Default `OBSERVER_SPOOL_DIR`, then `~/.the-observer`. |
+| `OBSERVER_PROJECT_PALETTE` | server | JSON file whose `repos[]` have `name` (folder name) and `mermaid_color` (`#rrggbb`): a project's badge colour when none is chosen on Projects. Unset or missing file = no defaults. |
+| `OBSERVER_UPLOADS_DIR` | server | Claude Code uploads folder. Default `<HOST_CLAUDE_DIR or ~/.claude>/uploads`. |
+| `HOST_CLAUDE_DIR` + `CLAUDE_PROJECTS_DIR` | server | Map transcript paths to another folder (both needed). Not needed on the host. |
+| `OBSERVER_DESK` | hook | Set to `1` by the Desk driver ([desk.ts](../../server/utils/desk.ts)) on the `claude` process it starts. |
+| `OBSERVER_DESK_SETTINGS` | server | Tests only: a settings file passed to Desk chats as `--settings`. |
+| `OBSERVER_URL` | hook | Overrides `url` from `config.json` (tests point the hook at a throwaway server). |
+| `CLAUDE_CONFIG_DIR` | installer | Claude Code's config folder. Default `~/.claude`. |

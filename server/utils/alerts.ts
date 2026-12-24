@@ -1,0 +1,108 @@
+// Windows notifications from the server, so a waiting session is noticed even when no dashboard window is open or its
+// tab is hidden. A toast when a session starts to need the user (Needs approval, Failed; Your turn if chosen), and a
+// reminder every `reminderMinutes` while it still waits (at most MAX_REMINDERS per wait). Clicking opens the session.
+import { spawn } from 'node:child_process'
+import type { SessionView } from '#shared/types'
+
+const MAX_REMINDERS = 3
+// PowerShell's registered app id: lets a plain PowerShell show a toast without installing a shortcut of our own.
+const APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'
+
+interface Seen { status: string, since: number, approvalId: string | null, lastAt: number, reminders: number }
+const seen = new Map<string, Seen>()
+
+const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]!))
+const sessionUrl = (id: string) => `http://localhost:${process.env.PORT || 4317}/?session=${encodeURIComponent(id)}`
+
+function heading(v: SessionView): string {
+  if (v.status === 'needs_approval') return v.openApproval?.toolName === 'AskUserQuestion' ? 'Question' : 'Needs approval'
+  return v.status === 'failed' ? 'Failed' : 'Your turn'
+}
+
+// One PowerShell at a time; a toast with the same tag replaces the session's previous one.
+let queue = Promise.resolve()
+export function showToast(o: { tag: string, title: string, body: string, url: string, sticky?: boolean }) {
+  if (process.platform !== 'win32') return
+  const doc = `<toast activationType="protocol" launch="${xml(o.url)}"${o.sticky ? ' scenario="reminder"' : ''}>`
+    + `<visual><binding template="ToastGeneric"><text>${xml(o.title)}</text><text>${xml(o.body.slice(0, 300))}</text>`
+    + `<text placement="attribution">Crewdeck</text></binding></visual>`
+    + `<actions><action content="Open" activationType="protocol" arguments="${xml(o.url)}"/>`
+    + `<action content="Dismiss" activationType="system" arguments="dismiss"/></actions></toast>`
+  // The XML and tag go in through the environment, so nothing from a session is ever parsed as PowerShell.
+  const script = `$ErrorActionPreference='Stop'
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null
+$x = New-Object Windows.Data.Xml.Dom.XmlDocument
+$x.LoadXml($env:TOD_TOAST_XML)
+$t = [Windows.UI.Notifications.ToastNotification]::new($x)
+$t.Tag = $env:TOD_TOAST_TAG
+$t.Group = 'the-observer'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${APP_ID}').Show($t)`
+  queue = queue.then(() => new Promise<void>((resolve) => {
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
+      stdio: 'ignore', windowsHide: true, env: { ...process.env, TOD_TOAST_XML: doc, TOD_TOAST_TAG: o.tag.slice(0, 64) },
+    })
+    const done = () => { clearTimeout(timer); resolve() }
+    const timer = setTimeout(() => { child.kill(); resolve() }, 15_000)
+    child.on('exit', done).on('error', done)
+  }))
+}
+
+function toastFor(v: SessionView, title: string) {
+  const what = [v.title, v.statusDetail ?? v.currentTask].filter(Boolean).join(' · ')
+  showToast({ tag: v.id, title, body: what || v.projectName, url: sessionUrl(v.id), sticky: v.status === 'needs_approval' })
+}
+
+/** Called with every published session view (reducer: publishSession). */
+export function alertOnChange(v: SessionView) {
+  const prev = seen.get(v.id)
+  if (v.status === 'ended') { seen.delete(v.id); return }
+  const approvalId = v.openApproval?.id ?? null
+  const changed = !prev || prev.status !== v.status || prev.since !== v.statusSince
+  // First sight (server start): the first reminder comes a full interval later, not a burst for every old wait.
+  const entry: Seen = changed ? { status: v.status, since: v.statusSince, approvalId, lastAt: prev ? v.statusSince : Date.now(), reminders: 0 } : { ...prev!, approvalId }
+  seen.set(v.id, entry)
+  // The first sight after a server start is not news; a session already waiting gets its reminders instead.
+  if (!prev) return
+  const s = getSettings()
+  if (!s.windowsAlerts) return
+  const wanted = v.status === 'needs_approval' || v.status === 'failed' || (v.status === 'your_turn' && s.alertYourTurn)
+  const newApproval = v.status === 'needs_approval' && approvalId !== null && approvalId !== prev.approvalId
+  if (!wanted || (!changed && !newApproval)) return
+  // Background task updates (Monitor) end and restart a turn every few seconds: toast Your turn only if it lasts 3 s.
+  if (v.status === 'your_turn') {
+    setTimeout(() => {
+      const cur = seen.get(v.id)
+      if (cur?.status !== 'your_turn' || cur.since !== v.statusSince) return
+      cur.lastAt = Date.now()
+      toastFor(v, `${heading(v)} · ${v.projectName}`)
+    }, 3000)
+    return
+  }
+  entry.lastAt = Date.now()
+  toastFor(v, `${heading(v)} · ${v.projectName}`)
+}
+
+/** Timer (every 15 s): remind about sessions still waiting for the user. */
+export function remindWaiting(now = Date.now()) {
+  const s = getSettings()
+  if (!s.windowsAlerts || !s.reminderMinutes) return
+  const every = s.reminderMinutes * 60_000
+  // Sessions that were already waiting when the server started have not been published yet.
+  const waiting = useDb().prepare("SELECT id FROM sessions WHERE status IN ('needs_approval', 'your_turn', 'failed')").all() as { id: string }[]
+  for (const { id } of waiting) {
+    if (seen.has(id)) continue
+    const v = buildSessionView(id)
+    if (v) alertOnChange(v)
+  }
+  for (const [id, e] of seen) {
+    if (e.status !== 'needs_approval' && e.status !== 'failed' && !(e.status === 'your_turn' && s.alertYourTurn)) continue
+    if (e.reminders >= MAX_REMINDERS || now - e.lastAt < every) continue
+    const v = buildSessionView(id)
+    if (!v || isBackgroundProject(v.projectId) || v.status !== e.status) continue
+    e.reminders++
+    e.lastAt = now
+    toastFor(v, `Still waiting ${Math.round((now - v.statusSince) / 60_000)} min · ${heading(v)} · ${v.projectName}`)
+  }
+}
+

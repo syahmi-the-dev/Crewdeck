@@ -1,0 +1,13 @@
+node_modules
+.output
+.output-next
+.output-old
+.nuxt
+.data
+data
+.env
+*.log
+.observer-src.tgz
+hooks/spool.jsonl
+hooks/limits-at
+hooks/config.json

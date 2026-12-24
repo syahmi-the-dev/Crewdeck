@@ -1,0 +1,82 @@
+// "Jump to session" (session panel ⋯ menu): open the session's folder in the IDE or a terminal on this machine, or
+// resume an ended session in a terminal. Nothing typed in the browser reaches a command line: the folder comes from the
+// DB and goes in as the process cwd (IDE, Command Prompt) or as one argv entry of wt.exe (no shell); the session id is
+// checked against a strict pattern first.
+import { spawn, spawnSync, type SpawnOptions } from 'node:child_process'
+import { existsSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+// IDE launchers, tried in order; the first whose CLI exists wins. Each is a VS Code-style CLI: "." with the folder as
+// the working directory opens that folder's window, or focuses it when it is already open.
+// Add another IDE's CLI here (name + full path of its launcher); PRs welcome.
+const IDE_LAUNCHERS: { name: string, path: () => string | null }[] = [
+  { name: 'Antigravity IDE', path: () => process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity IDE', 'bin', 'antigravity-ide.cmd') : null },
+]
+
+const SESSION_ID_RE = /^[0-9a-f-]{36}$/i
+// Without Windows Terminal: Start-Process gives the Command Prompt a console of its own; folder and id arrive as env vars.
+const CMD_FALLBACK = Buffer.from(
+  "$a = if ($env:OBSERVER_OPEN_ID) { '/k claude --resume ' + $env:OBSERVER_OPEN_ID } else { '/k' }\n"
+  + 'Start-Process cmd.exe -WorkingDirectory $env:OBSERVER_OPEN_DIR -ArgumentList $a', 'utf16le').toString('base64')
+
+function onPath(name: string): boolean {
+  return spawnSync('where.exe', [name], { stdio: 'ignore', windowsHide: true }).status === 0
+}
+
+/** Starts a program detached from the server; resolves once it is running, rejects when it can't start. */
+function launch(command: string, args: string[], opts: SpawnOptions): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { ...opts, detached: true, stdio: 'ignore' })
+    child.once('error', reject)
+    child.once('spawn', () => { child.unref(); resolve() })
+  })
+}
+
+async function openIde(folder: string): Promise<string> {
+  for (const ide of IDE_LAUNCHERS) {
+    const cli = ide.path()
+    if (!cli || !existsSync(cli) || cli.includes('"')) continue
+    // A .cmd launcher needs cmd.exe; its path is ours (from the environment), the folder is only the cwd.
+    await launch(`"${cli}" .`, [], { cwd: folder, shell: true, windowsHide: true })
+    return ide.name
+  }
+  throw createError({ statusCode: 422, statusMessage: 'Antigravity IDE not found (looked for %LOCALAPPDATA%\\Programs\\Antigravity IDE\\bin\\antigravity-ide.cmd)' })
+}
+
+async function openTerminal(folder: string, resumeId?: string): Promise<string> {
+  if (onPath('wt.exe')) {
+    // wt splits its command line at ";" (one command per tab/pane), so such a folder can't go in as an argument.
+    if (folder.includes(';')) throw createError({ statusCode: 422, statusMessage: 'Windows Terminal cannot open a folder whose path contains ";"' })
+    // A new tab in the last-used window. Resume runs claude through cmd /k: claude is an npm .cmd shim, and the tab
+    // stays open if it fails.
+    const args = ['-w', '0', 'nt', '-d', folder]
+    if (resumeId) args.push('cmd.exe', '/k', 'claude', '--resume', resumeId)
+    await launch('wt.exe', args, { windowsHide: false })
+    return 'Windows Terminal'
+  }
+  await launch('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', CMD_FALLBACK], {
+    windowsHide: true, env: { ...process.env, OBSERVER_OPEN_DIR: folder, OBSERVER_OPEN_ID: resumeId ?? '' },
+  })
+  return 'Command Prompt'
+}
+
+/** Opens the session's folder in the IDE or a terminal, or resumes the ended session in a terminal. */
+export async function openSessionOnHost(id: string, target: unknown): Promise<{ ok: true, opened: string }> {
+  if (target !== 'ide' && target !== 'terminal' && target !== 'resume') throw createError({ statusCode: 400, statusMessage: 'target must be ide, terminal or resume' })
+  if (process.platform !== 'win32') throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows only' })
+  const s = useDb().prepare('SELECT s.status, COALESCE(s.cwd, p.root_path) AS root_path FROM sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?')
+    .get(id) as { status: string, root_path: string } | undefined
+  if (!s) throw createError({ statusCode: 404, statusMessage: 'Session not found' })
+  const folder = s.root_path
+  // A local drive path only: cmd.exe can't run in a UNC folder, and network paths would send Windows credentials.
+  if (!/^[a-z]:[\\/]/i.test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${folder}` })
+
+  if (target === 'ide') return { ok: true, opened: await openIde(folder) }
+  if (target === 'terminal') return { ok: true, opened: await openTerminal(folder) }
+  if (s.status !== 'ended' || deskView(id)?.alive) {
+    throw createError({ statusCode: 409, statusMessage: 'Only an ended session can be resumed here: one still open (even idle) would get a second Claude Code client' })
+  }
+  if (!SESSION_ID_RE.test(id)) throw createError({ statusCode: 400, statusMessage: 'This session id cannot be resumed from here' })
+  return { ok: true, opened: await openTerminal(folder, id) }
+}

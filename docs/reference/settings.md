@@ -1,0 +1,51 @@
+# Settings reference
+
+Sources: `DEFAULT_SETTINGS` in [shared/types.ts](../../shared/types.ts), limits in
+[settings.ts](../../server/utils/settings.ts). Stored as one JSON row (`key = 'app'`) in the `settings` table.
+Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/settings`.
+
+| Key | Default | Allowed | Meaning |
+|---|---|---|---|
+| `showCost` | `false` | boolean | Show an "API-equivalent estimate" of cost next to tokens. Off because a subscription plan is not billed per token. |
+| `storePrompts` | `true` | boolean | Store masked prompts and conversation text. |
+| `unresponsiveMinutes` | `10` | 1–240 | Working with no event and no open tool for this long: Unresponsive. |
+| `idleMinutes` | `30` | 1–1440 | Your turn for this long: Idle. |
+| `retentionDays` | `30` | 1–3650 | Events, messages and reply files older than this are deleted. |
+| `remoteApproval` | `false` | boolean | Approve or deny permission requests from the browser. |
+| `remoteApprovalSeconds` | `60` | 10–300 | How long the hook waits for a browser decision in Terminal or unknown sessions. |
+| `remoteApprovalLong` | `true` | boolean | IDE and Desktop sessions wait up to 1 hour for a browser decision. |
+| `replyFromBrowser` | `false` | boolean | Experiment: reply to an idle session from the browser (Stop `--wake`). |
+| `showDiffs` | `true` | boolean | The panel's conversation shows each Write/Edit as a red/green diff (Claude Code's `structuredPatch` from the transcript, masked, never stored). Off: line counts only. |
+| `windowsAlerts` | `true` | boolean | Windows notifications from the server when a session needs you: Needs approval (stays on screen until dismissed) and Failed. Clicking one opens the dashboard on that session. Windows only. See [alerts.ts](../../server/utils/alerts.ts). |
+| `alertYourTurn` | `false` | boolean | Also notify when a turn finishes (Your turn). Only with `windowsAlerts`. |
+| `gitCommits` | `30` | 5–500 (rounded) | Code panel → Git lists this many of the current branch's newest commits (Settings → Status timers). |
+| `reminderMinutes` | `10` | 0–240 (rounded) | Notify again every this many minutes while a session still waits in Needs approval, Failed or Your turn, at most 3 times per wait. `0` = no reminders. Only with `windowsAlerts`. Your turn is reminded only with `alertYourTurn`. |
+| `pricing` | see below | per family | Prices in USD per million tokens, for the cost estimate. |
+
+## Default prices
+
+API list prices of the newest model in each family, read on 2026-12-14. Older models in a family cost more.
+
+| Family | Input | Output | Cache write 5 min | Cache write 1 h | Cache read |
+|---|---|---|---|---|---|
+| fable | 8 | 40 | 10 | 16 | 0.2 |
+| opus | 4 | 20 | 5 | 8 | 0.2 |
+| sonnet | 2 | 10 | 2.5 | 4 | 0.1 |
+| haiku | 0.1 | 0.5 | 0.125 | 0.2 | 0.01 |
+
+A saved family without `cacheRead` (saved before cache prices existed) is replaced by the defaults.
+
+## Not in this table
+
+- Settings → Claude Code stores nothing: it reads what Claude Code loads in a folder each time
+  (`GET /api/claude/inventory`, [http-api.md](http-api.md)).
+- The Stop control is an install option, not a setting: `node hooks/install.mjs --stop`. See
+  [hook-and-installer.md](hook-and-installer.md).
+- Plan usage limits are stored in the `settings` table under the key `limits`, but are readings, not settings.
+  So is `context_window`: the context window and auto-compact point a New Chat last got from Claude Code
+  (`get_context_usage`), used for the gauge of sessions that only have their transcript.
+- Browser-local (localStorage, Settings → General): theme, notifications (`observer:notify`), Chat look
+  (`observer:bubbles`: on = like Claude Desktop, the default; `off` = like the Claude Code terminal) and Claude's thinking (`observer:thinking`: `all` default,
+  `reply` = only thinking whose next line is a reply to you, `none`). Display only; no effect on tokens.
+  Browser notifications need a dashboard window open; the Windows notifications above (`windowsAlerts`) come from the
+  server. With both on you get both.

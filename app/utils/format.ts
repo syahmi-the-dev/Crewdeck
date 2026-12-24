@@ -1,0 +1,145 @@
+export function formatTokens(n: number | null | undefined): string {
+  const v = Number(n) || 0
+  if (v < 1000) return String(v)
+  if (v < 10_000) return `${(v / 1000).toFixed(1)}K`
+  if (v < 1_000_000) return `${Math.round(v / 1000)}K`
+  if (v < 10_000_000) return `${(v / 1_000_000).toFixed(2)}M`
+  if (v < 1_000_000_000) return `${(v / 1_000_000).toFixed(1)}M`
+  return `${(v / 1_000_000_000).toFixed(2)}B`
+}
+
+export function formatNumber(n: number | null | undefined): string {
+  return (Number(n) || 0).toLocaleString()
+}
+
+export function formatDuration(ms: number | null | undefined): string {
+  const v = Math.max(0, Number(ms) || 0)
+  const s = Math.floor(v / 1000)
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  const d = Math.floor(h / 24)
+  return `${d}d ${h % 24}h`
+}
+
+/** How long a session has waited for you ("12m"), for statuses in the Needs you queue; null while working or under a minute. */
+export function waitingFor(s: { status: string, statusSince: number }, now = Date.now()): { text: string, long: boolean } | null {
+  if (!['needs_approval', 'your_turn', 'failed', 'unresponsive'].includes(s.status)) return null
+  const m = Math.floor((now - s.statusSince) / 60_000)
+  if (m < 1) return null
+  return { text: m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`, long: m >= 10 }
+}
+
+export function formatAgo(ts: number | null | undefined, now = Date.now()): string {
+  if (!ts) return '—'
+  const s = Math.max(0, Math.round((now - ts) / 1000))
+  if (s < 5) return 'just now'
+  if (s < 60) return `${s}s ago`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
+}
+
+export function formatClock(ts: number | null | undefined, withSeconds = false): string {
+  if (!ts) return '—'
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) })
+}
+
+export function formatDateTime(ts: number | null | undefined): string {
+  if (!ts) return '—'
+  const d = new Date(ts)
+  const today = new Date()
+  const sameDay = d.toDateString() === today.toDateString()
+  return sameDay
+    ? `Today ${formatClock(ts)}`
+    : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+export function shortId(id: string | null | undefined): string {
+  return id ? id.replace(/^agent-/, '').slice(0, 6) : ''
+}
+
+/** "general-purpose" → "General Purpose" (display only; filters and icons keep the real name). */
+export function titleCase(name: string): string {
+  return name.replace(/[-_]+/g, ' ').replace(/\b\p{L}/gu, ch => ch.toUpperCase())
+}
+
+/** Format leading snake_case failure codes (e.g. "rate_limit" → "Rate Limit") for display. */
+export function formatFailureReason(reason: string): string {
+  return reason.replace(/^[a-z0-9]+(?:_[a-z0-9]+)+(?=:|$)/, code => titleCase(code))
+}
+
+export function modelLabel(model: string | null | undefined): string | null {
+  if (!model) return null
+  const m = model.toLowerCase().match(/(opus|sonnet|haiku|fable|mythos)[-_ ]?(\d+)(?:[-_.](\d+))?/)
+  if (!m) return model
+  const name = m[1]!.charAt(0).toUpperCase() + m[1]!.slice(1)
+  const ver = m[3] && m[3].length <= 2 ? `${m[2]}.${m[3]}` : m[2]
+  return `${name} ${ver}`
+}
+
+/** "Sonnet 5.5 High": model and reasoning effort; either part may be missing. */
+export function modelEffortLabel(model: string | null | undefined, effort: string | null | undefined): string | null {
+  const e = effort ? (effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1)) : null
+  return [modelLabel(model), e].filter(Boolean).join(' ') || null
+}
+
+export function startOfToday(): number {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/** A tool's name as the conversation shows it: mcp__server__tool → "server · tool". */
+/** The "next step" card's tools, both `{recap, ask, actions: [{label}]}` (NextStepCard.vue): Claude Desktop's, and
+ *  the one Crewdeck gives New Chats (scripts/nextStepMcp.mjs). */
+export const isNextStep = (tool: string) => tool === 'mcp__ccd_turn__wrap_up' || tool === 'mcp__observer__next_step'
+
+/** Markdown as plain words (read aloud, chapter titles): code blocks left out, link text kept. */
+export function plainText(md: string): string {
+  return md.replace(/```[\s\S]*?(```|$)/g, '\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*\|?[\s:|-]+\|\s*$/gm, '').replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '').replace(/\|/g, ' ')
+    .replace(/\*\*|__|`/g, '').replace(/(^|\s)[*_](\S[^*_\n]*)[*_]/g, '$1$2').replace(/\n{2,}/g, '\n').trim()
+}
+/** A reply's chapter title: its first heading, else its first sentence. */
+export function chapterTitle(md: string): string {
+  const line = plainText(/^#{1,6}\s+.+$/m.exec(md)?.[0] ?? md).split('\n')[0]!
+  const t = (/^.{12,}?[.!?:](?=\s|$)/.exec(line)?.[0] ?? line).replace(/[.:]$/, '')
+  return t.length > 70 ? `${t.slice(0, 69).trimEnd()}…` : t || 'Reply'
+}
+
+// Tools that do the same thing, and how a run of them reads: once, or # times.
+const TOOL_WORDS: [string[], string, string][] = [
+  [['Bash', 'PowerShell'], 'ran a command', 'ran # commands'],
+  [['Read'], 'read a file', 'read # files'],
+  [['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], 'edited a file', 'edited # files'],
+  [['Grep', 'Glob'], 'searched the code', 'searched the code # times'],
+  [['WebSearch'], 'searched the web', 'searched the web # times'],
+  [['WebFetch'], 'read a web page', 'read # web pages'],
+  [['Agent', 'Task'], 'started a subagent', 'started # subagents'],
+  [['Skill'], 'used a skill', 'used # skills']
+]
+/** Tool calls in words, as Claude Desktop says them: "Ran 2 commands, read a file". Files count once each. */
+export function toolsSummary(tools: { name: string, input?: Record<string, any> | null }[]): string {
+  const seen = new Map<string, { one: string, many: string, of: Set<unknown> }>()
+  tools.forEach((t, i) => {
+    const w = TOOL_WORDS.find(([names]) => names.includes(t.name))
+    const label = toolLabel(t.name).split(' · ')[0]!
+    const [, one, many] = w ?? [[], `used ${label}`, `used ${label} ×#`]
+    if (!seen.has(one)) seen.set(one, { one, many, of: new Set() })
+    seen.get(one)!.of.add(t.input?.file_path ?? t.input?.notebook_path ?? i)
+  })
+  const text = [...seen.values()].map(s => s.of.size === 1 ? s.one : s.many.replace('#', String(s.of.size))).join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function toolLabel(name: string): string {
+  if (name === 'mcp__ccd_turn__update_plan') return 'Plan' // Claude Desktop's checklist
+  if (isNextStep(name)) return 'Next step'
+  const m = /^mcp__(.+?)__(.+)$/.exec(name)
+  return m ? `${m[1]!.replace(/^claude_ai_/, '')} · ${m[2]}` : name
+}

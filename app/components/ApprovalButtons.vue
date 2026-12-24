@@ -1,0 +1,37 @@
+<script setup lang="ts">
+// Compact Approve / Deny for a request whose hook is still waiting (Settings → Approve from the browser).
+// A question (AskUserQuestion) can't be answered with a yes/no: it opens the full prompt instead.
+import type { OpenApproval } from '#shared/types'
+
+const props = defineProps<{ approval: OpenApproval, sessionId: string, size?: 'xs' | 'sm' }>()
+const now = useNow()
+const live = useLive()
+const toast = useToast()
+const { open } = useInspector()
+const busy = ref<'allow' | 'deny' | null>(null)
+const left = computed(() => props.approval.until ? Math.max(0, Math.ceil((props.approval.until - now.value - (live.value.serverOffset ?? 0)) / 1000)) : 0)
+const isQuestion = computed(() => props.approval.toolName === 'AskUserQuestion')
+
+async function decide(behavior: 'allow' | 'deny') {
+  busy.value = behavior
+  try {
+    await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body: { behavior } })
+    toast.add({ title: behavior === 'allow' ? 'Approved' : 'Denied', description: 'Sent to Claude Code.', icon: behavior === 'allow' ? 'i-lucide-check' : 'i-lucide-ban', duration: 1800 })
+  } catch (err: any) {
+    toast.add({ title: 'Not sent', description: err?.data?.statusMessage ?? err?.statusMessage ?? 'The request is no longer waiting. Answer it in Claude Code.', color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    busy.value = null
+  }
+}
+</script>
+
+<template>
+  <div v-if="left > 0" class="flex items-center gap-1.5" @click.stop>
+    <UButton v-if="isQuestion" :size="size ?? 'xs'" color="primary" icon="i-lucide-message-circle-question" @click="open(sessionId)">Answer</UButton>
+    <template v-else>
+      <UButton :size="size ?? 'xs'" color="success" icon="i-lucide-check" :loading="busy === 'allow'" :disabled="!!busy" @click="decide('allow')">Approve once</UButton>
+      <UButton :size="size ?? 'xs'" color="error" variant="outline" icon="i-lucide-ban" :loading="busy === 'deny'" :disabled="!!busy" @click="decide('deny')">Deny</UButton>
+    </template>
+    <span class="text-[11px] text-dimmed tnum" title="After this the request is left to the prompt in Claude Code">{{ left }}s</span>
+  </div>
+</template>

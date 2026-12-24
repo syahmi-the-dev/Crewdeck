@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+}
+
+:root {
+  /* Boxy: Nuxt UI's rounded-md (buttons, inputs) resolves to 4px, rounded-lg to ~5px. */
+  --ui-radius: 0.1667rem;
+  --ui-bg: #f4f5f1;
+  --ui-text: #3b3f38;
+  --ui-text-highlighted: #151813;
+  --ui-text-muted: #5c6258;
+  --ui-text-dimmed: #6f756a;
+  --ui-border: #e4e6df;
+  --ui-border-muted: #eceee8;
+  --ui-bg-elevated: #f0f2ec;
+  --ui-bg-muted: #f7f8f5;
+
+  --obs-surface: #ffffff;
+  --obs-surface-2: #fafbf8;
+  --obs-border: #e4e6df;
+  --obs-shadow: none;
+  --obs-selected: #eef0e9;
+  --obs-accent: #a3e635;
+  --obs-accent-ink: #3f6212;
+  --obs-accent-soft: #eef9d7;
+
+  /* chart roles (validated reference palette, slot 1 + text inks) */
+  --viz-series-1: #257de0;
+  --viz-cat-1: #257de0; --viz-cat-2: #f47230; --viz-cat-3: #00b894; --viz-cat-4: #f2a600;
+  --viz-cat-5: #ee7fac; --viz-cat-6: #008a17; --viz-cat-7: #6a4ce2; --viz-cat-8: #ec4647;
+  --viz-grid: #eceee8;
+  --viz-axis: #8c9287;
+}
+
+.dark {
+  --ui-bg: #0c0e0b;
+  --ui-text: #c9cdc5;
+  --ui-text-highlighted: #f1f3ee;
+  --ui-text-muted: #9ba196;
+  --ui-text-dimmed: #8a9085;
+  --ui-border: #252a22;
+  --ui-border-muted: #1d211b;
+  --ui-bg-elevated: #1b1f19;
+  --ui-bg-muted: #141712;
+
+  --obs-surface: #121510;
+  --obs-surface-2: #181b16;
+  --obs-border: #252a22;
+  --obs-shadow: none;
+  --obs-selected: #1a1e17;
+  --obs-accent: #bef264;
+  --obs-accent-ink: #d9f99d;
+  --obs-accent-soft: rgb(190 242 100 / 0.1);
+
+  --viz-series-1: #338ced;
+  --viz-cat-1: #338ced; --viz-cat-2: #e76624; --viz-cat-3: #00a888; --viz-cat-4: #d28e05;
+  --viz-cat-5: #e24d8b; --viz-cat-6: #0aac23; --viz-cat-7: #9887ef; --viz-cat-8: #eb6263;
+  --viz-grid: #22261f;
+  --viz-axis: #737970;
+}
+
+html, body { background: var(--ui-bg); }
+body { font-feature-settings: 'cv11', 'ss01', 'tnum' 0; -webkit-font-smoothing: antialiased; }
+
+.obs-card {
+  background: var(--obs-surface);
+  border: 1px solid var(--obs-border);
+  border-radius: 4px;
+  box-shadow: var(--obs-shadow);
+}
+.obs-surface-2 { background: var(--obs-surface-2); }
+.obs-border { border-color: var(--obs-border); }
+.tnum { font-variant-numeric: tabular-nums; }
+.obs-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-text-dimmed); font-weight: 600; }
+
+@keyframes obs-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+@keyframes obs-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: no-preference) {
+  .obs-pulse { animation: obs-pulse 1.6s ease-in-out infinite; }
+  .obs-enter { animation: obs-in .25s ease-out; }
+  .obs-transition { transition: border-color .3s, background-color .3s, color .3s; }
+}
+
+
+/* Page furniture shared by every screen. */
+.obs-page-title { font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ui-text-highlighted); }
+.obs-panel-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-bottom: 1px solid var(--obs-border); }
+.obs-panel-title { font-size: 13px; font-weight: 600; color: var(--ui-text-highlighted); }
+.obs-seg { display: inline-flex; border: 1px solid var(--obs-border); border-radius: 4px; overflow: hidden; }
+.obs-seg > * { height: 28px; padding: 0 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: var(--ui-text-muted); }
+.obs-seg > * + * { border-left: 1px solid var(--obs-border); }
+.obs-seg > [aria-checked="true"], .obs-seg > [aria-current="page"] { background: var(--ui-bg-elevated); color: var(--ui-text-highlighted); font-weight: 500; }
+.obs-seg > *:hover { color: var(--ui-text-highlighted); }
+.obs-seg-sm > * { height: 26px; font-size: 12px; }
+.obs-table { width: 100%; font-size: 13px; }
+.obs-table th { padding: 8px 12px; font-size: 12px; font-weight: 500; color: var(--ui-text-muted); text-align: left; border-bottom: 1px solid var(--obs-border); white-space: nowrap; }
+.obs-table td { padding: 8px 12px; border-bottom: 1px solid var(--ui-border-muted); }
+.obs-table tbody tr:last-child td { border-bottom: 0; }
+.obs-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+
+/* The quiet buttons in the row under the message box (folder, mode, model, context). */
+.obs-chat-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 24px; padding: 0 7px; border-radius: 7px; font-size: 12px; white-space: nowrap; color: var(--ui-text-muted); cursor: pointer; }
+.obs-chat-chip:hover, .obs-chat-chip[data-state="open"] { background: var(--ui-bg-elevated); color: var(--ui-text-highlighted); }
+.obs-chat-chip:focus-visible { outline: 2px solid var(--obs-accent); outline-offset: -1px; }
+
+/* Thin, quiet scrollbars everywhere: the thumb shows only on hover of the scrolling box. */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover, *:focus-within { scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 45%, transparent) transparent; }
+html { scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 45%, transparent) transparent; }

@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+// Crewdeck launcher (start.cmd runs this): builds the app if needed, starts the chat host (scripts/deskHost.mjs:
+// it runs New Chats' Claude Code processes) and the server on this machine (127.0.0.1, the port the hook posts to),
+// and opens it in its own Edge app window. The server can restart on its own (Settings → Rebuild and restart: exit
+// code 75 swaps in the build from .output-next) while the chats keep running on the host. Closing the window stops
+// everything, every Claude Code chat it started too. Hook events sent while it is closed wait in the spool file.
+//   node scripts/desk.mjs              start + window
+//   node scripts/desk.mjs --no-window  start only (prints the URL; Ctrl+C stops)
+//   node scripts/desk.mjs --build      rebuild first (it also rebuilds by itself when the source is newer than the build)
+import { spawn, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const say = msg => console.log(`[desk] ${msg}`)
+
+// .env is written by hooks/install.mjs: the hook token (and port) the server must share with the hook.
+const env = { ...process.env }
+if (existsSync(join(root, '.env'))) {
+  for (const line of readFileSync(join(root, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
+    if (m && env[m[1]] === undefined) env[m[1]] = m[2].replace(/^"|"$/g, '')
+  }
+} else say('No .env yet: run install.cmd first (it installs the hook and writes the token).')
+const PORT = Number(env.OBSERVER_PORT) || 4317
+
+const HOST_PORT = Number(env.OBSERVER_DESK_HOST_PORT) || PORT - 1
+const isFree = port => new Promise((resolve) => {
+  const s = createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)))
+  s.listen(port, '127.0.0.1')
+})
+if (!(await isFree(HOST_PORT))) {
+  say(`Port ${HOST_PORT} (the chat host) is in use: is Crewdeck already running? Set OBSERVER_DESK_HOST_PORT to use another.`)
+  process.exit(1)
+}
+if (!(await isFree(PORT))) {
+  say(`Port ${PORT} is in use. If Crewdeck's Docker container still runs, stop it first:`)
+  say('  docker compose down   (run it in the folder of the Docker version)')
+  process.exit(1)
+}
+
+// Data (SQLite) and the window's Edge profile. Until 2026-12-20 the folder was "the-observer-desk": moved once, here,
+// after the port checks (so no running copy holds it); if the move fails the old folder stays in use.
+const local = env.LOCALAPPDATA || join(env.USERPROFILE || root, 'AppData', 'Local')
+let home = join(local, 'the-observer')
+const oldHome = join(local, 'the-observer-desk')
+if (!existsSync(home) && existsSync(oldHome)) {
+  try {
+    renameSync(oldHome, home)
+    say(`Moved the data folder to ${home}`)
+  } catch (e) {
+    home = oldHome
+    say(`Could not move ${oldHome} (${e.code || e.message}); using it as it is.`)
+  }
+}
+Object.assign(env, { NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: env.OBSERVER_DATA_DIR || join(home, 'data') })
+mkdirSync(env.OBSERVER_DATA_DIR, { recursive: true })
+
+// Newest change in the app's source, to tell whether the build is out of date.
+function newest(path) {
+  if (!existsSync(path)) return 0
+  const st = statSync(path)
+  if (!st.isDirectory()) return st.mtimeMs
+  let t = 0
+  for (const e of readdirSync(path)) if (e !== 'node_modules') t = Math.max(t, newest(join(path, e)))
+  return t
+}
+const built = join(root, '.output', 'server', 'index.mjs')
+const sourceAt = Math.max(...['app', 'server', 'shared', 'public', 'nuxt.config.ts', 'package-lock.json'].map(p => newest(join(root, p))))
+const stale = existsSync(built) && sourceAt > statSync(built).mtimeMs
+if (args.includes('--build') || !existsSync(built) || stale) {
+  say(stale ? 'The code changed since the last build: building (about a minute)…' : 'Building (about a minute)…')
+  const b = spawnSync('npx nuxt build', { cwd: root, shell: true, stdio: 'inherit' })
+  if (b.status !== 0) process.exit(b.status ?? 1)
+}
+
+// The chat host first: New Chats run there, so they outlive a server restart.
+const token = randomBytes(24).toString('hex')
+const host = spawn(process.execPath, [join(root, 'scripts', 'deskHost.mjs')], {
+  cwd: root, stdio: 'inherit',
+  env: { ...env, OBSERVER_DESK_HOST_PORT: String(HOST_PORT), OBSERVER_DESK_HOST_TOKEN: token, OBSERVER_LAUNCHER_PID: String(process.pid) },
+})
+for (let i = 0; i < 40; i++) {
+  try { if ((await fetch(`http://127.0.0.1:${HOST_PORT}/health`, { headers: { 'x-desk-token': token } })).ok) break } catch {}
+  await new Promise(r => setTimeout(r, 250))
+}
+Object.assign(env, { OBSERVER_DESK_HOST: `http://127.0.0.1:${HOST_PORT}`, OBSERVER_DESK_HOST_TOKEN: token, OBSERVER_LAUNCHER: '1' })
+
+const killTree = (p) => {
+  if (!p || p.exitCode != null) return
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' })
+  else p.kill()
+}
+let server
+let stopping = false
+const stop = () => {
+  stopping = true
+  killTree(server)
+  killTree(host) // and every chat on it
+  process.exit(0)
+}
+process.on('SIGINT', stop)
+process.on('SIGTERM', stop)
+host.on('exit', (code) => { if (!stopping) { say(`Chat host stopped${code ? ` (code ${code})` : ''}.`); stop() } })
+
+// Settings → Rebuild and restart built into .output-next; with the server stopped, nothing locks .output any more.
+function swapBuild() {
+  const next = join(root, '.output-next')
+  if (!existsSync(join(next, 'server', 'index.mjs'))) return
+  const cur = join(root, '.output')
+  const old = join(root, '.output-old')
+  rmSync(old, { recursive: true, force: true })
+  for (let i = 0; ; i++) {
+    try { if (existsSync(cur)) renameSync(cur, old); break } catch (err) {
+      if (i >= 20) throw err
+      spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},250)']) // Windows may hold the old server's files a moment longer
+    }
+  }
+  try { renameSync(next, cur) } catch (err) { if (existsSync(old)) renameSync(old, cur); throw err }
+  rmSync(old, { recursive: true, force: true, maxRetries: 5 })
+  say('Swapped in the new build.')
+}
+function startServer() {
+  server = spawn(process.execPath, [join(root, '.output', 'server', 'index.mjs')], { cwd: root, env, stdio: 'inherit' })
+  server.on('exit', (code) => {
+    if (stopping) return
+    if (code === 75) {
+      say('Restarting the server (New Chats keep running)…')
+      try { swapBuild() } catch (err) { say(`Could not swap in the new build (${err.message}): starting the current one.`) }
+      return startServer()
+    }
+    say(`Server stopped${code ? ` (code ${code})` : ''}.`)
+    stop()
+  })
+}
+startServer()
+
+const url = `http://127.0.0.1:${PORT}/`
+for (let i = 0; i < 60; i++) {
+  try { if ((await fetch(`${url}api/health`)).ok) break } catch {}
+  await new Promise(r => setTimeout(r, 500))
+}
+say(`Crewdeck on ${url}`)
+if (args.includes('--no-window')) await new Promise(() => {})
+
+// Its own Edge profile: a separate window and taskbar entry, and closing it ends the desk.
+const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+if (!edge) { say('Edge not found: open the URL above in a browser. Ctrl+C stops.'); await new Promise(() => {}) }
+const win = spawn(edge, [`--app=${url}`, `--user-data-dir=${join(home, 'edge-profile')}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore' })
+win.on('exit', () => { say('Window closed.'); stop() })
