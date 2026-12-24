@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ObserverSettings } from '#shared/types'
+import { DEFAULT_SETTINGS, type ObserverSettings } from '#shared/types'
 
 const PRICE_FIELDS = [
   { key: 'input', label: tr('Base input'), step: 0.25 },
@@ -74,6 +74,49 @@ const sections = [
   { value: 'claude', label: 'Claude Code' }
 ]
 const section = ref('general')
+
+// Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
+// once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
+const SAVED: Record<string, (keyof ObserverSettings)[]> = {
+  alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes'],
+  remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
+  timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
+  data: ['retentionDays', 'storePrompts', 'showDiffs', 'checkUpdates'],
+  cost: ['showCost', 'pricing']
+}
+const { colors, set: setColors } = useColors()
+const hotkeys = useHotkeys()
+const here = {
+  general: {
+    get: () => [colorMode.preference, notifyOn.value, chatBubbles.value, thinkingMode.value, chatTips.value] as const,
+    set: ([theme, notify, bubbles, thinking, tips]: readonly [string, boolean, boolean, ThinkingMode, boolean]) => {
+      colorMode.preference = theme; notifyOn.value = notify; chatBubbles.value = bubbles; thinkingMode.value = thinking; chatTips.value = tips
+    },
+    standard: ['system', true, true, 'all', true] as const
+  },
+  colors: { get: () => colors.value, set: setColors, standard: cleanColors({}) },
+  shortcuts: { get: () => ({ ...hotkeys.value }), set: (v: Record<string, string>) => { hotkeys.value = { ...v } }, standard: ALL_DEFAULTS }
+} as Record<string, { get: () => any, set: (v: any) => void, standard: any }>
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const canReset = computed(() => {
+  const own = here[section.value]
+  if (own) { const now = own.get(); return Object.keys(own.standard).some(k => !same(now[k], own.standard[k])) || Object.keys(now).some(k => !(k in own.standard)) }
+  return !!form.value && !!SAVED[section.value]?.some(k => !same(form.value![k], DEFAULT_SETTINGS[k]))
+})
+function resetSection() {
+  const own = here[section.value]
+  if (!own) {
+    const standard = JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+    for (const k of SAVED[section.value] ?? []) (form.value as any)[k] = standard[k]
+    return
+  }
+  const before = own.get()
+  own.set(own.standard)
+  toast.add({
+    title: tr('{section}: back to the defaults', { section: sections.find(s => s.value === section.value)!.label }), icon: 'i-lucide-rotate-ccw', duration: 8000,
+    actions: [{ label: tr('Undo'), color: 'neutral', variant: 'outline', onClick: () => own.set(before) }]
+  })
+}
 </script>
 
 <template>
@@ -311,13 +354,14 @@ const section = ref('general')
       </div>
     </div>
 
-    <div class="flex items-center gap-2 px-4 py-2.5 border-t obs-border shrink-0">
+    <div class="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t obs-border shrink-0">
       <!-- A link, not Ko-fi's widget script: no outside code may run on this page, it can approve Claude's actions. -->
       <a href="https://ko-fi.com/G2X12D1B8W" target="_blank" rel="noopener noreferrer" class="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#72a4f2] px-2.5 text-xs font-medium text-stone-950 hover:brightness-110">
         <UIcon name="i-lucide-coffee" class="size-3.5" />{{ tr('Support me on Ko-fi') }}
       </a>
       <span v-if="dirty" class="flex items-center gap-1.5 text-xs text-muted"><span class="size-1.5 rounded-[1px] bg-amber-500" />{{ tr('Unsaved changes') }}</span>
-      <div class="ml-auto flex gap-2">
+      <div class="ml-auto flex flex-wrap gap-2">
+        <UButton v-if="here[section] || SAVED[section]" size="sm" color="neutral" variant="ghost" icon="i-lucide-rotate-ccw" :disabled="!canReset" :title="section === 'general' ? tr('Back to the defaults. The language stays.') : tr('Back to the defaults')" @click="resetSection">{{ tr('Reset this section') }}</UButton>
         <UButton v-if="dirty" size="sm" color="neutral" variant="outline" @click="discard">{{ tr('Discard') }}</UButton>
         <UButton size="sm" :disabled="!dirty" icon="i-lucide-save" @click="save">{{ tr('Save changes') }}</UButton>
       </div>

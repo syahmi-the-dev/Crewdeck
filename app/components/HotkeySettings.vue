@@ -56,15 +56,12 @@ function clash(r: Row): string | null {
   return tr('Same keys as {name}', { name: other.label })
 }
 const isDefault = (id: string) => keys.value[id] === ALL_DEFAULTS[id]
-const changed = computed(() => ROWS.some(r => !isDefault(r.id)))
-function resetAll() { keys.value = { ...ALL_DEFAULTS } }
 </script>
 
 <template>
   <div class="space-y-4">
     <div class="flex items-center gap-3">
       <UInput v-model="filter" icon="i-lucide-search" size="sm" :placeholder="tr('Filter shortcuts')" class="w-56" :aria-label="tr('Filter shortcuts')" />
-      <UButton v-if="changed" size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-cw" @click="resetAll">{{ tr('Reset all') }}</UButton>
       <span class="ml-auto text-xs text-dimmed">{{ tr('Kept in this browser') }}</span>
     </div>
     <p v-if="error" class="text-xs text-error" role="alert">{{ error }}</p>
