@@ -301,10 +301,12 @@ server/
   utils/reducer.ts       the state machine (core)            utils/views.ts  JSON views
   utils/db.ts            schema (CREATE IF NOT EXISTS)       utils/mask.ts   secret masking
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
-  utils/alerts.ts        Windows toasts + reminders             utils/open.ts   open folder in IDE / terminal, resume
+  utils/mac.ts           macOS `open` and `osascript`, values only as arguments
+  utils/alerts.ts        Windows toasts / macOS notifications + reminders             utils/open.ts   open folder in IDE / terminal, resume
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
-scripts/desk.mjs         launcher (start.cmd): chat host + server, restart on exit 75, Edge window
+scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
+scripts/setup.mjs        install / update / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
 scripts/deskHost.mjs     chat host: owns New Chats' claude processes (server/utils/deskHost.ts is its client)
 scripts/importOld.mjs    one-off: history from the retired Docker version's observer.db (dry run; --apply backs up, adds only)
 scripts/replay.mjs       simulated sessions for testing

@@ -1,7 +1,7 @@
 # Crewdeck
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Platform: Windows 10 or 11](https://img.shields.io/badge/platform-Windows-0078D4)](#requirements)
+[![Platform: Windows, macOS (untested)](https://img.shields.io/badge/platform-Windows_%7C_macOS_%28untested%29-0078D4)](#requirements)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)](#requirements)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-72a4f2?logo=kofi&logoColor=white)](https://ko-fi.com/G2X12D1B8W)
 
@@ -19,7 +19,7 @@ the next request. And when a session's tab is hidden, its request goes unnoticed
 this?" for an hour while you thought it was still working.
 
 Crewdeck puts the whole crew on one board. Every session shows its status at a glance: working, needs
-approval, your turn, failed. Approvals and finished turns come first in a **Needs you** queue, with a Windows
+approval, your turn, failed. Approvals and finished turns come first in a **Needs you** queue, with a desktop
 notification when one arrives and a reminder if it is still waiting, so no session is left hanging because its tab was
 out of sight. From the same window
 you can read the conversation, approve or deny, reply, stop a session, or start a new one.
@@ -31,9 +31,9 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 - **Crew board (Live).** One card per session, grouped by project, with a robot per agent (the session and its
   subagents) that shows what it is doing. Also a list view with a docked detail pane, and a graph view.
 - **Needs you queue and alerts.** Approvals first, then failures, then finished turns. Each waiting card shows how
-  long it has waited, and the tab title counts them ("(3) Live overview"). Windows notifications (on by default) for
+  long it has waited, and the tab title counts them ("(3) Live overview"). Desktop notifications (on by default) for
   Needs approval and Failed, optionally for finished turns, with a reminder every 10 minutes (up to 3) while a session
-  still waits; clicking one opens that session on the dashboard. Browser notifications are an alternative.
+  still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative.
 - **Keyboard triage.** On Live, `j`/`k` move through the sessions that need you, `Enter` opens one, `r` replies,
   `a`/`d` approve once or deny, `?` lists the keys.
 - **Jump to the session.** From a session's ⋯ menu: open its folder in the IDE (Antigravity IDE for now; other IDEs
@@ -77,11 +77,11 @@ New chats started from the dashboard
 
 | Need | Notes |
 |---|---|
-| Windows 10 or 11 | The scripts (`install.cmd`, `start.cmd`), the folder picker and the app window are Windows-only. The server itself is Node and may run elsewhere, but that is not tested. |
-| Node.js 24.15+, 26+ or 22.22.3+ | On `PATH`, with npm. Odd versions (23, 25) are not supported by Nuxt. Tested with 24. |
-| Git | To get the code, for the code panel's git view and for New chat's "Own git worktree". |
-| Claude Code | The `claude` command on `PATH`, signed in. Any host works: the terminal, an IDE extension (VS Code, Antigravity, …) or the Claude Desktop Code tab. |
-| Microsoft Edge | Optional. `start.cmd` opens Crewdeck in its own Edge app window; without Edge, open the URL in any browser. |
+| Windows 10 or 11, or macOS | Made and used on Windows. **macOS is new and has not been run on a real Mac yet**: see [On a Mac](#on-a-mac). |
+| Node.js 24.15+, 26+ or 22.22.3+ | The setup checks this and offers to install it. Odd versions (23, 25) do not work. |
+| Claude Code | The `claude` command, signed in. The setup offers to install it. Any host works: the terminal, an IDE extension (VS Code, Antigravity, …) or the Claude Desktop Code tab. |
+| Git | To get and update the code, for the code panel's git view and for New chat's "Own git worktree". |
+| A browser for the window | Windows: Microsoft Edge. macOS: Chrome, Edge, Brave or Chromium. Without one, open the URL in any browser. |
 | Ports 4316 and 4317 free | New chats run on 4316; the hook reports to 4317. |
 | About 0.5 GB of disk space | Packages and the build. No Docker, database server or Visual Studio needed. |
 
@@ -89,81 +89,77 @@ Not covered: ordinary Claude Desktop chats (they have no hooks) and other AI too
 
 ## Install
 
-1. **Install what is missing.** In PowerShell (skip what you have):
+1. **Get the code** (your own link to the repository). No Git yet? Windows: `winget install Git.Git`, then open a new
+   terminal. macOS: `xcode-select --install`.
 
-   ```powershell
-   winget install OpenJS.NodeJS.LTS
-   winget install Git.Git
-   winget install Anthropic.ClaudeCode
    ```
-
-   Open a **new** terminal, so the commands are found, and check them:
-
-   ```powershell
-   node -v
-   git --version
-   claude --version
-   ```
-
-2. **Sign in to Claude Code** once: run `claude`, follow the sign-in, then leave it with `/exit`.
-3. **Get the code** (your own link to the repository) and open its folder:
-
-   ```powershell
    git clone <repository-url> crewdeck
-   cd crewdeck
    ```
 
-4. **Run the setup**, once. It takes a minute or two:
+2. **Double-click the install file** in the new `crewdeck` folder: `install.cmd` on Windows, `install.command` on
+   macOS. If Node.js or Claude Code is missing, it asks whether to install it. It takes a minute or two.
+3. **Sign in to Claude Code** if you never did: run `claude` in a new terminal, follow the sign-in, then `/exit`.
+4. **Start Crewdeck**: its shortcut in the Start menu or on the desktop; on macOS Spotlight (Cmd+Space, "Crewdeck").
+5. **Check it**: start any Claude Code session; it appears on the board.
 
-   ```powershell
-   .\install.cmd
-   ```
-
-5. **Start it**: `.\start.cmd`, or the "Crewdeck" shortcut on the desktop or in the Start menu.
-6. **Check it**: start any Claude Code session; it appears on the board. http://localhost:4317/api/health answers `"ok":true`.
-
-`install.cmd` checks for Node and `claude`, installs the packages, builds the app, adds the shortcuts and runs
-`hooks/install.mjs`, which:
+The install file installs the packages, builds the app, adds the shortcuts and sets up Claude Code's hook:
 
 - copies `hooks/hook.mjs` to `~/.the-observer/` and writes `config.json` (the server URL and a random token);
 - merges its hook entries into `~/.claude/settings.json` (a backup is kept; your own hooks are left alone);
 - sets a status line that reports your plan usage, only if you have no status line of your own;
 - writes `.env` in the repo (token, port), which the server reads at start-up.
 
-It is safe to run again. Add `--stop` to enable Stop and Pause (`.\install.cmd --stop`); this makes the tool hook wait
+It is safe to run again. Add `--stop` to enable Stop and Pause (`.\install.cmd --stop`, `./install.command --stop`); this makes the tool hook wait
 for Crewdeck's answer, about 75 ms per tool call.
+
+### On a Mac
+
+The macOS part was written without a Mac: its steps were tested on Linux with stand-ins for the macOS programs. If
+something does not work, please open an issue with what you saw (the log is `~/Library/Logs/Crewdeck.log`).
+
+- The install makes a small `Crewdeck.app` in `~/Applications`. Run `install.command` again after moving the folder.
+- **Cmd+Q in the window stops Crewdeck**; closing only the window (the red button) leaves it running.
+- "Cannot be opened" on `install.command` happens when the code came as a zip: use `git clone`, or run
+  `sh install.command` in Terminal.
+- macOS asks once whether Crewdeck may show notifications and control Terminal (for "resume in a terminal").
+- A notification cannot open its session; the card on the board does.
 
 ## Use
 
-1. **Start Crewdeck:** `start.cmd`, or the "Crewdeck" shortcut. It builds when the code changed, starts the server
-   and opens the window. Closing the window stops the server.
+1. **Start Crewdeck** with its shortcut, or `start.cmd` (macOS: `start.command`). It builds when the code changed, starts
+   the server and opens the window. Closing the window stops the server (macOS: Cmd+Q).
 2. **Work as usual** in your IDEs and terminals. New Claude Code sessions appear on their first event; sessions that
    were already open appear on their next one.
 3. **Watch the Needs you queue.** Click a card or row to open the session panel, read what happened, and answer.
 4. **Optional, in Settings:**
-   - *Alerts*: Windows notifications (on by default), also for finished turns, the reminder interval, and a test
+   - *Alerts*: desktop notifications (on by default), also for finished turns, the reminder interval, and a test
      button. *Browser notifications* are a separate switch.
    - *Approve from the browser*, and *Wait until answered* (the hook waits up to an hour for your answer in IDE and
      Desktop sessions; the normal prompt still shows there, and the first answer wins).
    - *Reply from the browser* (experiment).
-5. **Start a new chat** with **New chat** in the navbar (Ctrl+Shift+O): pick a folder, write the first message, choose
+5. **Start a new chat** with **New chat** in the navbar (Ctrl+Shift+O, on a Mac ⌘⇧O): pick a folder, write the first message, choose
    model, effort and permission mode.
+
+The files below end in `.cmd` on Windows and `.command` on macOS; double-click them. Close Crewdeck before updating or
+uninstalling.
 
 | Task | How |
 |---|---|
-| Start | `start.cmd` (`start.cmd --no-window` runs only the server and prints the URL) |
-| Update after pulling changes | Close the window, run `install.cmd` again (new packages, the hook, a build), then `start.cmd` |
-| Wipe all recorded data | Close the window, then delete `observer.db` in `%LOCALAPPDATA%\the-observer\data` |
-| Remove the hooks | `node hooks/install.mjs --uninstall` |
+| Start | `start` (`start.cmd --no-window` runs only the server and prints the URL) |
+| Update to the newest version | `update`: gets the code, then does what `install` does. History and settings stay. |
+| Wipe all recorded data | Close the window, then delete `observer.db` in `%LOCALAPPDATA%\the-observer\data` (macOS: `~/Library/Application Support/the-observer/data`) |
+| Uninstall | `uninstall`: removes the hook and the shortcuts and asks whether to delete your history. Then delete the folder. |
 
 ### If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| "Node.js was not found" or "claude was not found" | Open a new terminal after installing; `node -v` and `claude --version` must work there. |
+| "Node.js was not found" or "Claude Code was not found" right after installing it | Close the window and run the install file again; `node -v` and `claude --version` must work in a new terminal. |
+| "Crewdeck is running. Close it first" | Close its window (macOS: Cmd+Q in it), then try again. |
+| "The build cannot run in a folder with an apostrophe" | Move the folder to a path without `'` in it. |
 | "Port 4316 (the chat host) is in use" or "Port 4317 is in use" | Crewdeck is probably already running. Else close the program that uses the port. |
 | `npm install` fails with `node-gyp` or "Could not find any Visual Studio installation" | The `.npmrc` file from the repository is missing: it skips a compile step that isn't needed. |
-| The board stays empty | Send a message in a Claude Code session. Still empty: run `install.cmd` again, then restart that session. |
+| The board stays empty | Send a message in a Claude Code session. Still empty: run the install file again, then restart that session. |
 
 If Crewdeck is not running, the hook saves events to `~/.the-observer/spool.jsonl`, and Crewdeck reads them at its next start.
 The hook never blocks or breaks Claude Code: it exits at once and always succeeds. (The only waits are the opt-in

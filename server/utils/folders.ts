@@ -70,14 +70,28 @@ function run(exe: string, from: string): Promise<string | null> {
   })
 }
 
-/** Opens the Windows folder dialog on this machine. Resolves to the chosen path, or null when cancelled. */
+/** macOS' own dialog. Cancelled: osascript fails with error -128, which counts as nothing chosen. */
+async function runMac(from: string): Promise<string | null> {
+  const lines = ['on run argv', 'activate', 'if (item 1 of argv) is "" then',
+    'return POSIX path of (choose folder with prompt "Choose a project folder for Claude Code")', 'else',
+    'return POSIX path of (choose folder with prompt "Choose a project folder for Claude Code" default location (POSIX file (item 1 of argv)))', 'end if', 'end run']
+  try {
+    const out = await osascript(lines, [from && existsSync(from) ? from : ''], 10 * 60_000)
+    return out.length > 1 ? out.replace(/\/$/, '') : out || null
+  } catch (err) {
+    if (/-128/.test((err as Error).message)) return null
+    throw createError({ statusCode: 500, statusMessage: 'The folder dialog did not open: type the path' })
+  }
+}
+
+/** Opens the system's folder dialog on this machine. Resolves to the chosen path, or null when cancelled. */
 export async function pickFolder(from: unknown): Promise<string | null> {
-  if (process.platform !== 'win32') throw createError({ statusCode: 501, statusMessage: 'Choose folder works on Windows only: type the path' })
+  if (process.platform !== 'win32' && !isMac) throw createError({ statusCode: 501, statusMessage: 'Choose folder works on Windows and macOS only: type the path' })
   if (busy) throw createError({ statusCode: 409, statusMessage: 'The folder dialog is already open (look behind this window)' })
   busy = true
   try {
     const start = typeof from === 'string' ? from.trim() : ''
-    return await run('powershell', start)
+    return isMac ? await runMac(start) : await run('powershell', start)
   } finally {
     busy = false
   }

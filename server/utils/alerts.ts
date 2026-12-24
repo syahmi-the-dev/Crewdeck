@@ -1,6 +1,7 @@
-// Windows notifications from the server, so a waiting session is noticed even when no dashboard window is open or its
+// Windows and macOS notifications from the server, so a waiting session is noticed even when no dashboard window is open or its
 // tab is hidden. A toast when a session starts to need the user (Needs approval, Failed; Your turn if chosen), and a
-// reminder every `reminderMinutes` while it still waits (at most MAX_REMINDERS per wait). Clicking opens the session.
+// reminder every `reminderMinutes` while it still waits (at most MAX_REMINDERS per wait). Clicking opens the session (Windows only:
+// a macOS notification sent this way cannot carry a link).
 import { spawn } from 'node:child_process'
 import type { SessionView } from '#shared/types'
 
@@ -22,6 +23,11 @@ function heading(v: SessionView): string {
 // One PowerShell at a time; a toast with the same tag replaces the session's previous one.
 let queue = Promise.resolve()
 export function showToast(o: { tag: string, title: string, body: string, url: string, sticky?: boolean }) {
+  if (isMac) {
+    // Shown by osascript; the texts are arguments of the script, never part of it.
+    osascript(['on run argv', 'display notification (item 2 of argv) with title (item 1 of argv) subtitle "Crewdeck"', 'end run'], [o.title, o.body.slice(0, 300)]).catch(() => {})
+    return
+  }
   if (process.platform !== 'win32') return
   const doc = `<toast activationType="protocol" launch="${xml(o.url)}"${o.sticky ? ' scenario="reminder"' : ''}>`
     + `<visual><binding template="ToastGeneric"><text>${xml(o.title)}</text><text>${xml(o.body.slice(0, 300))}</text>`

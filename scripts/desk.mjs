@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Crewdeck launcher (start.cmd runs this): builds the app if needed, starts the chat host (scripts/deskHost.mjs:
+// Crewdeck launcher (start.cmd on Windows, start.command and Crewdeck.app on macOS run this): builds the app if needed, starts the chat host (scripts/deskHost.mjs:
 // it runs New Chats' Claude Code processes) and the server on this machine (127.0.0.1, the port the hook posts to),
-// and opens it in its own Edge app window. The server can restart on its own (Settings → Rebuild and restart: exit
+// and opens it in its own app window (Edge on Windows; Chrome, Edge, Brave or Chromium on macOS). The server can restart on its own (Settings → Rebuild and restart: exit
 // code 75 swaps in the build from .output-next) while the chats keep running on the host. Closing the window stops
-// everything, every Claude Code chat it started too. Hook events sent while it is closed wait in the spool file.
+// everything, every Claude Code chat it started too (macOS: quitting the window's browser does, Cmd+Q). Hook events sent while it is closed wait in the spool file.
 //   node scripts/desk.mjs              start + window
 //   node scripts/desk.mjs --no-window  start only (prints the URL; Ctrl+C stops)
 //   node scripts/desk.mjs --build      rebuild first (it also rebuilds by itself when the source is newer than the build)
@@ -13,10 +13,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appBrowser, localBase } from './paths.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const say = msg => console.log(`[desk] ${msg}`)
+const mac = process.platform === 'darwin'
 
 // .env is written by hooks/install.mjs: the hook token (and port) the server must share with the hook.
 const env = { ...process.env }
@@ -25,18 +27,24 @@ if (existsSync(join(root, '.env'))) {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
     if (m && env[m[1]] === undefined) env[m[1]] = m[2].replace(/^"|"$/g, '')
   }
-} else say('No .env yet: run install.cmd first (it installs the hook and writes the token).')
+} else say(`No .env yet: run ${process.platform === 'win32' ? 'install.cmd' : 'install.command'} first (it installs the hook and writes the token).`)
 const PORT = Number(env.OBSERVER_PORT) || 4317
 
 const HOST_PORT = Number(env.OBSERVER_DESK_HOST_PORT) || PORT - 1
 const url = `http://127.0.0.1:${PORT}/`
-const local = env.LOCALAPPDATA || join(env.USERPROFILE || root, 'AppData', 'Local')
-// The window: its own Edge profile, so closing it ends the desk. A copy with its own data folder needs its own profile
-// too: Edge hands a second window on one profile to the first and exits, which looks like "window closed" here.
+const local = localBase(env)
+// The window: its own browser profile, so closing it ends the desk. A copy with its own data folder needs its own profile
+// too: the browser hands a second window on one profile to the first and exits, which looks like "window closed" here.
 const openWindow = (home, opts) => {
-  const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+  const browser = appBrowser()
   const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
-  return edge && spawn(edge, [`--app=${url}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
+  return browser && spawn(browser, [`--app=${url}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
+}
+
+// Crewdeck.app has no window of its own to stop it with: without a browser for one, run in Terminal instead.
+if (mac && env.CREWDECK_APP && !appBrowser()) {
+  spawnSync('open', ['-a', 'Terminal', join(root, 'start.command')])
+  process.exit(0)
 }
 
 const isFree = port => new Promise((resolve) => {
@@ -48,7 +56,9 @@ if (running?.name === 'Crewdeck') {
   say(`Crewdeck is already running on ${url}`)
   if (!args.includes('--no-window')) {
     env.OBSERVER_DATA_DIR ||= join(local, 'the-observer', 'data')
-    openWindow(join(local, 'the-observer'), { detached: true })?.unref()
+    const w = openWindow(join(local, 'the-observer'), { detached: true })
+    if (w) w.unref()
+    else if (mac) spawnSync('open', [url])
   }
   process.exit(0)
 }
@@ -57,8 +67,7 @@ if (!(await isFree(HOST_PORT))) {
   process.exit(1)
 }
 if (!(await isFree(PORT))) {
-  say(`Port ${PORT} is in use. If Crewdeck's Docker container still runs, stop it first:`)
-  say('  docker compose down   (run it in the folder of the Docker version)')
+  say(`Port ${PORT} is in use by another program. Set OBSERVER_PORT in .env to use another, then run the install file again.`)
   process.exit(1)
 }
 
@@ -115,15 +124,15 @@ const killTree = (p) => {
 }
 let server
 let stopping = false
-const stop = () => {
+const stop = (code = 0) => {
   stopping = true
   killTree(server)
   killTree(host) // and every chat on it
-  process.exit(0)
+  process.exit(code)
 }
-process.on('SIGINT', stop)
-process.on('SIGTERM', stop)
-host.on('exit', (code) => { if (!stopping) { say(`Chat host stopped${code ? ` (code ${code})` : ''}.`); stop() } })
+process.on('SIGINT', () => stop())
+process.on('SIGTERM', () => stop())
+host.on('exit', (code) => { if (!stopping) { say(`Chat host stopped${code ? ` (code ${code})` : ''}.`); stop(1) } })
 
 // Settings → Rebuild and restart built into .output-next; with the server stopped, nothing locks .output any more.
 function swapBuild() {
@@ -152,7 +161,7 @@ function startServer() {
       return startServer()
     }
     say(`Server stopped${code ? ` (code ${code})` : ''}.`)
-    stop()
+    stop(code || 0)
   })
 }
 startServer()
@@ -165,5 +174,9 @@ say(`Crewdeck on ${url}`)
 if (args.includes('--no-window')) await new Promise(() => {})
 
 const win = openWindow(home)
-if (!win) { say('Edge not found: open the URL above in a browser. Ctrl+C stops.'); await new Promise(() => {}) }
+if (!win) {
+  if (mac) spawnSync('open', [url])
+  say(`${mac ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
+  await new Promise(() => {})
+}
 win.on('exit', () => { say('Window closed.'); stop() })

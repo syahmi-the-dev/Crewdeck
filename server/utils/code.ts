@@ -17,8 +17,10 @@ const WSL_UNC = /^\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(?:\\|$)/i
 export function codePath(input: unknown): string {
   let raw = String(input ?? '').trim().replace(/^"|"$/g, '')
   if (!raw || raw.includes('\0')) throw createError({ statusCode: 400, statusMessage: 'No path given' })
-  raw = raw.replace(/^\/mnt\/([a-zA-Z])(?=\/|$)/, (_, d: string) => `${d.toUpperCase()}:`)
-  if (/^[a-zA-Z]:$/.test(raw)) raw += '\\'
+  if (process.platform === 'win32') {
+    raw = raw.replace(/^\/mnt\/([a-zA-Z])(?=\/|$)/, (_, d: string) => `${d.toUpperCase()}:`)
+    if (/^[a-zA-Z]:$/.test(raw)) raw += '\\'
+  }
   if (/^[\\/]{2}/.test(raw)) {
     // Checked after resolving, so "..", "\\?\" and "\\.\" forms can't reach anything but a WSL distro.
     const p = resolve(raw)

@@ -2,6 +2,19 @@
 
 Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 12`, Claude Code only), [install.mjs](../../hooks/install.mjs).
 
+## Setup files
+
+| File (`.cmd` on Windows, `.command` on macOS) | Runs |
+|---|---|
+| `install` | Checks Node.js (offers winget or Homebrew), then `node scripts/setup.mjs install` |
+| `update` | `node scripts/setup.mjs update`: `git pull --ff-only`, then `install` in a new process |
+| `uninstall` | `node scripts/setup.mjs uninstall`: hook, this folder's shortcuts, and the history when you type `delete` |
+| `start` | `node scripts/desk.mjs` |
+
+[setup.mjs](../../scripts/setup.mjs) also has `check-node` (exit code 0 when the version works) and `--no-shortcut`. A
+question gets "no" when there is no terminal to answer in. Per-system folders and browsers:
+[paths.mjs](../../scripts/paths.mjs).
+
 ## install.mjs
 
 | Command | Effect |
@@ -9,7 +22,7 @@ Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 12`, Claude Code o
 | `node hooks/install.mjs` | Install or update. Safe to run again. |
 | `node hooks/install.mjs --stop` | Also allow Stop and Pause from the dashboard. Remembered in `config.json`. |
 | `node hooks/install.mjs --no-stop` | Turn Stop off again. |
-| `node hooks/install.mjs --uninstall` | Remove the hook entries and our status line. `~/.the-observer` stays. |
+| `node hooks/install.mjs --uninstall` | Remove the hook entries and our status line. `~/.the-observer` stays. Does nothing when the hook reports to another copy (another port). |
 
 What it writes:
 
@@ -18,8 +31,11 @@ What it writes:
 | `~/.the-observer/hook.mjs` | Copy of `hooks/hook.mjs`. |
 | `~/.the-observer/config.json` | `url` (`http://127.0.0.1:<port>/api/events`), `token` (random, kept on re-runs), `stop` (true/false). |
 | `~/.claude/settings.json` | One entry for each of the 15 hook events, plus a second Stop entry (`--wake`), merged in (your own hooks kept, backup written next to it). `statusLine` set to `hook.mjs --status` only if you have none. |
-| `.env` (repo root) | `OBSERVER_TOKEN`, `OBSERVER_PORT` and `TZ`. `start.cmd` ([scripts/desk.mjs](../../scripts/desk.mjs)) passes each value not already in the environment to the server. |
+| `.env` (repo root) | `OBSERVER_TOKEN`, `OBSERVER_PORT` (kept on re-runs) and `TZ`; lines you added stay. `start.cmd` ([scripts/desk.mjs](../../scripts/desk.mjs)) passes each value not already in the environment to the server. |
 | `~/.gemini/config/hooks.json` | Only cleaned, on install and uninstall: an old `"the-observer"` entry from earlier versions (Antigravity agents) is removed, backup kept. Other keys stay. |
+
+Exit code 2: nothing changed, because the hook belongs to a copy on another port. On macOS each command starts with
+`PATH="$PATH:<folder of node>"`, because an app started from the Dock may run hooks without `node` on its `PATH`.
 
 `CLAUDE_CONFIG_DIR` and `OBSERVER_PORT` in the environment change where it writes and which port it uses.
 
@@ -71,7 +87,7 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 |---|---|---|
 | `OBSERVER_TOKEN` | server (from `.env`) | Token the hook must send. Unset = no check. |
 | `OBSERVER_PORT` | installer, start script (from `.env`) | Port (default 4317). |
-| `OBSERVER_DATA_DIR` | server | Where `observer.db` lives. Server default `./data`; the start script sets `%LOCALAPPDATA%\the-observer\data` when unset. |
+| `OBSERVER_DATA_DIR` | server | Where `observer.db` lives. Server default `./data`; the start script sets `%LOCALAPPDATA%\the-observer\data` (macOS: `~/Library/Application Support/the-observer/data`) when unset. |
 | `OBSERVER_SPOOL_DIR` | server | Spool folder and `replies/` root. Default `~/.the-observer`. |
 | `OBSERVER_HOOK_DIR` | server | Folder named in the file paths handed to Claude for reply and Desk attachments. Default `OBSERVER_SPOOL_DIR`, then `~/.the-observer`. |
 | `OBSERVER_PROJECT_PALETTE` | server | JSON file whose `repos[]` have `name` (folder name) and `mermaid_color` (`#rrggbb`): a project's badge colour when none is chosen on Projects. Unset or missing file = no defaults. |

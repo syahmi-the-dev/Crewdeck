@@ -1,7 +1,7 @@
 # How to add an IDE to "Open in IDE"
 
 Use this to make the session panel's ⋯ → **Open in IDE** work with an IDE other than the Antigravity IDE, the only one
-supported so far ([ADR 0020](../explanation/decisions/0020-open-in-ide-antigravity-only.md)). Windows only.
+supported so far ([ADR 0020](../explanation/decisions/0020-open-in-ide-antigravity-only.md)). On Windows it is a command-line launcher (`IDE_LAUNCHERS`), on macOS an app name (`MAC_IDES`).
 
 The IDE needs a command-line launcher that, run as `<launcher> .` in a folder, opens that folder's window (or focuses
 it when it is already open). VS Code-style editors ship one (`code.cmd`, for example).

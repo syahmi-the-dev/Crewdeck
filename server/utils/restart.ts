@@ -12,7 +12,7 @@ export function restartState() {
 }
 
 export function rebuildAndRestart() {
-  if (!process.env.OBSERVER_LAUNCHER) throw createError({ statusCode: 409, statusMessage: 'Started without start.cmd: restart it yourself' })
+  if (!process.env.OBSERVER_LAUNCHER) throw createError({ statusCode: 409, statusMessage: 'Not started with Crewdeck’s own launcher (start.cmd or start.command): restart it yourself' })
   if (s.state === 'building' || s.state === 'restarting') return restartState()
   Object.assign(s, { state: 'building', since: Date.now(), error: null, log: '' })
   const child = spawn('npx nuxt build', {

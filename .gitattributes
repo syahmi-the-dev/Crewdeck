@@ -1,2 +1,3 @@
-# Windows batch files need CRLF (labels can break with LF).
+# Windows batch files need CRLF (labels can break with LF); shell scripts need LF.
 *.cmd text eol=crlf
+*.command text eol=lf

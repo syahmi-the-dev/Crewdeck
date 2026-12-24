@@ -170,7 +170,7 @@ const hotkeys = useHotkeys()
         <UFormField label="Project folder" required>
           <div class="flex gap-2">
             <UInput v-model="form.cwd" class="flex-1" placeholder="C:\Projects\my-app" icon="i-lucide-folder" autocomplete="off" />
-            <UButton color="neutral" variant="outline" icon="i-lucide-folder-search" title="Choose a folder in Windows' folder dialog" @click="chooseFolder">Choose…</UButton>
+            <UButton color="neutral" variant="outline" icon="i-lucide-folder-search" title="Choose a folder in the system's folder dialog" @click="chooseFolder">Choose…</UButton>
           </div>
           <div v-if="projects.length" class="mt-2 flex flex-wrap gap-1.5">
             <UButton

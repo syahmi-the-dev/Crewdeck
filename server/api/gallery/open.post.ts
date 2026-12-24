@@ -1,4 +1,4 @@
-// Gallery: open a document in its Windows app (Word, Excel, PowerPoint, the PDF viewer, Blender), or show it in Explorer.
+// Gallery: open a document in its app (Word, Excel, PowerPoint, the PDF viewer, Blender), or show it in Explorer / Finder.
 // Only document and 3D types (Blender doesn't run a .blend's scripts unless its Auto Run setting is on): opening anything else this way could run it. The path goes in as one argv entry (no shell).
 import { spawn } from 'node:child_process'
 import { statSync } from 'node:fs'
@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
   try { if (!statSync(path).isFile()) throw new Error('') } catch { throw createError({ statusCode: 404, statusMessage: 'File not found' }) }
   const kind = previewKind(path)
   if (!body?.reveal && !['office', 'pdf', 'model', 'scene'].includes(kind ?? '')) throw createError({ statusCode: 400, statusMessage: 'Only documents and 3D files are opened in their app' })
+  if (isMac) { await macOpen(body?.reveal ? ['-R', path] : [path]); return { ok: true } }
   // Explorer parses its own command line ("/select," then a quoted path); a Windows path can't contain a quote.
   if (path.includes('"')) throw createError({ statusCode: 400, statusMessage: 'Bad path' })
   const args = body?.reveal ? [`/select,"${path}"`] : [`"${path}"`]

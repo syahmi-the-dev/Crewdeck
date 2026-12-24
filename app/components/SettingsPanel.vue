@@ -125,10 +125,10 @@ const section = ref('general')
           <div v-if="section === 'alerts'" class="space-y-4">
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
-                <div class="text-highlighted">Windows notifications</div>
-                <div class="text-xs text-muted">From the server, so they arrive while the dashboard window is minimised or behind others (closing the window stops Crewdeck). Sent on Needs approval and Failed; click one to open the session.</div>
+                <div class="text-highlighted">{{ systemName }} notifications</div>
+                <div class="text-xs text-muted">From the server, so they arrive while the dashboard window is minimised or behind others ({{ isMac ? 'quitting it stops' : 'closing the window stops' }} Crewdeck). Sent on Needs approval and Failed{{ isMac ? '.' : '; click one to open the session.' }}</div>
               </div>
-              <USwitch v-model="form.windowsAlerts" size="sm" aria-label="Windows notifications" />
+              <USwitch v-model="form.windowsAlerts" size="sm" :aria-label="`${systemName} notifications`" />
             </div>
             <template v-if="form.windowsAlerts">
               <div class="flex items-start gap-4">

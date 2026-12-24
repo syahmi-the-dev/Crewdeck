@@ -32,7 +32,14 @@ function launch(command: string, args: string[], opts: SpawnOptions): Promise<vo
   })
 }
 
+// macOS app names, tried in order (`open -a`).
+const MAC_IDES = ['Antigravity IDE', 'Antigravity']
+
 async function openIde(folder: string): Promise<string> {
+  if (isMac) {
+    for (const name of MAC_IDES) if (await macOpen(['-a', name, folder]).then(() => true, () => false)) return name
+    throw createError({ statusCode: 422, statusMessage: 'Antigravity was not found in Applications' })
+  }
   for (const ide of IDE_LAUNCHERS) {
     const cli = ide.path()
     if (!cli || !existsSync(cli) || cli.includes('"')) continue
@@ -44,6 +51,12 @@ async function openIde(folder: string): Promise<string> {
 }
 
 async function openTerminal(folder: string, resumeId?: string): Promise<string> {
+  if (isMac) {
+    // The folder and id are arguments of the script, and AppleScript quotes the folder for the shell.
+    if (resumeId) await osascript(['on run argv', 'tell application "Terminal"', 'activate', 'do script "cd " & quoted form of (item 1 of argv) & " && claude --resume " & quoted form of (item 2 of argv)', 'end tell', 'end run'], [folder, resumeId], 60_000) // macOS may first ask to allow this
+    else await macOpen(['-a', 'Terminal', folder])
+    return 'Terminal'
+  }
   if (onPath('wt.exe')) {
     // wt splits its command line at ";" (one command per tab/pane), so such a folder can't go in as an argument.
     if (folder.includes(';')) throw createError({ statusCode: 422, statusMessage: 'Windows Terminal cannot open a folder whose path contains ";"' })
@@ -63,13 +76,13 @@ async function openTerminal(folder: string, resumeId?: string): Promise<string> 
 /** Opens the session's folder in the IDE or a terminal, or resumes the ended session in a terminal. */
 export async function openSessionOnHost(id: string, target: unknown): Promise<{ ok: true, opened: string }> {
   if (target !== 'ide' && target !== 'terminal' && target !== 'resume') throw createError({ statusCode: 400, statusMessage: 'target must be ide, terminal or resume' })
-  if (process.platform !== 'win32') throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows only' })
+  if (process.platform !== 'win32' && !isMac) throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows and macOS only' })
   const s = useDb().prepare('SELECT s.status, COALESCE(s.cwd, p.root_path) AS root_path FROM sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?')
     .get(id) as { status: string, root_path: string } | undefined
   if (!s) throw createError({ statusCode: 404, statusMessage: 'Session not found' })
   const folder = s.root_path
   // A local drive path only: cmd.exe can't run in a UNC folder, and network paths would send Windows credentials.
-  if (!/^[a-z]:[\\/]/i.test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
+  if (!(isMac ? /^\/(?!\/)/ : /^[a-z]:[\\/]/i).test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
   if (!existsSync(folder) || !statSync(folder).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${folder}` })
 
   if (target === 'ide') return { ok: true, opened: await openIde(folder) }

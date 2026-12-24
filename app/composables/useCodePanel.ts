@@ -36,7 +36,8 @@ export function parseCodeRef(ref: string): CodeTarget | null {
 /** Relative paths are taken from the session's folder; "/c/x" (Git Bash) becomes "C:/x". */
 export function absolutePath(p: string, base: string): string {
   let path = p.replace(/\\/g, '/')
-  const bash = /^\/([a-zA-Z])\/(.*)$/.exec(path)
+  // Only for a session on Windows: elsewhere "/c/x" is a real folder.
+  const bash = !/^\/[^/]/.test(base) && /^\/([a-zA-Z])\/(.*)$/.exec(path)
   if (bash) path = `${bash[1]!.toUpperCase()}:/${bash[2]}`
   if (/^[a-zA-Z]:\//.test(path) || path.startsWith('/')) return path
   const b = base.replace(/\\/g, '/').replace(/\/+$/, '')

@@ -16,7 +16,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `remoteApprovalLong` | `true` | boolean | IDE and Desktop sessions wait up to 1 hour for a browser decision. |
 | `replyFromBrowser` | `false` | boolean | Experiment: reply to an idle session from the browser (Stop `--wake`). |
 | `showDiffs` | `true` | boolean | The panel's conversation shows each Write/Edit as a red/green diff (Claude Code's `structuredPatch` from the transcript, masked, never stored). Off: line counts only. |
-| `windowsAlerts` | `true` | boolean | Windows notifications from the server when a session needs you: Needs approval (stays on screen until dismissed) and Failed. Clicking one opens the dashboard on that session. Windows only. See [alerts.ts](../../server/utils/alerts.ts). |
+| `windowsAlerts` | `true` | boolean | Desktop notifications from the server when a session needs you: Needs approval (stays on screen until dismissed) and Failed. On Windows, clicking one opens the dashboard on that session. Windows and macOS. See [alerts.ts](../../server/utils/alerts.ts). |
 | `alertYourTurn` | `false` | boolean | Also notify when a turn finishes (Your turn). Only with `windowsAlerts`. |
 | `gitCommits` | `30` | 5–500 (rounded) | Code panel → Git lists this many of the current branch's newest commits (Settings → Status timers). |
 | `reminderMinutes` | `10` | 0–240 (rounded) | Notify again every this many minutes while a session still waits in Needs approval, Failed or Your turn, at most 3 times per wait. `0` = no reminders. Only with `windowsAlerts`. Your turn is reminded only with `alertYourTurn`. |

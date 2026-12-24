@@ -754,7 +754,7 @@ function recordRepoFiles(sid: string, agentKey: string, cwd: string, since: numb
 /** Forward slashes, with Git Bash "/c/x" and "~/x" as Windows paths. */
 function hostPath(raw: string): string {
   const p = raw.replace(/\\/g, '/')
-  const bash = /^\/([a-zA-Z])\/(.*)$/.exec(p)
+  const bash = process.platform === 'win32' && /^\/([a-zA-Z])\/(.*)$/.exec(p)
   if (bash) return `${bash[1]!.toUpperCase()}:/${bash[2]}`
   return p.startsWith('~/') ? `${homedir().replace(/\\/g, '/')}/${p.slice(2)}` : p
 }

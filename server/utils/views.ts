@@ -183,12 +183,14 @@ export function buildSessionView(sessionId: string): SessionView | null {
 }
 
 /** Sessions shown on the Live Overview: not ended in the last day, or ended in the last 30 minutes. */
+// Temp folders of Linux and macOS (there /tmp and /var are links into /private).
+const TEMP_ROOTS = ['/tmp/', '/private/tmp/', '/var/folders/', '/private/var/folders/']
 /** Sessions run in the system temp folder are tools probing Claude Code (e.g. a usage-limit checker that runs
  *  `claude` with "Reply" in Temp/claude-limits-*), not work. Kept off the live views; History and Analytics keep them. */
 export function isBackgroundProject(projectId: string | null | undefined) {
-  return !!projectId && (projectId.includes('/appdata/local/temp/') || projectId.startsWith('/tmp/'))
+  return !!projectId && (projectId.includes('/appdata/local/temp/') || TEMP_ROOTS.some(t => projectId.startsWith(t)))
 }
-const NOT_BACKGROUND_SQL = (col: string) => `${col} NOT LIKE '%/appdata/local/temp/%' AND ${col} NOT LIKE '/tmp/%'`
+const NOT_BACKGROUND_SQL = (col: string) => `${col} NOT LIKE '%/appdata/local/temp/%' ${TEMP_ROOTS.map(t => `AND ${col} NOT LIKE '${t}%'`).join(' ')}`
 
 export function liveSessionIds(now = Date.now()): string[] {
   const db = useDb()

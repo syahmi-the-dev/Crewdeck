@@ -66,7 +66,7 @@ async function openInApp(i: GalleryItem, reveal = false) {
   try {
     await $fetch('/api/gallery/open', { method: 'POST', body: { path: i.path, reveal } })
   } catch (e: any) {
-    toast.add({ title: reveal ? 'Not shown in Explorer' : 'Not opened', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: reveal ? `Not shown in ${fileManager}` : 'Not opened', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 function pick(i: GalleryItem) {
@@ -127,7 +127,7 @@ function drag(e: PointerEvent) {
             <UButton v-if="selected.url && selected.kind !== 'md' && selected.kind !== 'model'" size="xs" color="neutral" variant="ghost" icon="i-lucide-external-link" :to="selected.url" target="_blank" external title="Open in a new tab" aria-label="Open in a new tab" />
             <UButton v-if="!['image', 'video', 'model'].includes(selected.kind)" size="xs" color="neutral" variant="ghost" icon="i-lucide-code" label="Show code" title="Open in the code panel" @click="showCode(selected)" />
             <UButton v-if="selected.kind === 'pdf' || selected.kind === 'model'" size="xs" color="neutral" variant="ghost" icon="i-lucide-app-window" title="Open in its app" aria-label="Open in its app" @click="openInApp(selected)" />
-            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-folder-search" title="Show in Explorer" aria-label="Show in Explorer" @click="openInApp(selected, true)" />
+            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-folder-search" :title="`Show in ${fileManager}`" :aria-label="`Show in ${fileManager}`" @click="openInApp(selected, true)" />
             <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-message-square" title="Open the session that made it" aria-label="Open the session that made it" @click="openSession(selected.sessionId)" />
           </template>
           <template v-else>

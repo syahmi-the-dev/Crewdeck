@@ -96,6 +96,8 @@ Code's own configuration for that folder, the same change `/mcp` makes, so that 
 
 Two more features run programs on the machine, and both keep text from a session away from a command line:
 
+- **macOS programs** ([mac.ts](../../server/utils/mac.ts)): `open` and `osascript` are started without a shell. Titles, folders
+  and links are arguments, never part of an AppleScript's text.
 - **Windows notifications** ([alerts.ts](../../server/utils/alerts.ts)) run PowerShell with a fixed script. The toast
   XML (session title, status text, project name, all from the database and so already masked) and its tag go in
   through environment variables, XML-escaped, so nothing from a session is ever parsed as PowerShell. Windows keeps

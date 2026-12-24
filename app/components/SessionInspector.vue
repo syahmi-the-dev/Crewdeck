@@ -531,7 +531,7 @@ async function addFolder() {
   } catch (e: any) { replyError.value = e?.data?.statusMessage || 'Could not open the folder dialog' }
 }
 const plusItems = computed(() => [[
-  { label: 'Add files or photos', icon: 'i-lucide-paperclip', kbds: ['Ctrl', 'U'], onSelect: () => fileInput.value?.click() },
+  { label: 'Add files or photos', icon: 'i-lucide-paperclip', kbds: [isMac ? '⌘' : 'Ctrl', 'U'], onSelect: () => fileInput.value?.click() },
   { label: 'Add a folder path', icon: 'i-lucide-folder-plus', onSelect: then(addFolder) },
   { label: deskLive.value ? 'Slash commands' : 'Skills', icon: 'i-lucide-square-slash', kbds: ['/'], onSelect: then(openSkills) }
 ], ...(deskLive.value

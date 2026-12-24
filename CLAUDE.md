@@ -48,7 +48,7 @@ signals, real progress only, attention queue first, no cross-project edges, card
 
 | Topic | Decision |
 |---|---|
-| OS | Windows |
+| OS | Windows; macOS since 2026-12-24, written without a Mac and not yet run on one (ADR 0032) |
 | Delivery | One Nuxt 4 app (Nitro backend inside) running on the Windows host, browser UI (Docker dropped: the app starts `claude` itself) |
 | Users | One user on their own device, no auth. A shared token only stops other local programs posting fake events. |
 | Main use | One view across Claude Code sessions in many Antigravity workspaces |
@@ -140,11 +140,12 @@ server/
   utils/reducer.ts       the state machine (core)        utils/views.ts   SQLite → SessionView JSON
   utils/db.ts            schema (CREATE IF NOT EXISTS)   utils/mask.ts    secret masking
   utils/desk.ts          New Chat driver                 utils/deskHost.ts  client of the chat host
+  utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
   utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, …
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
-scripts/                 desk.mjs (launcher), deskHost.mjs (chat host), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, *.test.mjs,
+scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), paths.mjs, deskHost.mjs (chat host), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, *.test.mjs,
                          importOld.mjs
 ```
 
@@ -152,7 +153,7 @@ scripts/                 desk.mjs (launcher), deskHost.mjs (chat host), nextStep
 
 ```bash
 # production (Windows host)
-install.cmd                       # node hooks\install.mjs (hook + settings.json merge, backup kept, .env) + build + shortcuts
+install.cmd                       # Node check, then scripts/setup.mjs: npm ci, hook, build, shortcuts (update.cmd, uninstall.cmd too; macOS: *.command)
 start.cmd                         # host, see README: build if needed, run on http://localhost:4317
 
 # development

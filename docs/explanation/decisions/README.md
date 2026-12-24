@@ -37,3 +37,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0029](0029-3d-robots-keep-the-flat-ones-character.md) | The 3D robots are the flat ones made solid: cartoon look, three gags per status | Accepted | 2026-12-23 |
 | [0030](0030-round-subagent-robots-in-the-status-colours.md) | Subagent robots are round, and show Thinking or Running in the main agent's colours | Accepted | 2026-12-23 |
 | [0031](0031-only-the-3d-crew-robots.md) | Only the 3D Crew robots; the flat ones are removed | Accepted | 2026-12-24 |
+| [0032](0032-one-setup-script-windows-and-macos.md) | One setup script for Windows and macOS; no installer program | Accepted; macOS not yet run on a real Mac | 2026-12-24 |

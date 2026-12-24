@@ -94,7 +94,7 @@ export function comboOf(e: KeyboardEvent): string | null {
       : CODE_KEYS[e.code] ?? (e.key === ' ' ? 'space' : e.key.toLowerCase())
   return [(e.ctrlKey || e.metaKey) && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', k].filter(Boolean).join('+')
 }
-const SHOWN: Record<string, string> = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: 'Enter', space: 'Space', escape: 'Esc', backspace: 'Backspace', delete: 'Delete', tab: 'Tab', home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown' }
+const SHOWN: Record<string, string> = { ctrl: isMac ? '⌘' : 'Ctrl', alt: isMac ? '⌥' : 'Alt', shift: 'Shift', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: 'Enter', space: 'Space', escape: 'Esc', backspace: 'Backspace', delete: 'Delete', tab: 'Tab', home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown' }
 /** "ctrl+shift+p" → "Ctrl+Shift+P"; "" → "Off". */
 export function formatCombo(c: string): string {
   if (!c) return 'Off'
@@ -119,14 +119,16 @@ const RESERVED = new Set([
   'ctrl+w', 'ctrl+f4', 'ctrl+t', 'ctrl+n', 'ctrl+shift+t', 'ctrl+shift+n', 'ctrl+shift+w', 'ctrl+shift+q', 'ctrl+tab', 'ctrl+shift+tab',
   'ctrl+pageup', 'ctrl+pagedown', 'ctrl+shift+pageup', 'ctrl+shift+pagedown', 'ctrl+1', 'ctrl+2', 'ctrl+3', 'ctrl+4', 'ctrl+5',
   'ctrl+6', 'ctrl+7', 'ctrl+8', 'ctrl+9', 'ctrl+shift+i', 'ctrl+shift+j', 'ctrl+shift+c', 'f12', 'ctrl+shift+delete',
+  // macOS (Ctrl and ⌘ are the same key here)
+  ...(isMac ? ['ctrl+q', 'ctrl+h', 'ctrl+m', 'ctrl+space', 'ctrl+`'] : []),
   // Windows
   'alt+f4', 'alt+tab', 'alt+shift+tab', 'ctrl+alt+tab', 'alt+escape', 'alt+space', 'ctrl+escape', 'ctrl+shift+escape', 'ctrl+alt+delete'
 ])
 /** Why a combo can't be used, or null when it can. `win`: the Windows key was held (Windows keeps those). */
 export function blockedCombo(c: string, win = false): string | null {
   if (win) return `The Windows key belongs to Windows; use Ctrl or Alt.`
-  if (RESERVED.has(c)) return `${formatCombo(c)} belongs to the browser or Windows; pick another.`
-  if (!usableCombo(c)) return `${formatCombo(c)}: add Ctrl or Alt (or use F1–F12), so it can't clash with typing.`
+  if (RESERVED.has(c)) return `${formatCombo(c)} belongs to the browser or ${systemName}; pick another.`
+  if (!usableCombo(c)) return `${formatCombo(c)}: add ${SHOWN.ctrl} or ${SHOWN.alt} (or use F1–F12), so it can't clash with typing.`
   return null
 }
 

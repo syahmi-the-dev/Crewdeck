@@ -26,8 +26,18 @@ const hookDir = join(home, '.the-observer')
 const claudeDir = process.env.CLAUDE_CONFIG_DIR || join(home, '.claude')
 const settingsPath = join(claudeDir, 'settings.json')
 const hookPath = fwd(join(hookDir, 'hook.mjs'))
-const command = `node "${hookPath}"`
-const port = process.env.OBSERVER_PORT || '4317'
+// macOS: an app started from the Dock may give its hooks a PATH without node (Homebrew, nvm), so this node's folder is added.
+const nodeDirs = process.platform === 'win32' ? [] : (process.env.PATH ?? '').split(':').filter(d => d && existsSync(join(d, 'node'))).slice(0, 1)
+const command = `${nodeDirs.length ? `PATH="$PATH:${nodeDirs[0]}" ` : ''}node "${hookPath}"`
+const files = process.platform === 'win32' ? { start: 'start.cmd', install: 'install.cmd' } : { start: 'start.command', install: 'install.command' }
+
+// A second copy on its own port (OBSERVER_PORT in its .env) must not take the one hook over from the first copy, or remove it.
+const envPath = join(repo, '.env')
+const read = (path, re) => { try { return re.exec(readFileSync(path, 'utf8'))?.[1] } catch {} }
+const ownPort = read(envPath, /^OBSERVER_PORT=(\d+)/m)
+const hookPort = read(join(hookDir, 'config.json'), /127\.0\.0\.1:(\d+)/)
+const othersHook = !process.env.OBSERVER_PORT && ownPort && hookPort && ownPort !== hookPort
+const port = process.env.OBSERVER_PORT || ownPort || '4317'
 
 const EVENTS = [
   ['SessionStart', false],
@@ -104,6 +114,10 @@ function removeOldAgyHook() {
 }
 
 if (uninstall) {
+  if (othersHook) {
+    console.log(`\nThe Claude Code hook reports to another copy of Crewdeck (port ${hookPort}), so it was left in place.`)
+    process.exit(0)
+  }
   saveSettings(stripOurs(readSettings()))
   if (removeOldAgyHook()) console.log(`\n✓ Removed an old Crewdeck entry from ${fwd(agyHooksPath)}`)
   console.log(`\n✓ Removed Crewdeck hooks from ${settingsPath}`)
@@ -111,13 +125,9 @@ if (uninstall) {
   process.exit(0)
 }
 
-// A second copy on its own port (OBSERVER_PORT in its .env) must not take the one hook over from the first copy.
-const read = (path, re) => { try { return re.exec(readFileSync(path, 'utf8'))?.[1] } catch {} }
-const ownPort = read(join(repo, '.env'), /^OBSERVER_PORT=(\d+)/m)
-const hookPort = read(join(hookDir, 'config.json'), /127\.0\.0\.1:(\d+)/)
-if (!process.env.OBSERVER_PORT && ownPort && hookPort && ownPort !== hookPort) {
-  console.error(`\n✗ Nothing was changed. This copy runs on port ${ownPort}, but the Claude Code hook on this PC already reports to another copy on port ${hookPort}.\n  This copy needs no install: use start.cmd. To move the hook here, delete .env in this folder and run install.cmd again.`)
-  process.exit(1)
+if (othersHook) {
+  console.error(`\n✗ Nothing was changed. This copy runs on port ${ownPort}, but the Claude Code hook on this computer already reports to another copy on port ${hookPort}.\n  This copy runs without it: use ${files.start}. To move the hook here, delete .env in this folder and run ${files.install} again.`)
+  process.exit(2) // scripts/setup.mjs goes on after this one
 }
 
 // 1. Hook script and its config
@@ -132,13 +142,17 @@ const token = cfg.token || randomBytes(24).toString('hex')
 const stop = process.argv.includes('--stop') ? true : process.argv.includes('--no-stop') ? false : cfg.stop === true
 writeFileSync(cfgPath, `${JSON.stringify({ url: `http://127.0.0.1:${port}/api/events`, token, stop }, null, 2)}\n`)
 
-// 2. .env: the server reads the token (and port) from it when it starts on this machine.
-const envPath = join(repo, '.env')
+// 2. .env: the server reads the token (and port) from it when it starts on this machine. Lines you added are kept.
+const header = '# Written by hooks/install.mjs. Read by the server at start-up.'
+const added = existsSync(envPath)
+  ? readFileSync(envPath, 'utf8').split(/\r?\n/).filter(l => l.trim() && l !== header && !/^\s*(OBSERVER_TOKEN|OBSERVER_PORT|TZ)\s*=/.test(l))
+  : []
 const env = [
-  '# Written by hooks/install.mjs. Read by the server at start-up.',
+  header,
   `OBSERVER_TOKEN=${token}`,
   `OBSERVER_PORT=${port}`,
   `TZ=${Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}`,
+  ...added,
   ''
 ].join('\n')
 writeFileSync(envPath, env)
@@ -174,7 +188,7 @@ ${oldAgy ? `  cleanup  removed the old entry from ${fwd(agyHooksPath)}\n` : ''} 
   stop     ${stop ? 'on: Stop from the dashboard works (tool calls wait for the hook)' : 'off (node hooks/install.mjs --stop to allow Stop from the dashboard)'}
   .env     ${fwd(envPath)}
 
-Next: start.cmd (see README)   then open http://localhost:${port}
+Next: ${files.start} (see README)
 New Claude Code sessions report automatically. Sessions already open start
 reporting on their next event.
 `)

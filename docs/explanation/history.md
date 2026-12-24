@@ -115,6 +115,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | Open in IDE / terminal / resume | Built (uncommitted) for the Antigravity IDE and Windows Terminal (Command Prompt fallback); checked 2026-12-18: "Open in IDE" opened the folder in the Antigravity IDE, and the endpoint's 400/403/404/409 refusals. Terminal and resume not yet seen. |
 | Browser approval | Works in the IDE. Verified 2026-12-22 in a terminal too (Haiku 5.5, a question answered from the dashboard after 10 s, inside the 60 s a terminal session waits). Whether the terminal shows its own prompt while the hook waits is not yet verified. |
 | Claude Desktop Code tab | Reports: seen 2026-12-23 (a Blender session: status, tools, tokens, plan, pictures). |
+| macOS | Written 2026-12-24 without a Mac; ran on Linux with stand-ins for the macOS programs. What is not proven: [ADR 0032](decisions/0032-one-setup-script-windows-and-macos.md#consequences). |
 
 ## Not built yet
 

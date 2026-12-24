@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
   let url: URL
   try { url = new URL(raw) } catch { throw createError({ statusCode: 400, statusMessage: 'Not a URL' }) }
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.href.length > 8000) throw createError({ statusCode: 400, statusMessage: 'Only http and https links' })
+  if (isMac) { await macOpen([url.href]); return { ok: true } }
   // url.href is percent-encoded (no spaces or quotes), so explorer.exe gets it as one argument.
   await new Promise<void>((resolve, reject) => {
     const child = spawn('explorer.exe', [url.href], { detached: true, stdio: 'ignore' })

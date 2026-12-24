@@ -38,7 +38,7 @@ function onKey(e: KeyboardEvent) {
   const c = comboOf(e)
   if (!c) return // a modifier alone: wait for the key
   // On Windows the Meta key is the Windows key: its combos never reach the page reliably.
-  const why = blockedCombo(c, e.metaKey && !/Mac/i.test(navigator.platform))
+  const why = blockedCombo(c, e.metaKey && !isMac)
   if (why) { error.value = why; return }
   keys.value[recording.value] = c
   stop()
@@ -95,6 +95,6 @@ function resetAll() { keys.value = { ...ALL_DEFAULTS } }
         </div>
       </template>
     </section>
-    <p class="text-xs text-dimmed">Keys the browser or Windows keep for themselves (Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab, Ctrl+1–9, F12, Alt+F4, Windows-key combinations…) are refused when you record: a page can't use them. Alt+click adds a cursor (mouse, not a key).</p>
+    <p class="text-xs text-dimmed">Keys the browser or {{ systemName }} keep for themselves ({{ isMac ? '⌘W, ⌘T, ⌘N, ⌘Q, ⌘1–9, F12' : 'Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab, Ctrl+1–9, F12, Alt+F4, Windows-key combinations' }}…) are refused when you record: a page can't use them. {{ isMac ? '⌥' : 'Alt' }}+click adds a cursor (mouse, not a key).</p>
   </div>
 </template>

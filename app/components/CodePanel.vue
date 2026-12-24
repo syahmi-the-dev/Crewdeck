@@ -612,7 +612,7 @@ const rangeLabel = computed(() => {
           </template>
           <UButton v-if="root" size="xs" color="neutral" variant="ghost" icon="i-lucide-search" :title="`Go to file (${formatCombo(hotkeys.quickOpen)}) · symbol (${formatCombo(hotkeys.goToSymbol)}) · find (${formatCombo(hotkeys.findInFile)})`" aria-label="Go to file" @click="openFiles" />
           <UButton v-if="file" size="xs" color="neutral" variant="ghost" icon="i-lucide-rotate-cw" title="Reload from disk" aria-label="Reload from disk" @click="reload" />
-          <UButton v-if="file && !file.binary" size="xs" color="primary" :variant="dirty ? 'solid' : 'ghost'" icon="i-lucide-save" :loading="saving" :disabled="!dirty" title="Save (Ctrl+S)" aria-label="Save" @click="save()" />
+          <UButton v-if="file && !file.binary" size="xs" color="primary" :variant="dirty ? 'solid' : 'ghost'" icon="i-lucide-save" :loading="saving" :disabled="!dirty" :title="`Save (${isMac ? '⌘' : 'Ctrl+'}S)`" aria-label="Save" @click="save()" />
           <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" title="Close" aria-label="Close the code panel" @click="closePanel" />
         </div>
       </header>

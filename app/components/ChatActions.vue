@@ -8,7 +8,7 @@ const toast = useToast()
 const { speaking, toggle } = useReadAloud()
 const reading = computed(() => speaking.value === props.entryKey)
 async function read() {
-  if (!await toggle(props.entryKey, props.text)) toast.add({ title: 'No voice on this computer', description: 'Add one in Windows Settings → Time & language → Speech.', color: 'warning', icon: 'i-lucide-volume-x' })
+  if (!await toggle(props.entryKey, props.text)) toast.add({ title: 'No voice on this computer', description: isMac ? 'Add one in System Settings → Accessibility → Spoken Content.' : 'Add one in Windows Settings → Time & language → Speech.', color: 'warning', icon: 'i-lucide-volume-x' })
 }
 </script>
 
