@@ -234,6 +234,9 @@ export interface ObserverSettings {
   gitCommits: number
   /** Ask the online repository once a day whether there is a newer Crewdeck. */
   checkUpdates: boolean
+  /** Crew themes for main agents and for subagents, '' = the robots. Set through /api/crew-themes/current only. */
+  crewTheme: string
+  crewSubagentTheme: string
   /** USD per million tokens by model family (matched against the model id), used only for the optional API-equivalent estimate. */
   pricing: Record<string, ModelPrice>
 }
@@ -343,6 +346,8 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   reminderMinutes: 10,
   gitCommits: 30,
   checkUpdates: true,
+  crewTheme: '',
+  crewSubagentTheme: '',
   // API list prices of the newest model in each family (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-14):
   // Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 (prompts up to 100K tokens). Older versions in a family cost more.
   pricing: {

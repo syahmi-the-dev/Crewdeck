@@ -63,6 +63,7 @@ const themes = [{ value: 'light', label: 'Light', icon: 'i-lucide-sun' }, { valu
 const sections = [
   { value: 'general', label: 'General' },
   { value: 'colors', label: 'Colours' },
+  { value: 'crew', label: 'Crew theme' },
   { value: 'shortcuts', label: 'Shortcuts' },
   { value: 'alerts', label: 'Alerts' },
   { value: 'remote', label: 'Remote control' },
@@ -129,6 +130,9 @@ const section = ref('general')
 
         <!-- Colours: this browser, saved at once -->
         <ColorSettings v-else-if="section === 'colors'" />
+
+        <!-- Crew theme: saved at once -->
+        <CrewThemeSettings v-else-if="section === 'crew'" />
 
         <!-- Shortcuts: this browser, saved at once -->
         <HotkeySettings v-else-if="section === 'shortcuts'" />

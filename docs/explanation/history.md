@@ -107,6 +107,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Security audit fixed**: the dashboard signs its browser in and the hook checks the server ([ADR 0034](decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)); the approval card shows the whole request ([ADR 0035](decisions/0035-an-approval-covers-what-was-shown.md)); texts, diagrams and repositories can't run anything ([privacy and security](privacy-and-security.md#what-a-repository-or-a-text-cant-do)). |
 | 2026-12-25 | committed | The **Graph view is removed** (Live and the project page): Crew shows the same sessions and subagents. An old `?view=graph` link opens Crew. |
 | 2026-12-25 | committed | **Own colours** (Settings → Colours, [ADR 0036](decisions/0036-own-colours-as-a-style-sheet-over-the-defaults.md)): background, accent, main buttons, and the fill and border of every robot status. A session that failed on a plan limit shows as **Rate limited**. |
+| 2026-12-25 | committed | **Crew themes** (Settings → Crew theme, [ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)): characters made by others in place of the robots, installed from the theme list, a GitHub address or a folder; main agents and subagents can use different ones. First theme: Cat, in its own repository. |
 
 ## Verified, and not yet verified
 

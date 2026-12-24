@@ -281,7 +281,11 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/SettingsPanel.vue      settings in sections; navbar modal and /settings
   components/ColorSettings.vue      Settings → Colours: background (one per theme), accent, main buttons, fill + border per robot status.
                                     useColors (localStorage `observer:colors`) → utils/colors.ts makes a style sheet (`<style id="obs-colors">`)
-                                    laid over main.css; plugins/colors.client.ts draws it before the first page (ADR 0036)
+                                    laid over main.css; plugins/look.client.ts draws it before the first page (ADR 0036)
+  components/CrewThemeSettings.vue  Settings → Crew theme (ADR 0037): theme of main agents and of subagents, previews in any status, theme list, install from
+                                    an address or folder. useCrewThemes (loaded before the first robot is drawn); lib/crewPuppet.ts turns a .glb into an
+                                    actor for lib/robot.ts: cartoon materials + outline, fitted to the circle, `StatusColor`/`TypeColor` tinted, a missing
+                                    status borrows one (`CREW_FALLBACK`). An actor that can't be loaded leaves the robot
   components/ClaudeSetup.vue        Settings → Claude Code (read-only, per folder): plugins, skills, MCP servers, agents, hooks
                                     from `/api/claude/inventory` (`server/utils/claudeConfig.ts`: `probeClaude()` in desk.ts =
                                     short hook-less `claude -p`, `initialize` + `mcp_status`; `claude plugin list --json`;
@@ -311,6 +315,8 @@ server/
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
+  utils/crewThemes.ts    installed Crew themes in <data folder>/crew-themes/<id>/ (+ installed.json): `owner--name` or `folder--name`; checked by
+                         shared/crewTheme.ts, written to `.new-<id>`, then swapped. List: crew-themes.json (shipped; names `crewdeck-theme-<name>`, exact commit)
   utils/update.ts        Crewdeck's own updates: check (git fetch) and what blocks one; restart.ts runs it and "Rebuild and restart" (ADR 0033)
 scripts/setup.mjs        install / update (also --in-app) / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
 scripts/deskHost.mjs     chat host: owns New Chats' claude processes (server/utils/deskHost.ts is its client)

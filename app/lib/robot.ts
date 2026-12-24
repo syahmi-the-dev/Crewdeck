@@ -1,5 +1,5 @@
 // The 3D Crew robots (three.js): the captain (a session's main agent) and the bolt (a subagent), drawn from code, no
-// model files. The captain has a big body and a small face; the bolt is a small round one with a big
+// model files. A Crew theme puts another character on the same stage (crewPuppet.ts). The captain has a big body and a small face; the bolt is a small round one with a big
 // head, two shiny eyes and two feelers. Cartoon shading, ink outlines, stubby rubber arms, a head on a spring. Loaded only when a robot is shown. Browsers allow about 16 WebGL contexts per
 // page, so one renderer draws every robot into its own cell and copies the cell to the robot's 2D canvas. There is one
 // model of each kind, posed again for each robot. The moves are in robotMoves.ts.
@@ -11,22 +11,29 @@ import type { BufferGeometry, Material, Object3D } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { blend, fullPose, movesOf } from './robotMoves'
 import type { Eye, Move, Pose, RobotKind } from './robotMoves'
+import { loadPuppet, type Puppet, type PuppetMove } from './crewPuppet'
+import type { CrewTheme } from '#shared/crewTheme'
 
 const TAU = Math.PI * 2
 const INK = '#292524'
 
 // ---------- materials: three flat tones, and an outline ----------
-const tones = new DataTexture(new Uint8Array([150, 215, 255, 255]), 4, 1, RedFormat)
+export const tones = new DataTexture(new Uint8Array([150, 215, 255, 255]), 4, 1, RedFormat)
 tones.minFilter = tones.magFilter = NearestFilter
 tones.needsUpdate = true
 const toon = (color: string) => new MeshToonMaterial({ color, gradientMap: tones })
 const flat = (color: string, opacity = 1) => new MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 })
 /** The outline is the same shape seen from inside, moved out along its normals: equally thick whatever the scale. */
-function outline(width: number) {
+export function outline(width: number) {
   const m = new MeshBasicMaterial({ color: INK, side: BackSide })
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
-      mvPosition.xyz += normalize(normalMatrix * normal) * ${width.toFixed(4)};
+      #ifdef USE_SKINNING
+        vec3 outward = -transformedNormal; // three.js turned it round for a back side
+      #else
+        vec3 outward = normalMatrix * normal;
+      #endif
+      mvPosition.xyz += normalize(outward) * ${width.toFixed(4)};
       gl_Position = projectionMatrix * mvPosition;`)
   }
   m.customProgramCacheKey = () => `outline${width}`
@@ -526,13 +533,15 @@ const tintOf = (state: string) => new Color(state === 'failed' ? '#f87171' : sta
 const FPS = 30
 const FADE = 0.55
 
-export interface Robot { setState: (s: string) => void, setColor: (c?: string) => void, setVisible: (v: boolean) => void, resize: () => void, remove: () => void }
+export interface Robot { setTheme: (t: CrewTheme | null) => void, setState: (s: string) => void, setColor: (c?: string) => void, setVisible: (v: boolean) => void, resize: () => void, remove: () => void }
 interface Actor {
   kind: RobotKind, ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, state: string, color: Color | null
   /** The moves still to come in this round. */
   next: Move[], move: Move, since: number, until: number, from: Pose | null, tint: Color, tintFrom: Color, seen: boolean, dirty: boolean, offset: number
   /** The antenna swings after the head: its angle, speed, and where the head was. */
   sway: number, swayV: number, headAt: number
+  /** From a Crew theme: its character (null while it loads, then nothing is drawn), what it acts out now, and what it comes from. */
+  theme: CrewTheme | null, puppet: Puppet | null, act: { move: PuppetMove, next: PuppetMove[], from: { move: PuppetMove, t: number } | null } | null
 }
 
 let stage: ReturnType<typeof createStage> | null = null
@@ -561,7 +570,17 @@ function createStage() {
     const p = fullPose(a.move, now - a.since)
     return a.from ? blend(a.from, p, (now - a.since) / FADE) : p
   }
+  function changePuppet(a: Actor, puppet: Puppet, state: string, now: number) {
+    const all = puppet.movesOf(state)
+    const before = a.act
+    const next = a.state !== state || !before?.next.length ? all.filter(m => m !== before?.move).sort(() => Math.random() - 0.5) : before.next
+    const move = still ? all[0]! : next.pop() ?? all[0]!
+    a.act = { move, next, from: before && a.since ? { move: before.move, t: now - a.since } : null }
+    // Whole rounds of the animation, at least six seconds.
+    a.until = now + (move.length ? Math.ceil(6 / move.length) * move.length : 6 + Math.random() * 3)
+  }
   function change(a: Actor, state: string, now: number) {
+    if (a.puppet) changePuppet(a, a.puppet, state, now)
     const all = movesOf(a.kind, state)
     // Every move of a status is shown once, in random order, before one comes back.
     if (a.state !== state || !a.next.length) a.next = all.filter(m => m !== a.move).sort(() => Math.random() - 0.5)
@@ -571,7 +590,7 @@ function createStage() {
     a.state = state
     a.move = still ? all[0]! : a.next.pop()!
     a.since = now
-    a.until = now + 6 + Math.random() * 3
+    if (!a.puppet) a.until = now + 6 + Math.random() * 3
     a.dirty = true
   }
 
@@ -583,7 +602,7 @@ function createStage() {
     const list: Actor[] = []
     for (const a of actors) {
       if (!a.since) change(a, a.state, now)
-      if (!a.seen || !a.canvas.width) continue
+      if (!a.seen || !a.canvas.width || (a.theme && !a.puppet)) continue
       if (!still && now > a.until) change(a, a.state, now)
       if (!still || a.dirty) list.push(a)
       a.dirty = false
@@ -604,6 +623,14 @@ function createStage() {
       renderer.setScissor(x, y, size, size)
       renderer.clear()
       const f = still || !a.from ? 1 : Math.min(1, (now - a.since) / FADE)
+      if (a.puppet && a.act) {
+        const t = now - a.since
+        a.puppet.pose(still ? { move: a.act.move, t: a.act.move.length / 2 } : { move: a.act.move, t }, f < 1 ? a.act.from : null, f, a.state, tint.copy(a.tintFrom).lerp(a.tint, f), a.color)
+        a.puppet.root.visible = true
+        renderer.render(scene, camera)
+        a.puppet.root.visible = false
+        return
+      }
       const rig = rigs[a.kind]
       const p = still ? fullPose(a.move, 1) : poseAt(a, now)
       const at = p.roll + p.tilt - p.x * 1.4
@@ -622,19 +649,43 @@ function createStage() {
     })
   }
 
+  // One character per theme and kind, posed again for each agent, like the robots.
+  const puppets = new Map<string, Promise<Puppet>>()
+  function setTheme(a: Actor, theme: CrewTheme | null) {
+    a.theme = theme
+    a.puppet = a.act = a.from = null
+    a.since = 0
+    a.next = []
+    a.dirty = true
+    if (!theme) return
+    const key = `${theme.id} ${theme.version} ${a.kind}`
+    if (!puppets.has(key)) {
+      puppets.set(key, loadPuppet(theme, a.kind).then((p) => { p.root.visible = false; scene.add(p.root); return p }))
+    }
+    puppets.get(key)!.then((p) => {
+      if (a.theme === theme) { a.puppet = p; a.since = 0; a.dirty = true }
+    }, (err) => {
+      console.warn(`[crew theme] ${theme.name} could not be shown:`, err)
+      puppets.delete(key)
+      if (a.theme === theme) setTheme(a, null) // the robot instead
+    })
+  }
+
   return {
-    add(canvas: HTMLCanvasElement, kind: RobotKind, state: string, color?: string): Robot {
+    add(canvas: HTMLCanvasElement, kind: RobotKind, state: string, color: string | undefined, theme: CrewTheme | null): Robot {
       const a: Actor = {
         kind, canvas, ctx: canvas.getContext('2d')!, state, color: color ? new Color(color) : null, next: [], move: movesOf(kind, state)[0]!, since: 0, until: 0, from: null,
         tint: tintOf(state), tintFrom: tintOf(state), seen: true, dirty: true, offset: Math.random() * 20,
-        sway: 0, swayV: 0, headAt: 0
+        sway: 0, swayV: 0, headAt: 0, theme: null, puppet: null, act: null
       }
+      if (theme) setTheme(a, theme)
       // Drawn at twice the size on any screen: smoother edges.
       const resize = () => { const n = canvas.clientWidth * 2; if (n && n !== canvas.width) { canvas.width = canvas.height = n; a.dirty = true } }
       resize()
       actors.add(a)
       if (!raf) raf = requestAnimationFrame(frame)
       return {
+        setTheme: t => setTheme(a, t),
         setState: (s) => { if (s !== a.state) change(a, s, performance.now() / 1000) },
         setColor: (c) => { a.color = c ? new Color(c) : null; a.dirty = true },
         setVisible: (v) => { a.seen = v; a.dirty = true },
@@ -646,7 +697,7 @@ function createStage() {
 }
 
 /** Put a robot on a canvas. Throws when the browser has no WebGL. */
-export function addRobot(canvas: HTMLCanvasElement, kind: RobotKind, state: string, color?: string): Robot {
+export function addRobot(canvas: HTMLCanvasElement, kind: RobotKind, state: string, color?: string, theme: CrewTheme | null = null): Robot {
   stage ??= createStage()
-  return stage.add(canvas, kind, state, color)
+  return stage.add(canvas, kind, state, color, theme)
 }

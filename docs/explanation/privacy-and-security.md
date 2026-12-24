@@ -23,12 +23,16 @@ Other people on the network can't reach the port: the server listens on `127.0.0
 
 ## What goes out
 
-Crewdeck itself makes one kind of request to the internet: `git fetch` in its own folder, 10 s after the start and once a
+Crewdeck itself makes one kind of request to the internet by itself: `git fetch` in its own folder, 10 s after the start and once a
 day, to see whether there is a newer version. The host of the repository sees what it sees of any `git fetch` (the IP
 address, and the account if Git is signed in); nothing about sessions is in it. Settings → Data → Check for updates turns
 it off. An update is installed only on a click, because it runs new code on this machine, and also downloads packages from
 the npm registry ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). Claude Code makes its
 own requests, as it does without Crewdeck.
+
+A click on Install or Update of a Crew theme (Settings → Crew theme) downloads that theme from GitHub (`api.github.com` and
+`raw.githubusercontent.com`). GitHub sees the IP address and which theme; nothing is sent about you or your sessions. A theme is
+data, checked before it is kept, and nothing in it can run ([ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)).
 
 ## Guards on the API
 

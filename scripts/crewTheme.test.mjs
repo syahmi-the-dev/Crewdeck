@@ -1,0 +1,65 @@
+// What may be installed as a Crew theme (shared/crewTheme.ts): good files pass; broken, lying and hostile ones say why not.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { checkCrewTheme, checkGlb, checkManifest, CREW_FALLBACK, CREW_STATES, crewRepo } from '../shared/crewTheme.ts'
+
+/** A .glb with one triangle; `change` edits its description before it is packed. */
+function glb(change = () => {}, bin = Buffer.alloc(36 + 8)) {
+  const g = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }],
+    animations: [{ name: 'Sit', channels: [], samplers: [] }, { name: 'Fall', channels: [], samplers: [] }]
+  }
+  change(g)
+  let json = Buffer.from(JSON.stringify(g)); json = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 0x20)])
+  const head = Buffer.alloc(20); head.writeUInt32LE(0x46546C67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + json.length + bin.length, 8); head.writeUInt32LE(json.length, 12); head.writeUInt32LE(0x4E4F534A, 16)
+  const mid = Buffer.alloc(8); mid.writeUInt32LE(bin.length, 0); mid.writeUInt32LE(0x004E4942, 4)
+  return new Uint8Array(Buffer.concat([head, json, mid, bin]))
+}
+const manifest = (more = {}) => ({ format: 1, name: 'Fox', author: 'someone', licence: 'CC0-1.0', captain: 'captain.glb', animations: { idle: ['Sit'], failed: 'Fall' }, once: ['Fall'], ...more })
+const check = (json, files = { 'captain.glb': glb() }) => checkCrewTheme(async n => (n === 'theme.json' ? json && new TextEncoder().encode(typeof json === 'string' ? json : JSON.stringify(json)) : files[n]) || null)
+const refused = async (why, json, files) => { const r = await check(json, files); assert.equal(r.manifest, null, `accepted: ${why}`); assert(r.problems.some(p => why.test(p)), `${why} not in ${JSON.stringify(r.problems)}`) }
+
+const good = await check(manifest())
+assert.deepEqual(good.problems, []); assert.deepEqual(good.warnings, []); assert.equal(good.manifest.name, 'Fox'); assert.deepEqual(good.manifest.animations.failed, ['Fall'])
+assert.deepEqual(Object.keys(good.files), ['theme.json', 'captain.glb'])
+// No animation at all is allowed: Crewdeck moves the character.
+const still = await check(manifest({ animations: undefined }), { 'captain.glb': glb((g) => { delete g.animations }) })
+assert(still.manifest && still.warnings.length === 1)
+
+await refused(/no theme\.json/, null)
+await refused(/not valid JSON/, '{ "format": 1,')
+await refused(/newer Crewdeck/, manifest({ format: 2 }))
+await refused(/needs "name"/, manifest({ name: ' ' }))
+await refused(/must be the name of a \.glb/, manifest({ captain: '../../secret.glb' }))
+await refused(/must be the name of a \.glb/, manifest({ helper: 'https://evil.example/x.glb' }))
+await refused(/not there/, manifest({ captain: 'cat.glb' }))
+await refused(/"Jump", which is not in captain\.glb \(it has: Sit, Fall\)/, manifest({ animations: { idle: ['Jump'] } })) // an update that renamed an animation
+assert((await check(manifest({ animations: { idle: ['Sit'], dancing: ['Sit'] } }))).warnings[0].includes('dancing'))
+assert.equal(checkManifest(JSON.stringify(manifest({ name: 'F\u202Eo\nx' }))).manifest.name, 'F o x')
+assert.equal(checkManifest(JSON.stringify(manifest({ view: { zoom: 1e9, y: 'up' } }))).manifest.view.zoom, 5)
+
+const bad = (why, bytes) => { const r = checkGlb('x.glb', bytes); assert(r.problems.some(p => why.test(p)), `${why} not in ${JSON.stringify(r.problems)}`) }
+assert.equal(checkGlb('x.glb', glb()).triangles, 1)
+bad(/not a \.glb/, new TextEncoder().encode('<!doctype html><title>404: Not Found</title>'))
+bad(/cut off/, glb().subarray(0, 200))
+bad(/other files/, glb((g) => { g.images = [{ uri: 'https://evil.example/pixel.png' }] }))
+bad(/other files/, glb((g) => { g.buffers[0].uri = 'file:///C:/secret.bin' }))
+bad(/compressed/, glb((g) => { g.extensionsRequired = ['KHR_draco_mesh_compression'] }))
+bad(/damaged/, glb((g) => { g.accessors[0].count = 2_000_000_000 })) // would make the page ask for 24 GB
+bad(/damaged/, glb((g) => { delete g.accessors[0].bufferView; g.accessors[0].count = 1e9 }))
+bad(/outside the file/, glb((g) => { g.bufferViews[0].byteLength = 1e9 }))
+bad(/no 3D shape/, glb((g) => { g.nodes = [] }))
+bad(/objects; the most/, glb((g) => { g.nodes = Array.from({ length: 501 }, () => ({})) }))
+const png = Buffer.alloc(44); png.writeUInt32BE(0x89504E47, 0); png.writeUInt32BE(40000, 16); png.writeUInt32BE(40000, 20)
+bad(/40000 × 40000/, glb((g) => { g.images = [{ bufferView: 0, mimeType: 'image/png' }] }, png))
+
+for (const s of CREW_STATES) assert(s === 'idle' || CREW_FALLBACK[s].includes('idle') || s === 'ended', `${s} ends without "idle"`)
+// The agreed repository name, and every entry of the shipped list.
+assert.deepEqual(crewRepo('someone/crewdeck-theme-space-cats'), { author: 'someone', name: 'Space Cats' })
+for (const r of ['someone/crewdeck-cat', 'someone/crewdeck-theme-', 'someone/crewdeck-theme-Cat', 'someone/crewdeck-theme-a--b', 'crewdeck-theme-cat', 'a/b/crewdeck-theme-cat']) assert.equal(crewRepo(r), null, r)
+for (const t of JSON.parse(readFileSync(new URL('../crew-themes.json', import.meta.url), 'utf8')).themes) {
+  assert(crewRepo(t.repo), `crew-themes.json: "${t.repo}" must be owner/crewdeck-theme-<name>`)
+  assert(/^[0-9a-f]{40}$/.test(t.commit), `crew-themes.json: ${t.repo} needs a full commit`)
+}
+console.log('crewTheme: ok')

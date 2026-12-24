@@ -85,6 +85,8 @@ A setting the server must know goes in the `settings` table instead (see [settin
 3. Run `node scripts/robotMoves.test.mjs`: it fails when a status has fewer than five moves or a move jumps. Then look at it in the app:
    the circle cuts off what goes too far up or to the side.
 
+Another character instead of the robots is a Crew theme, not a change here: [make-a-crew-theme.md](make-a-crew-theme.md).
+
 ### Change a status colour
 
 Every default colour of a status is in one table in [main.css](../../app/assets/css/main.css): `.st-<status>`, light and dark.

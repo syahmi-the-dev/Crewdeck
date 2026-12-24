@@ -130,9 +130,9 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   pages/                 project, projects, history, analytics, approvals, settings
   components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, SessionTree,
                          CodePanel/CodeTree/CodeGit/CodeSearch/CodePalette, GalleryPanel/FilePreview, NewChatButton,
-                         Desk* (Rewind, Resume, Remote, Mcp), ApprovalPrompt, SettingsPanel, ColorSettings, ClaudeSetup, MemoryFiles
+                         Desk* (Rewind, Resume, Remote, Mcp), ApprovalPrompt, SettingsPanel, ColorSettings, CrewThemeSettings, ClaudeSetup, MemoryFiles
   composables/           useHotkeys, useTriage, useCommandPicker, …   plugins/live.client.ts  snapshot + SSE
-  utils/status.ts, format.ts, stableOrder.ts, symbols.ts            lib/codemirror.ts, robot.ts + robotMoves.ts (3D Crew robots)
+  utils/status.ts, format.ts, stableOrder.ts, symbols.ts            lib/codemirror.ts, robot.ts + robotMoves.ts (3D Crew robots), crewPuppet.ts (Crew themes)
 server/
   api/                   events.post (hook ingest), stream.get (SSE), live, sessions, projects, approvals, desk, code,
                          git, gallery, claude, analytics, settings, health, …
@@ -143,7 +143,7 @@ server/
   utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
   utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, update, …
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
-shared/types.ts          types shared by server and app
+shared/types.ts          types shared by server and app; crewTheme.ts = Crew theme format and check   crew-themes.json = the theme list
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
 scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), paths.mjs, deskHost.mjs (chat host), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, *.test.mjs,
                          importOld.mjs
@@ -160,7 +160,7 @@ start.cmd                         # host, see README: build if needed, run on ht
 npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
-npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours)
+npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours) + crewTheme.test.mjs (what is a good Crew theme)
 npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319
@@ -183,7 +183,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 
 ## 9. Conventions and rules
 
-- Privacy: everything stays local; port bound to 127.0.0.1. Only request out: the update check (`git fetch`, setting `checkUpdates`, ADR 0033). Mask every stored string through
+- Privacy: everything stays local; port bound to 127.0.0.1. Only requests out: the update check (`git fetch`, setting `checkUpdates`, ADR 0033), and GitHub on a click on Install/Update of a Crew theme (ADR 0037). Mask every stored string through
   `server/utils/mask.ts`. Never store file contents (Write/Edit content → size only). Prompt
   storage can be turned off. Attachments are read on demand, never copied into the DB: `/api/files` (`requireDashboardRead`)
   answers only a loopback Host and the dashboard's own page (`Sec-Fetch-Site`), takes only `<root>/<folder>/<name>`, and
@@ -199,6 +199,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 - What others wrote runs nothing (docs/explanation/privacy-and-security.md): text to HTML only through `Markdown.vue`; `git` only
   through `git()` in `server/utils/git.ts`; Claude Code only by `claudeExe()`, no shell; programs get `childEnv()`; a path from
   outside goes through `codePath()` before it is touched. An inline script or an outside address on the page is blocked by its CSP.
+- Crew themes (ADR 0037) are data only, never code: whatever a theme brings goes through `checkCrewTheme()` (`shared/crewTheme.ts`) before it is kept.
 - An approval carries the hash of the whole request as shown (`approvalInput.ts`, ADR 0035). Never approve from the masked copy.
 - The hook must never block or break Claude: async, short timeout, spool on failure, `exit 0`.
   Only exceptions: PermissionRequest waits, and only while remote approval is on; PreToolUse `--gate` (opt-in `--stop`)
