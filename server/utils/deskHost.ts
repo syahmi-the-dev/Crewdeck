@@ -54,6 +54,8 @@ export interface HostChat {
   stderr: string, init: string | null, initId: string | null, initResponse: string | null, open: string[]
   /** Remote Control session link while it is on (hosts from before 2026-12-20 leave it out). */
   remote?: string | null
+  /** Messages Claude has not taken in yet (hosts from before 2026-12-25 leave it out). */
+  queued?: { ts: number, line: string }[]
 }
 /** What runs on the host now (and what ended while no server listened). */
 export const hostChats = () => call<HostChat[]>('/chats')

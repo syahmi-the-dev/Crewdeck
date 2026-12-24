@@ -1199,6 +1199,7 @@
   "Wait until answered": "Tunggu sehingga dijawab",
   "Waited": "Menunggu",
   "Waited for you": "Menunggu anda",
+  "Waiting · Claude reads it after the current step": "Menunggu · Claude membacanya selepas langkah semasa",
   "waiting {time}": "menunggu {time}",
   "Waiting for approval": "Menunggu kelulusan",
   "Waiting for approval: {tool}": "Menunggu kelulusan: {tool}",

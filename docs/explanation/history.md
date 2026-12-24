@@ -112,6 +112,8 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Languages** (Settings → General, [ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)): Bahasa Indonesia, Bahasa Melayu and Simplified Chinese. Everything the page itself writes; activity lines, Windows notifications and error messages come from the server and are English. |
 | 2026-12-25 | committed | **Crew theme window**: a wide grid of cards with a search and a picture of each theme that is not installed (shipped in `public/crew-themes/`). Smooth Agent is the third theme in the list. |
 | 2026-12-25 | committed | **Reset this section** in Settings ([settings](../reference/settings.md#reset)). |
+| 2026-12-25 | committed | **Open in IDE** for VS Code and Cursor: the session's own IDE first; the hook tells them apart by the paths in `VSCODE_*`. Not tried on a PC that has them. |
+| 2026-12-25 | committed | **Messages sent while Claude is busy** stay in the panel (several, after closing it, after a server restart) until Claude has read them. New Chats are told that the chat draws mermaid diagrams. |
 
 ## Verified, and not yet verified
 

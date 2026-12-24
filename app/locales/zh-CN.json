@@ -1199,6 +1199,7 @@
   "Wait until answered": "等到有回答",
   "Waited": "等待时长",
   "Waited for you": "等你的时间",
+  "Waiting · Claude reads it after the current step": "等待中 · Claude 会在当前步骤完成后读取",
   "waiting {time}": "已等待 {time}",
   "Waiting for approval": "等待批准",
   "Waiting for approval: {tool}": "等待批准：{tool}",

@@ -100,7 +100,7 @@ export interface SessionView {
   /** How full the main agent's context window is. `exact`: Claude Code's own count (New Chat); else the last reply's
    *  input tokens from the transcript. `compactAt`: where auto-compact starts (null = off); `asOf` = when measured. */
   context: ContextUsage | null
-  desk: { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], remote?: string | null, chrome?: boolean, movedTo?: string | null } | null
+  desk: { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued?: DeskQueued[], remote?: string | null, chrome?: boolean, movedTo?: string | null } | null
   /** Stop from the dashboard (hooks/install.mjs --stop): `available` while tool calls wait for the hook's answer,
    *  `requested` once pressed (the next tool call ends the turn). */
   stop: 'available' | 'requested' | null
@@ -113,6 +113,10 @@ export interface SessionView {
 /** `parts`: what fills it, as Claude Code's /context lists it (a running New Chat only); `count` = files, tools or skills in it. */
 export interface ContextUsage { used: number, max: number, compactAt: number | null, exact: boolean, asOf: number, parts?: ContextPart[] }
 export interface ContextPart { id: string, name: string, tokens: number, kind: 'used' | 'deferred' | 'buffer' | 'free', count?: number }
+
+/** A message sent to a New Chat that Claude has not taken in yet. `waits`: Claude has it and is busy (one long command,
+ *  for example); false = on its way. */
+export interface DeskQueued { key: string, ts: number, text: string, attachments: Attachment[], waits: boolean }
 
 /** A model in the pickers (`/api/desk/models`). `id`: the full model name; `effort`: what it runs at when none is
  *  chosen; `efforts`: the levels it takes (none: it has no effort setting); `older`: listed under "More models". */

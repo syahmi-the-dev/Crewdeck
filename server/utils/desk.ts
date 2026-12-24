@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
-import type { CommandInfo, ContextUsage, DeskBtw, DeskModel, DeskLive, McpServerInfo } from '#shared/types'
+import type { CommandInfo, ContextUsage, DeskBtw, DeskModel, DeskLive, DeskQueued, McpServerInfo } from '#shared/types'
 import { HostChild, hostChats, listenHost, usesHost, type HostChat } from './deskHost'
 import { readTranscriptChat } from '../adapters/claude-code/chat'
 import { toLocalPath } from '../adapters/claude-code/transcript'
@@ -50,8 +50,9 @@ interface Driven {
   started: boolean
   /** User messages written before it started, sent again if the start is retried. */
   unsent: unknown[]
-  /** uuids of our messages Claude has not taken in yet (its `command_lifecycle` lines). */
-  queued: Set<string>
+  /** Our messages Claude has not taken in yet, by uuid (its `command_lifecycle` lines). `waits`: Claude said it is
+   *  queued. */
+  queued: Map<string, { ts: number, text: string, waits: boolean }>
   /** Start retries so far (Claude Code missing or busy, e.g. while npm updates it), and the timer of the next one. */
   attempt: number
   retryTimer?: ReturnType<typeof setTimeout>
@@ -66,7 +67,7 @@ interface Driven {
 type Control = 'model' | 'mode' | 'effort' | 'init' | 'context' | 'btw' | 'settings' | 'ask' | 'mcp'
 const driven = new Map<string, Driven>()
 
-export interface DeskView { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], remote: string | null, chrome: boolean, movedTo?: string | null }
+export interface DeskView { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued: DeskQueued[], remote: string | null, chrome: boolean, movedTo?: string | null }
 
 // The context window and auto-compact point Claude Code last reported (any Desk chat), used to judge other sessions,
 // whose fill level comes from their transcript. Kept in the settings table (`context_window`).
@@ -109,10 +110,16 @@ export function deskView(sessionId: string): DeskView | null {
   if (!d && movedTo.has(sessionId)) {
     let to = movedTo.get(sessionId)!
     for (let i = 0; i < 20 && movedTo.has(to); i++) to = movedTo.get(to)!
-    return { alive: false, model: null, effort: null, mode: 'default', error: null, live: null, seq: 0, btw: [], remote: null, chrome: false, movedTo: to }
+    return { alive: false, model: null, effort: null, mode: 'default', error: null, live: null, seq: 0, btw: [], queued: [], remote: null, chrome: false, movedTo: to }
   }
-  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, remote: d.exited || d.closing ? null : d.remote, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
+  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, queued: d.exited || d.closing ? [] : queuedView(d), remote: d.exited || d.closing ? null : d.remote, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
 }
+// Worded and cut like the prompt hook stores it, so the panel sees when the same message is in the conversation.
+const queuedView = (d: Driven): DeskQueued[] => [...d.queued].map(([key, q]) => {
+  const { text, attachments } = splitSentFiles(q.text)
+  return { key, ts: q.ts, text: maskTrim(text, 4000) ?? '', attachments, waits: q.waits }
+})
+const textOf = (msg: any) => typeof msg?.message?.content === 'string' ? msg.message.content as string : ''
 /** Streaming sends many lines a second: publish the session at most every 250 ms. */
 function publishSoon(d: Driven) {
   d.publishTimer ??= setTimeout(() => { d.publishTimer = null; publishSession(d.id) }, 250)
@@ -216,7 +223,8 @@ const write = (d: Driven, obj: unknown) => d.child.stdin?.write(`${JSON.stringif
 /** A user message: also kept until Claude Code has started, so a retried start can send it again. */
 const writeUser = (d: Driven, msgIn: object) => {
   const msg = { uuid: randomUUID(), ...msgIn }
-  d.queued.add(msg.uuid)
+  d.queued.set(msg.uuid, { ts: Date.now(), text: textOf(msg), waits: false })
+  publishSoon(d)
   if (!d.started) d.unsent.push(msg)
   if (!d.retryTimer) write(d, msg)
 }
@@ -308,8 +316,13 @@ function onLine(d: Driven, m: Record<string, any>) {
   // Our message waits behind a running turn. Claude takes it in after the current tool call, which for a foreground
   // subagent can be many minutes: move those to the background, also one that starts while the message still waits.
   if (m.type === 'command_lifecycle') {
-    if (m.state !== 'queued') d.queued.delete(m.command_uuid)
-    else if (d.queued.has(m.command_uuid)) {
+    const q = d.queued.get(m.command_uuid)
+    if (q && m.state !== 'queued') {
+      d.queued.delete(m.command_uuid)
+      publishSoon(d)
+    } else if (q) {
+      q.waits = true
+      publishSoon(d)
       const open = useDb().prepare("SELECT id FROM tool_calls WHERE session_id = ? AND agent_id = ? AND ended_at IS NULL AND tool_name IN ('Agent','Task')").all(d.id, d.id) as { id: string }[]
       for (const t of open) toBackground(d, t.id)
     }
@@ -348,6 +361,8 @@ function onLine(d: Driven, m: Record<string, any>) {
   }
   // An interrupted turn fires no Stop hook: its result line is the only sign that it ended.
   if (m.type === 'result') {
+    // Never confirmed as queued by the end of a turn: Claude has it (or is too old to say), so it waits no more.
+    for (const [uuid, q] of d.queued) if (!q.waits) d.queued.delete(uuid)
     d.live = null
     publishSoon(d)
     askContext(d)
@@ -420,6 +435,8 @@ function chromeByDefault(): boolean {
 
 // Asks the chat's Claude to rate what it asks approval for; ApprovalPrompt.vue shows it under the options. One line with
 // no double quote or %: it may pass through cmd.exe. Claude Code records the system prompt once per conversation.
+// Claude can't know what the dashboard draws (Markdown.vue).
+const CHART_RULE = 'This chat draws ```mermaid blocks as diagrams (flowchart, sequence, gantt, pie, xychart, mindmap and others): use one when a picture explains it better than text.'
 const RISK_RULE = 'When you ask the user with AskUserQuestion to approve or choose an action, rate its risk (low, medium, high or very high) and set metadata.source to risk:<level>|<short reason>, for example risk:high|deletes 3 remote branches. Crewdeck shows it under the options.'
 
 // The next-step card: a tool of its own (scripts/nextStepMcp.mjs), always loaded and allowed, since it only shows buttons.
@@ -442,7 +459,7 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   if (effort) args.push('--effort', effort)
   if (chromeByDefault()) args.push('--chrome')
   const nextStep = nextStepArgs()
-  args.push(...nextStep, '--append-system-prompt', nextStep.length ? `${RISK_RULE} ${NEXT_STEP_RULE}` : RISK_RULE)
+  args.push(...nextStep, '--append-system-prompt', [CHART_RULE, RISK_RULE, ...(nextStep.length ? [NEXT_STEP_RULE] : [])].join(' '))
   const wt = resume ? null : worktrees.get(id)
   if (wt) args.push('--worktree', wt.name)
   const fork = resume ? null : forks.get(id)
@@ -460,7 +477,7 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   return d
 }
 function newDriven(id: string, cwd: string, child: ChildProcess, model: string | null, effort: string | null, mode: string, resume: boolean, attempt: number): Driven {
-  const d: Driven = { id, cwd, child, model, effort, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Set(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], remote: null, chrome: false }
+  const d: Driven = { id, cwd, child, model, effort, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], remote: null, chrome: false }
   driven.set(id, d)
   return d
 }
@@ -558,6 +575,9 @@ export async function restoreDesks() {
       const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, s?.model ?? null, null, s?.permission_mode ?? 'default', true, 0)
       d.started = c.started
       d.remote = c.remote ?? null
+      for (const q of c.queued ?? []) {
+        try { d.queued.set(JSON.parse(q.line).uuid, { ts: q.ts, text: textOf(JSON.parse(q.line)), waits: true }) } catch {}
+      }
       wire(d)
       const parse = (l: string) => { try { return JSON.parse(l) } catch { return null } }
       if (c.init) onLine(d, parse(c.init) ?? {})
@@ -594,7 +614,7 @@ const MISSING_RE = /is not recognized|cannot find the path|\b(ENOENT|EBUSY|EPERM
 function failStart(d: Driven, reason: string) {
   const now = Date.now()
   d.unsent.forEach((m: any, i) => {
-    const text = typeof m?.message?.content === 'string' ? m.message.content : ''
+    const text = textOf(m)
     if (text) applyEvent({ runtime: 'claude-code', kind: 'prompt.submitted', rawKind: 'desk.unsent', ts: now - d.unsent.length + i, sessionId: d.id, agentId: null, cwd: d.cwd, prompt: text, raw: {} })
   })
   d.unsent = []

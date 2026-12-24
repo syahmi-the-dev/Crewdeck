@@ -93,6 +93,19 @@ try {
   await answered(id, 'written')
   console.log('approval across restart ok')
 
+  // Messages sent during a long command wait on the server, also over a restart, and then reach the conversation.
+  await post(`/api/desk/${id}/mode`, { mode: 'bypassPermissions' }).catch(() => {})
+  await post(`/api/desk/${id}/send`, { text: 'Run this exact command in the foreground with a timeout of 60000: node -e "setTimeout(()=>{},25000)" . Then reply with the single word: slept' })
+  await wait(async () => { const x = await detail(id); if (x.session.openApproval) await approve(x.session.openApproval.id); return x.tools.some(t => /setTimeout/.test(t.input_summary ?? '') && !t.ended_at) && !x.session.openApproval }, 60000, 'the long command runs')
+  const mine = ['Also say the word: apple', 'And the word: pear']
+  for (const text of mine) await post(`/api/desk/${id}/send`, { text })
+  const texts = async () => (await detail(id)).session.desk?.queued?.map(q => q.text)
+  await wait(async () => assert.deepEqual(await texts(), mine) ?? true, 5000, 'both messages wait')
+  await restart()
+  await wait(async () => assert.deepEqual(await texts(), mine) ?? true, 8000, 'both still wait after the restart')
+  await wait(async () => { const x = await detail(id); return !x.session.desk.queued.length && mine.every(t => x.chat.some(c => c.kind === 'user' && c.text === t)) }, 60000, 'both are in the conversation and wait no more')
+  console.log('messages during a command ok')
+
   await post(`/api/desk/${id}/close`)
   await wait(async () => (await hostChats()).find(c => c.id === id)?.exited, 15000, 'chat ended on close')
   console.log('deskHost.test: ok')

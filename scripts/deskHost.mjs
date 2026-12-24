@@ -17,7 +17,7 @@ const TOKEN = process.env.OBSERVER_DESK_HOST_TOKEN
 if (!TOKEN) { console.error('[desk-host] OBSERVER_DESK_HOST_TOKEN is not set'); process.exit(1) }
 const say = msg => console.log(`[desk-host] ${msg}`)
 
-/** id → { id, child, pid, cwd, started, exited, code, error, stderr, init, initId, initResponse, open: Map, rc: Map (remote_control request id → enabled), remote, endedAt } */
+/** id → { id, child, pid, cwd, started, exited, code, error, stderr, init, initId, initResponse, open: Map, rc: Map (remote_control request id → enabled), remote, queued: Map (uuid → our message Claude has not taken in yet), endedAt } */
 const chats = new Map()
 let stream = null
 const waiting = [] // events while no server listens
@@ -32,7 +32,7 @@ function emit(ev) {
 }
 
 // Lines worth remembering for a server that starts later: Claude's init line, its answer to `initialize`, and the
-// permission requests (can_use_tool) not yet answered, and the Remote Control link while it is on.
+// permission requests (can_use_tool) not yet answered, the Remote Control link while it is on, and our messages Claude has not taken in yet.
 function track(c, line) {
   if (line.startsWith('{"type":"stream_event"') || line.length > 2_000_000) return
   let m
@@ -40,6 +40,7 @@ function track(c, line) {
   if (m.type === 'system' && m.subtype === 'init') c.init = line
   else if (m.type === 'control_request' && m.request?.subtype === 'can_use_tool') c.open.set(m.request_id, line)
   else if (m.type === 'control_response' && m.response?.request_id === c.initId) c.initResponse = line
+  else if (m.type === 'command_lifecycle') { if (m.state !== 'queued') c.queued.delete(m.command_uuid) }
   else if (m.type === 'control_cancel_request') c.open.delete(m.request_id) // answered elsewhere (Remote Control)
   else if (m.type === 'control_response' && c.rc.has(m.response?.request_id)) {
     const on = c.rc.get(m.response.request_id)
@@ -49,9 +50,10 @@ function track(c, line) {
 }
 function tracked(c, data) {
   for (const line of String(data).split('\n')) {
-    if (!line.includes('"control_')) continue
+    if (!line.includes('"control_') && !line.startsWith('{"uuid":')) continue
     try {
       const m = JSON.parse(line)
+      if (m.type === 'user' && m.uuid) c.queued.set(m.uuid, { ts: Date.now(), line })
       if (m.type === 'control_response') c.open.delete(m.response?.request_id)
       if (m.type === 'control_request' && m.request?.subtype === 'initialize') c.initId = m.request_id
       if (m.type === 'control_request' && m.request?.subtype === 'remote_control') c.rc.set(m.request_id, m.request.enabled === true)
@@ -70,7 +72,7 @@ function start({ id, exe, args, cwd, env }) {
   const ok = typeof exe === 'string' && (process.platform === 'win32' ? /^[a-z]:[\\/].*[\\/]claude\.exe$/i : /(^|\/)claude$/).test(exe)
   if (!ok || !Array.isArray(args) || args.some(a => typeof a !== 'string')) throw Object.assign(new Error('Only Claude Code can be started'), { status: 400 })
   const child = spawn(exe, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...chatEnv, ...env } })
-  const c = { id, child, pid: child.pid ?? null, cwd, started: false, exited: false, code: null, error: null, stderr: '', init: null, initId: null, initResponse: null, open: new Map(), rc: new Map(), remote: null, endedAt: 0 }
+  const c = { id, child, pid: child.pid ?? null, cwd, started: false, exited: false, code: null, error: null, stderr: '', init: null, initId: null, initResponse: null, open: new Map(), rc: new Map(), remote: null, queued: new Map(), endedAt: 0 }
   chats.set(id, c)
   child.stdin.on('error', () => {})
   let buf = ''
@@ -124,7 +126,7 @@ const server = http.createServer(async (req, res) => {
       for (const [id, c] of chats) if (c.exited && Date.now() - c.endedAt > 3_600_000) chats.delete(id)
       return reply(200, [...chats.values()].map(c => ({
         id: c.id, pid: c.pid, cwd: c.cwd, started: c.started, exited: c.exited, code: c.code, error: c.error,
-        stderr: c.stderr, init: c.init, initId: c.initId, initResponse: c.initResponse, open: [...c.open.values()], remote: c.exited ? null : c.remote,
+        stderr: c.stderr, init: c.init, initId: c.initId, initResponse: c.initResponse, open: [...c.open.values()], remote: c.exited ? null : c.remote, queued: c.exited ? [] : [...c.queued.values()],
       })))
     }
     if (req.method === 'GET' && url.pathname === '/events') {

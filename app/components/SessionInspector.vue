@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ActivityEvent, Attachment, ChatEntry, DeskLive, SessionView, TaskItem } from '#shared/types'
+import type { ActivityEvent, Attachment, ChatEntry, DeskLive, DeskQueued, SessionView, TaskItem } from '#shared/types'
 import { totalTokens, WORKING_STATUSES } from '#shared/types'
 
 // `docked`: shown as a pane of the Live overview instead of the slide-over (no close button).
@@ -237,6 +237,16 @@ const pendingReply = ref<string | null>(null)
 // When it was sent: it stays until a message of yours from then on is in the conversation. (Claude's reply ending the
 // turn arrives first when you send mid-turn; Claude Code takes your message only after that.)
 let pendingAt = 0
+// Messages a New Chat's Claude has not taken in yet: the server knows them, so they are here again after closing the
+// panel. One it has just taken stays until the reloaded conversation has it (at most 8 s, if it never comes).
+const taken = ref<(DeskQueued & { at: number })[]>([])
+const inChat = (q: DeskQueued) => detail.value?.chat?.some(e => e.kind === 'user' && e.ts >= q.ts - 2000 && e.text === q.text)
+const waiting = computed(() => s.value?.desk?.queued ?? [])
+const waitingShown = computed(() => [...taken.value.filter(q => now.value - q.at < 8000), ...waiting.value].filter(q => !inChat(q)))
+watch(waiting, (q, prev) => {
+  if (q.some(m => m.ts >= pendingAt - 2000)) { pendingReply.value = null; pendingFiles.value = [] }
+  taken.value = [...taken.value.slice(-9), ...prev.filter(m => !q.some(n => n.key === m.key)).map(m => ({ ...m, at: Date.now() }))]
+})
 let pinned = true
 function onChatScroll() {
   const el = chat.value
@@ -267,7 +277,7 @@ function scrollChat(to: 'prompt' | 'end') {
 // A new session or a return to the Overview tab opens at the bottom again.
 watch([() => props.sessionId, chat], () => { pinned = true; promptKey.value = null }, { flush: 'pre' })
 watch(
-  () => [chat.value, paneH.value, detail.value?.chat?.at(-1)?.key, detail.value?.chat?.length, s.value?.reply?.queued, pendingReply.value, s.value?.status, s.value?.lastMessage, s.value?.openApproval?.id, liveEntry.value?.kind, live.value?.text?.length],
+  () => [chat.value, paneH.value, detail.value?.chat?.at(-1)?.key, detail.value?.chat?.length, s.value?.reply?.queued, pendingReply.value, waitingShown.value.length, s.value?.status, s.value?.lastMessage, s.value?.openApproval?.id, liveEntry.value?.kind, live.value?.text?.length],
   () => { if (pinned) nextTick(() => { if (chat.value) chat.value.scrollTop = chat.value.scrollHeight }) },
   { flush: 'post' }
 )
@@ -288,7 +298,7 @@ watch(() => s.value?.reply?.queued, (q, prev) => {
   pendingAt = Date.now() - 5000
   pendingFiles.value = []
 })
-watch(() => props.sessionId, () => { pendingReply.value = null; pendingFiles.value = [] })
+watch(() => props.sessionId, () => { pendingReply.value = null; pendingFiles.value = []; taken.value = [] }, { flush: 'post' })
 watch(() => detail.value?.chat, (c) => {
   if (pendingReply.value && c?.some(e => e.kind === 'user' && e.ts >= pendingAt - 2000)) {
     pendingReply.value = null
@@ -725,7 +735,7 @@ const kindIcon = (k: string) => ({
             <!-- Your messages, Claude's thinking, text and tool calls in order, oldest first (ChatLine.vue). -->
             <div v-if="!chatShown.length && (s.lastPrompt || s.lastMessage)" class="obs-label shrink-0">{{ tr('Last exchange') }}</div>
             <!-- contain:size: the chat takes the space left, not its content height, so it scrolls instead of growing the card. -->
-            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="relative flex-1 flex" :class="asking ? 'min-h-12' : 'min-h-40'">
+            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply || waitingShown.length" class="relative flex-1 flex" :class="asking ? 'min-h-12' : 'min-h-40'">
             <ChatChapters :chapters="chapters" :current="chapterNow" :loaded="replyLoaded" @go="goChapter" @unpin="toggleChapter" />
             <div ref="chat" class="flex-1 min-w-0 overflow-y-auto -mx-1 px-1 [contain:size]" :class="bubbles ? 'space-y-4' : 'space-y-2.5'" @scroll.passive="onChatScroll">
             <template v-if="chatShown.length">
@@ -765,6 +775,10 @@ const kindIcon = (k: string) => ({
                 <AttachmentList v-if="s.reply.files?.length" :files="s.reply.files" class="mt-1.5" />
               </div>
             </div>
+            <div v-for="q in waitingShown" :key="q.key" class="flex flex-col gap-1">
+              <ChatLine :entry="{ kind: 'user', key: q.key, ts: q.ts, text: q.text, via: 'observer', attachments: q.attachments }" class="opacity-50" />
+              <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">{{ q.waits ? tr('Waiting · Claude reads it after the current step') : tr('Sending…') }}</span>
+            </div>
             <!-- Before the server confirms (also a reply added to a queue), or delivered but not yet in the reloaded conversation. -->
             <div v-if="pendingReply" class="flex flex-col gap-1">
               <ChatLine :entry="{ kind: 'user', key: 'pending', ts: now, text: pendingReply, via: 'observer', attachments: [] }" class="opacity-50" />
@@ -799,7 +813,7 @@ const kindIcon = (k: string) => ({
             </div>
             <!-- While Claude works, what it is doing. Outside the scrolling chat, with a fixed height even when empty:
                  inside it the line moved between your reply and the bottom and made the pinned chat jump. -->
-            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="shrink-0 w-full -my-1 h-6 flex items-center gap-2 text-xs text-dimmed">
+            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply || waitingShown.length" class="shrink-0 w-full -my-1 h-6 flex items-center gap-2 text-xs text-dimmed">
               <span v-if="(WORKING_STATUSES as string[]).includes(s.status)" class="min-w-0 truncate flex items-center gap-1.5">
                 <span class="w-3 text-center text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>
                 <span class="truncate text-muted">{{ sessionPhase(s, now) }}…</span>
