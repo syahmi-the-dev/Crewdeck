@@ -15,7 +15,7 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0007](0007-stop-at-next-tool-call.md) | Stop at the next tool call, as an install option | Accepted | 2026-12-10 |
 | [0008](0008-hide-temp-folder-probe-sessions.md) | Hide temp-folder probe sessions from the live board | Accepted | 2026-12-09 |
 | [0009](0009-usage-limits-from-status-line.md) | Usage limits from the status line and a headless usage request | Accepted | 2026-12-14 |
-| [0010](0010-hand-built-graph-and-charts.md) | Hand-built graph and charts instead of libraries | Accepted | 2026-12-09 |
+| [0010](0010-hand-built-graph-and-charts.md) | Hand-built graph and charts instead of libraries | Accepted; graph view removed 2026-12-25 | 2026-12-09 |
 | [0011](0011-diataxis-docs-kept-by-a-skill.md) | Diataxis docs kept by the docs-keeper skill | Accepted | 2026-12-14 |
 | [0012](0012-docs-keeper-is-a-general-skill.md) | docs-keeper is one general skill; project facts live in docs/README.md | Accepted | 2026-12-14 |
 | [0013](0013-run-on-the-windows-host.md) | Run on the Windows host, not in Docker | Accepted | 2026-12-17 |

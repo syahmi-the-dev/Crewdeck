@@ -29,7 +29,7 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 ## What you get
 
 - **Crew board (Live).** One card per session, grouped by project, with a robot per agent (the session and its
-  subagents) that shows what it is doing. Also a list view with a docked detail pane, and a graph view.
+  subagents) that shows what it is doing. Also a list view with a docked detail pane.
 - **Needs you queue and alerts.** Approvals first, then failures, then finished turns. Each waiting card shows how
   long it has waited, and the tab title counts them ("(3) Live overview"). Desktop notifications (on by default) for
   Needs approval and Failed, optionally for finished turns, with a reminder every 10 minutes (up to 3) while a session

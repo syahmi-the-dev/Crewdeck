@@ -1,6 +1,6 @@
 # 0010. Hand-built graph and charts instead of libraries
 
-- **Status:** Accepted
+- **Status:** Accepted; the graph view was removed on 2026-12-25 (Crew shows the same subagents), the charts stay
 - **Date:** 2026-12-08 (charts); 2026-12-09 (graph)
 - **Sources:** 59277a8, 2e93121
 

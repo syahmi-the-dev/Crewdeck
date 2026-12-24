@@ -1,7 +1,7 @@
 import type { AgentView, SessionView } from '#shared/types'
 import { ATTENTION_STATUSES, WORKING_STATUSES } from '#shared/types'
 
-/** One line on what a session is doing right now. Shared across Live, Graph, and Cards. */
+/** One line on what a session is doing right now. Shared across Live and the project page's cards. */
 export function sessionPhase(x: SessionView, now: number): string {
   const working = x.agents.filter(a => !a.isMain && (a.status === 'working' || a.status === 'needs_approval')).length
   // Pause from the dashboard, while the session still works: has its main agent been handed the instruction yet?

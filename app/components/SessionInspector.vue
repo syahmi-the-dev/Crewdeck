@@ -168,7 +168,7 @@ const agentName = (id: string | null) => {
   return a ? `${titleCase(a.type)} #${shortId(a.id)}` : `#${shortId(id)}`
 }
 
-// ?agent=<id> (a subagent clicked in the graph): scroll to it, highlight it, expand its report.
+// ?agent=<id> (a subagent clicked in Crew): scroll to it, highlight it, expand its report.
 const focusAgent = computed(() => (typeof route.query.agent === 'string' ? route.query.agent : null))
 watch([focusAgent, () => !!s.value], ([id, ready]) => {
   if (id && ready) nextTick(() => document.querySelector(`[data-agent="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))

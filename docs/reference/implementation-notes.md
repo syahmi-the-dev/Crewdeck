@@ -18,7 +18,6 @@ when they work on that area. The section numbers are the ones CLAUDE.md used, so
 - Progress is real: "n of m tasks" from Claude's own task list, never estimated percentages.
 - An **attention queue** ("Needs you") is the centrepiece: approvals first, then failures, then
   finished turns.
-- No cross-project edges in the graph: a session's subagents always share its folder.
 - Controls limited to what the runtime allows. Pause/resume/retry removed. Stop and remote
   approve are later phases.
 - "Add Agent" tile and the agent-type donut from the mock-up removed (observer, not launcher;
@@ -160,7 +159,7 @@ a block that doesn't parse (still streaming, or broken) stays as code.
   `requireDashboardOrigin`). Browser notifications (`live.client.ts`) are separate and would duplicate them.
 - **Waiting count/time**: `app.vue` prefixes the title with "(n) " (Needs approval, Your turn, Failed, Unresponsive);
   `waitingFor()` (format.ts) adds "· 12m" to the Crew pill and list row, bold + underlined from 10 min.
-- **Keyboard triage** (`useTriage.ts`, `TriageHelp.vue`): on Live (Crew and List, not Graph), j/k through the attention
+- **Keyboard triage** (`useTriage.ts`, `TriageHelp.vue`): on Live (Crew and List), j/k through the attention
   queue, Enter/o open, r reply, a/d approve once/deny (same rules as ApprovalButtons: `a` opens a request that is more than its line), ? help, Esc clear. Ignored
   while typing, in dialogs/menus and while the slide-over is open. Highlight: `highlightId` (Crew) / `highlighted` (row).
 - **Jump to session** (`server/utils/open.ts`, `POST /api/sessions/:id/open` `{target}`, `requireDashboardOrigin`):
@@ -193,11 +192,11 @@ Colour is never the only signal: every status has a label and icon (app/utils/st
 app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light/dark/system)
   layouts/default.vue    top navbar (nav, one search box → ?q=, live dot, plan usage limits, Pause all, Settings modal); no sidebar
   components/PauseAllButton.vue     navbar "Pause all": the Pause call on every working session; then "Undo pause" / "Pausing (n)"
-  pages/index.vue        Live overview: state tabs, Filter popover, Today strip, Crew view by default, ?view=list (session list + docked detail pane), ?view=graph; activity
+  pages/index.vue        Live overview: state tabs, Filter popover, Today strip, Crew view by default, ?view=list (session list + docked detail pane); activity
   components/SessionRow.vue         one row of the live list (Approve / Deny inline)
   components/PinButton.vue          pin a session (composables/usePins.ts, localStorage `observer:pins`, max 30): pinned sessions lead
-                                    the board in pin order (index.vue `groups`: a "Pinned" group first, so first in Crew and Graph) and
-                                    stay on it while Idle. Crew: footer button; List row and Graph card: corner button (hover, or while pinned)
+                                    the board in pin order (index.vue `groups`: a "Pinned" group first, so first in Crew) and
+                                    stay on it while Idle. Crew: footer button; List row: corner button (hover, or while pinned)
   pages/project.vue      Project detail (?id=<lowercased path>)
   pages/projects/index.vue  Projects: rename, colour (palette popover → POST /api/projects/color; badge via app/utils/projectColor.ts), New chat, remove
   pages/history|analytics|approvals|settings.vue   (analytics: per day, tokens by project/model/agent, per project per week, 10 most expensive sessions, model families, tools)
@@ -212,7 +211,6 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/SessionTabs.vue        tabs above the session panel (docked and slide-over): sessions opened lately, up to 8 (localStorage
                                     `observer:session-tabs`), status dot, × or middle-click removes the tab; closing the open one opens the next
   components/DeskRewind.vue         the Rewind dialog (§4c Rewind)
-  components/SessionTree.vue        graph view: one card per session with its subagent tree (plain CSS)
   components/ChatLine.vue           one conversation line. Settings → General → Chat look (browser-local, `useChatBubbles()`, default on): like
                                     Claude Desktop, your messages in bubbles on the right, Claude's text plain, tool runs in words
                                     (`toolsSummary()`, `ToolGroup.vue`); off: the Claude Code terminal (>, dots, ⎿ results)

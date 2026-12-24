@@ -95,7 +95,7 @@ A status's colour is set in more than one place. Change them together:
    themes, so the card outline doesn't show through the circle. Keep border and fill
    two shades of one hue (mostly 600 on 300 in light mode, 400 on 600 in dark; Thinking, Running and Needs approval have their own pairs). `agentCircle()` gives working subagents the same colours; `DONE_LOOK` has the finished ones.
 3. Running's teal is also written out in [SessionCard.vue](../../app/components/SessionCard.vue),
-   [SessionTree.vue](../../app/components/SessionTree.vue), [SessionInspector.vue](../../app/components/SessionInspector.vue)
+   [SessionInspector.vue](../../app/components/SessionInspector.vue)
    (Tool calls) and [projects/index.vue](../../app/pages/projects/index.vue): search `app/` for the old colour's name.
 4. Keep the three greens far apart: Thinking is yellow-green (lime), Running blue-green (teal), Completed dark green.
 5. Check light and dark mode: the robot must stay readable on the fill.
@@ -109,8 +109,8 @@ The keys live in [useTriage.ts](../../app/composables/useTriage.ts), used by [in
    it).
 2. Add the key and its label to `KEYS` in [TriageHelp.vue](../../app/components/TriageHelp.vue).
 3. Don't change the guards at the top of `onKey`: keys are ignored while typing (inputs, the reply box, the code
-   panel), with a dialog, menu or list open, with the slide-over open over the board, in Graph view, and with Ctrl,
-   Alt or Meta held.
+   panel), with a dialog, menu or list open, with the slide-over open over the board, and with Ctrl, Alt or Meta
+   held.
 
 ### Add a package
 

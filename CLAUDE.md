@@ -41,7 +41,7 @@ all fire the same hooks. **Not covered:** ordinary Claude Desktop chats (no hook
 other LLMs' agents (Antigravity's own built-in agents included).
 
 **Changes made to the owner's original UI requirements** (agent = session or subagent, status model from real hook
-signals, real progress only, attention queue first, no cross-project edges, cards neutral): see
+signals, real progress only, attention queue first, cards neutral): see
 [implementation notes §2](docs/reference/implementation-notes.md#2-changes-made-to-the-owners-original-ui-requirements).
 
 **Key decisions:**
@@ -126,7 +126,7 @@ One line each; what every file does is in [implementation notes §6](docs/refere
 ```
 app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light/dark/system; SPA, ssr:false)
   layouts/default.vue    navbar (nav, search ?q=, live dot, usage limits, Pause all, Settings), global hotkeys, active session
-  pages/index.vue        Live: state tabs, Filter, Today strip, Crew (default) / ?view=list / ?view=graph, activity; pinned sessions first (usePins)
+  pages/index.vue        Live: state tabs, Filter, Today strip, Crew (default) / ?view=list, activity; pinned sessions first (usePins)
   pages/                 project, projects, history, analytics, approvals, settings
   components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, SessionTree,
                          CodePanel/CodeTree/CodeGit/CodeSearch/CodePalette, GalleryPanel/FilePreview, NewChatButton,
@@ -215,7 +215,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 - Live updates must not move the user's selection or scroll; filters live in the URL query.
   Board cards and groups use `app/utils/stableOrder.ts`: an active one (working, or an event in
   the last 3 min) keeps its slot; quiet ones and newcomers settle into sorted order around it.
-- Status owns colour; agent type uses label + icon. Only exception: the project name badge (Crew, List, Graph) is filled with the project's colour, `projects.color` (chosen, or an automatic distinct hue given on first sight) else the palette file (`server/utils/palette.ts`), via `projectBadge()` in `app/utils/projectColor.ts` (ADR 0024, owner's request 2026-12-22). Charts: single series uses `--viz-series-1`.
+- Status owns colour; agent type uses label + icon. Only exception: the project name badge (Crew, List) is filled with the project's colour, `projects.color` (chosen, or an automatic distinct hue given on first sight) else the palette file (`server/utils/palette.ts`), via `projectBadge()` in `app/utils/projectColor.ts` (ADR 0024, owner's request 2026-12-22). Charts: single series uses `--viz-series-1`.
 - Look: minimalist and boxy. `--ui-radius` is 0.1667rem so Nuxt UI's `rounded-md` is 4px; panels are `.obs-card`
   (4px, no shadow). Shared pieces in `main.css`: `.obs-page-title`, `.obs-panel-head`, `.obs-seg`, `.obs-table`, `.obs-dot`.
   Secondary controls go in a Filter popover or behind a "show more" row, not in the toolbar.

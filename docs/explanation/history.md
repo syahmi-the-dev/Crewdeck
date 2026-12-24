@@ -36,12 +36,12 @@ progress percentages and "Blocked"/"Paused" statuses were removed because no hoo
 
 ## Project colours (2026-12-22)
 
-Each project's name badge on the board (Crew, List, Graph) can have a colour, chosen on Projects or taken from the
+Each project's name badge on the board (Crew, List) can have a colour, chosen on Projects or taken from the
 palette file by folder name, else given a distinct automatic colour ([ADR 0024](decisions/0024-project-colour-on-the-name-badge.md)).
 
 ## Pinned sessions (2026-12-22)
 
-A pin on each card (Crew footer; List row and Graph card corner) keeps a session first on the Live board, in a
+A pin on each card (Crew footer; List row corner) keeps a session first on the Live board, in a
 "Pinned" group at the top of the List, and on the board while Idle. Pins are kept per browser.
 
 ## The Observer Desk
@@ -105,6 +105,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-24 | committed | **Update button** ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)): Crewdeck looks for a newer version once a day (can be turned off) and installs it on a click while it keeps running; a failed step puts the old version back. |
 | 2026-12-24 | committed | Approval prompt: a tall command or plan starts collapsed (**Show all of it**), and the options and Submit stay in view whatever the window's height. |
 | 2026-12-25 | committed | **Security audit fixed**: the dashboard signs its browser in and the hook checks the server ([ADR 0034](decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)); the approval card shows the whole request ([ADR 0035](decisions/0035-an-approval-covers-what-was-shown.md)); texts, diagrams and repositories can't run anything ([privacy and security](privacy-and-security.md#what-a-repository-or-a-text-cant-do)). |
+| 2026-12-25 | committed | The **Graph view is removed** (Live and the project page): Crew shows the same sessions and subagents. An old `?view=graph` link opens Crew. |
 
 ## Verified, and not yet verified
 

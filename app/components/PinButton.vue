@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Pin / unpin a session on the Live board (usePins). `corner`: drawn over a card's bottom-right corner (List row,
-// Graph card, whose whole face is one button), shown on hover or focus, always while pinned.
+// whose whole face is one button), shown on hover or focus, always while pinned.
 const props = defineProps<{ id: string, corner?: boolean }>()
 const { isPinned, toggle } = usePins()
 const pinned = computed(() => isPinned(props.id))

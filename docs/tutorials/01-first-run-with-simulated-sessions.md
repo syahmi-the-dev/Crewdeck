@@ -53,7 +53,7 @@ its status.
 
 ## 5. Open one session
 
-1. Click **List** in the Crew / List / Graph switch. On a window at least 1024 px wide, the list stays on the left.
+1. Click **List** in the Crew / List switch. On a window at least 1024 px wide, the list stays on the left.
 2. Click a row. The session opens in a docked panel next to the list.
 3. Look at **Overview**: the conversation (your messages in bubbles on the right, Claude's text plain), and a side column with the subagents
    (type and model), the token usage and this session's activity. The button next to **Current task** hides or shows

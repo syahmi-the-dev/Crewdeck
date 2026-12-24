@@ -1,4 +1,4 @@
-// Pinned sessions (browser-local, localStorage `observer:pins`): they lead the Live board in Crew, List and Graph,
+// Pinned sessions (browser-local, localStorage `observer:pins`): they lead the Live board in Crew and List,
 // in the order they were pinned, and stay on it while Idle.
 const KEY = 'observer:pins'
 

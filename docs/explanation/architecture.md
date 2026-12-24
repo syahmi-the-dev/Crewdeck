@@ -157,8 +157,7 @@ the Windows host, not in Docker, because it starts `claude`, opens Windows dialo
 - Live updates must never move the user's selection or scroll. Board order uses
   [stableOrder.ts](../../app/utils/stableOrder.ts): an active card keeps its slot, quiet ones settle into sorted order
   around it.
-- The Live page has three views: Crew (default, one animated robot per agent), list with a docked detail pane, and
-  graph (one card per session with its subagent tree).
+- The Live page has two views: Crew (default, one animated robot per agent) and a list with a docked detail pane.
 - In Crew and list, keyboard keys walk the "Needs you" queue ([useTriage.ts](../../app/composables/useTriage.ts)):
   `j`/`k` move a highlight, `Enter`/`o` open, `r` reply, `a`/`d` approve once or deny. They call the same endpoints as
   the buttons, so they need no server support.

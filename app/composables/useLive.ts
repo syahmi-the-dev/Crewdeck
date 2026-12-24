@@ -58,7 +58,7 @@ export async function copyText(text: string, label = 'Copied') {
 }
 
 /** True while a page shows the selected session in its own pane, so the layout's slide-over stays shut. */
-/** The session last opened (Crew, List or Graph): its Crew card is marked, and the code panel's tree starts in its folder.
+/** The session last opened (Crew or List): its Crew card is marked, and the code panel's tree starts in its folder.
  *  Kept in this browser; set from layouts/default.vue whenever a session opens. */
 export function useActiveSession() {
   return useState<string | null>('active-session', () => (import.meta.client ? localStorage.getItem('observer:active-session') : null))

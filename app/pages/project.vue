@@ -26,7 +26,6 @@ const events = computed(() => {
   const seen = new Set(liveEvents.map(e => e.id))
   return [...liveEvents, ...(data.value?.events ?? []).filter(e => !seen.has(e.id))].sort((a, b) => b.ts - a.ts).slice(0, 150)
 })
-const view = ref<'board' | 'graph'>('board')
 const { open } = useInspector()
 function relPath(file: string, root: string) {
   const f = file.replace(/\\/g, '/')
@@ -63,12 +62,8 @@ function relPath(file: string, root: string) {
           <div class="flex items-center gap-2">
             <h2 class="text-[15px] font-semibold text-highlighted">Active sessions</h2>
             <span class="text-xs text-muted">{{ active.length }}</span>
-            <div class="ml-auto flex p-1 rounded-lg bg-[var(--obs-surface)] border obs-border">
-              <button v-for="v in (['board','graph'] as const)" :key="v" type="button" class="h-7 px-3 rounded-md text-sm capitalize" :class="view === v ? 'bg-[var(--obs-accent-soft)] text-highlighted font-medium' : 'text-muted'" @click="view = v">{{ v }}</button>
-            </div>
           </div>
           <p v-if="!active.length" class="obs-card p-6 text-sm text-muted text-center">Nothing running in this project right now.</p>
-          <SessionTree v-else-if="view === 'graph'" :sessions="active" />
           <div v-else class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             <SessionCard v-for="s in active" :key="s.id" :session="s" :show-project="false" />
           </div>

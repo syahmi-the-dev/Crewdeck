@@ -3,7 +3,7 @@ import type { AgentStatus, AgentView, SessionStatus, SessionView } from '#shared
 import { totalTokens } from '#shared/types'
 
 // Crew view: each session is a card with its main agent (Captain) in a profile circle and its subagents
-// (Bolts) on a bench, each animated by its status (CrewBot.vue). Same order and click targets as the graph.
+// (Bolts) on a bench, each animated by its status (CrewBot.vue). Same order as the list.
 // `highlightId`: the keyboard triage highlight (useTriage), a dashed neutral frame apart from the lime "last opened" outline.
 const props = defineProps<{ sessions: SessionView[], highlightId?: string | null }>()
 const now = useNow()

@@ -16,8 +16,8 @@ const q = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] a
 const setQ = (patch: Record<string, string | undefined>) => router.replace({ query: { ...route.query, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || undefined])) } })
 
 const search = computed(() => q('q'))
-// Crew is the default view (no ?view= in the URL); List and Graph are ?view=list / ?view=graph.
-const view = computed({ get: () => (['graph', 'list'].includes(q('view')) ? q('view') : 'crew'), set: v => setQ({ view: v === 'crew' ? undefined : v }) })
+// Crew is the default view (no ?view= in the URL); List is ?view=list.
+const view = computed({ get: () => (q('view') === 'list' ? 'list' : 'crew'), set: v => setQ({ view: v === 'crew' ? undefined : v }) })
 const groupBy = computed({ get: () => q('group') || 'state', set: v => setQ({ group: v === 'state' ? undefined : v }) })
 const sortBy = computed({ get: () => q('sort') || 'activity', set: v => setQ({ sort: v === 'activity' ? undefined : v }) })
 const statusFilter = computed<string[]>({ get: () => q('status') ? q('status').split(',') : [], set: v => setQ({ status: v.join(',') }) })
@@ -88,7 +88,7 @@ const visible = computed(() => {
 const quietCount = computed(() => filtered.value.filter(isQuiet).length)
 
 type Group = { key: string, title: string, projectId?: string, color?: string | null, items: SessionView[] }
-// Pinned sessions lead the board (first in Crew and Graph, their own group on top of the List), in pin order.
+// Pinned sessions lead the board (first in Crew, their own group on top of the List), in pin order.
 const groups = computed<Group[]>(() => {
   const pinned = pins.value.map(id => visible.value.find(s => s.id === id)).filter((s): s is SessionView => !!s)
   return pinned.length ? [{ key: 'pinned', title: 'Pinned', items: pinned }, ...unpinnedGroups.value] : unpinnedGroups.value
@@ -168,13 +168,13 @@ const toggleCode = () => toggleCodePanel(activePath.value)
 const gallery = useGalleryPanel()
 const hotkeys = useHotkeys()
 
-// The graph shows the same order as the list: what needs you first.
+// Crew shows the same order as the list: what needs you first.
 const ordered = computed(() => groups.value.flatMap(g => g.items))
 
 // Keyboard triage (j/k, Enter/o, r, a/d, ?): the shown sessions that need you, in attention-queue order
-// (needs approval, failed, unresponsive, your turn; longest waiting first). Crew and List only: the graph has no highlight.
+// (needs approval, failed, unresponsive, your turn; longest waiting first).
 const queue = computed(() => visible.value.filter(isAttention).sort((a, b) => SESSION_STATUS[a.status].rank - SESSION_STATUS[b.status].rank || a.statusSince - b.statusSince))
-const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.value.loaded && view.value !== 'graph'))
+const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.value.loaded))
 </script>
 
 <template>
@@ -212,7 +212,6 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
         <div class="obs-seg" role="radiogroup" aria-label="View">
           <button type="button" role="radio" :aria-checked="view === 'crew'" class="cursor-pointer" @click="view = 'crew'">Crew</button>
           <button type="button" role="radio" :aria-checked="view === 'list'" class="cursor-pointer" @click="view = 'list'">List</button>
-          <button type="button" role="radio" :aria-checked="view === 'graph'" class="cursor-pointer" @click="view = 'graph'">Graph</button>
         </div>
 
         <UPopover :content="{ align: 'end' }">
@@ -242,7 +241,7 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
         </UPopover>
 
         <UButton size="sm" color="neutral" :variant="todayOpen ? 'soft' : 'outline'" :trailing-icon="todayOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" :aria-expanded="todayOpen" @click="todayOpen = !todayOpen">Today</UButton>
-        <TriageHelp v-if="view !== 'graph'" v-model:open="helpOpen" />
+        <TriageHelp v-model:open="helpOpen" />
       </div>
     </div>
     <p class="sr-only" aria-live="polite">{{ announce }}</p>
@@ -261,12 +260,9 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
     <div v-else-if="!all.length" class="p-4 sm:p-6 max-w-[1100px] w-full mx-auto"><EmptyState /></div>
 
     <div v-else class="flex-1 min-h-0 flex flex-col lg:flex-row">
-      <!-- Graph / Crew: every session and its subagents at once -->
+      <!-- Crew: every session and its subagents at once -->
       <div v-if="view !== 'list'" class="flex-1 min-w-0 lg:overflow-y-auto p-4">
-        <template v-if="visible.length">
-          <CrewView v-if="view === 'crew'" :sessions="ordered" :highlight-id="highlight" />
-          <SessionTree v-else :sessions="ordered" />
-        </template>
+        <CrewView v-if="visible.length" :sessions="ordered" :highlight-id="highlight" />
         <p v-else class="obs-card p-10 text-center text-sm text-muted">No sessions match. <button type="button" class="underline cursor-pointer" @click="resetFilters(); showIdle = true">Show everything</button></p>
         <p v-if="!showIdle && quietCount && !statusFilter.length" class="mt-4 text-xs text-dimmed">{{ quietCount }} idle sessions hidden. <button type="button" class="underline text-muted hover:text-highlighted cursor-pointer" @click="showIdle = true">Show</button></p>
       </div>
