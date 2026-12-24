@@ -197,7 +197,7 @@ function dragInspector(e: PointerEvent) {
         <SettingsPanel closable @close="settingsOpen = false" />
       </template>
     </UModal>
-    <UModal v-model:open="crewOpen" :title="tr('Crew theme')" :description="tr('The characters that act for your agents')" :ui="{ content: 'w-full sm:max-w-[720px] bg-[var(--obs-surface)]', body: 'text-[13px] sm:min-h-[400px]' }">
+    <UModal v-model:open="crewOpen" :title="tr('Crew theme')" :description="tr('The characters that act for your agents')" :ui="{ content: 'w-full sm:max-w-[min(1200px,94vw)] bg-[var(--obs-surface)]', body: 'text-[13px] sm:min-h-[400px]' }">
       <template #body><CrewThemeSettings /></template>
     </UModal>
     <FolderAccessDialog />
