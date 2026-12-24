@@ -80,11 +80,11 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 
 1. `node scripts/crew-theme.mjs <your folder>` says what is wrong, in the same words as the menu.
 2. The robot button in the top bar → **From a folder…** installs it from your disk. Look at every status with **Show as**.
-3. After a change, click the update button on its row. A version with a problem is not installed; the old one stays.
+3. After a change, click the update button on its card. A version with a problem is not installed; the old one stays.
 
 ## 5. Share it
 
-Push it to GitHub. The theme window shows the most starred themes first. Anyone can now install it with its address. To put it in the theme list, open a pull request that adds an
+Push it to GitHub. Anyone can now install it with its address. To put it in the theme list, open a pull request that adds an
 entry to [crew-themes.json](../../crew-themes.json):
 
 ```json
@@ -95,4 +95,6 @@ The same pull request adds the picture people see before they install it: `publi
 letters, 600 × 400, at most 60 KB, for example your theme in six statuses. Crewdeck ships it, so looking at the list loads nothing from GitHub.
 
 `name` and `author` follow from the address; add them only to show something else. `npm test` refuses a wrong name, a short commit or a missing picture.
+The list shows the most starred themes on GitHub first.
+
 For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status.

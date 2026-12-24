@@ -30,6 +30,13 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 
 - **Crew board (Live).** One card per session, grouped by project, with a robot per agent (the session and its
   subagents) that shows what it is doing. Also a list view with a docked detail pane.
+- **Crew themes.** Other 3D characters in place of the robots: a cat, a furious goose, a secret agent, or one you made.
+  Main agents and subagents can have different ones, or **Random** gives every chat its own. The robot button in the top
+  bar installs them from the theme list, a GitHub address or a folder. A theme is checked first, and nothing in it can run.
+
+  ![The Crew theme window](docs/images/crew-themes.png)
+- **Your language and colours.** English, Bahasa Indonesia, Bahasa Melayu and Simplified Chinese; your own background,
+  accent, buttons and colour per status; your own keyboard shortcuts. Every section of Settings can be reset.
 - **Needs you queue and alerts.** Approvals first, then failures, then finished turns. Each waiting card shows how
   long it has waited, and the tab title counts them ("(3) Live overview"). Desktop notifications (on by default) for
   Needs approval and Failed, optionally for finished turns, with a reminder every 10 minutes (up to 3) while a session
@@ -40,8 +47,8 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
   welcome as a pull request, see `server/utils/open.ts`), open a terminal there, or resume an ended session in a
   terminal.
 - **Session panel.** The conversation drawn like Claude Code (your messages, Claude's replies, tool calls with short
-  results, diffs of code changes), the current task, "n of m tasks" from Claude's own task list, subagents, token
-  usage and the session's activity.
+  results, diffs of code changes, code in colour, tidy JSON), the current task, "n of m tasks" from Claude's own task
+  list, subagents, token usage and the session's activity.
 
   ![The session panel beside the board](docs/images/session-panel.png)
 - **Approve or deny from the browser** (Settings, opt-in). Answer permission requests and Claude's multiple-choice
@@ -137,6 +144,8 @@ something does not work, please open an issue with what you saw (the log is `~/L
    - *Approve from the browser*, and *Wait until answered* (the hook waits up to an hour for your answer in IDE and
      Desktop sessions; the normal prompt still shows there, and the first answer wins).
    - *Reply from the browser* (experiment).
+   - *General* and *Colours*: language, light or dark, your own colours. Activity lines, desktop notifications and error
+     messages are in English for now.
 5. **Start a new chat** with **New chat** in the navbar (Ctrl+Shift+O, on a Mac ⌘⇧O): pick a folder, write the first message, choose
    model, effort and permission mode.
 
@@ -175,15 +184,22 @@ ones: approve from the browser, and Stop/Pause.)
 | Thinking / Running / Waiting on subagent | Claude is working |
 | Needs approval | A tool call is waiting for your permission |
 | Your turn | Claude finished its turn and waits for your next message |
-| Failed | The turn ended on an API error (rate limit, auth, server, …) |
+| Failed | The turn ended on an API error (auth, server, …) |
+| Rate limited | The turn ended because a plan or API limit was reached |
 | Unresponsive | Marked working, but no event for 10 minutes and no tool running |
 | Idle | Your turn for over 30 minutes (both timers are in Settings) |
 | Ended | The session closed |
 
 ## Privacy
 
-Your sessions stay on this machine; the server listens on `127.0.0.1` only. Crewdeck itself goes online for one thing:
-once a day Git asks this repository whether there is a newer version (Settings → Data → Check for updates turns it off).
+Your sessions stay on this machine; the server listens on `127.0.0.1` only. Crewdeck itself goes online only for these,
+and sends nothing about your sessions:
+
+- at its start and once a day, Git asks this repository whether there is a newer version (Settings → Data → Check for
+  updates turns it off), and a click on **Update** installs it;
+- opening the Crew theme window asks GitHub for the stars of the themes, and a click on **Install** or its update button
+  downloads one.
+
 Secrets (API keys, tokens, passwords,
 private keys, credentials in URLs) are masked before anything is stored. File contents from Claude's edits are never
 stored (only their size; diffs shown in the conversation are read from Claude's transcript on demand, masked), and
@@ -211,6 +227,12 @@ server/plugins/      spool reader, status timers, token sweep, retention
 shared/types.ts      types shared by server and pages
 hooks/               hook.mjs + installer
 ```
+
+You don't have to write code to help:
+
+- **Make a Crew theme**: a 3D character in its own repository, added to the theme list with a pull request.
+  [How to](docs/how-to/make-a-crew-theme.md)
+- **Correct a translation or add a language**: one text file per language. [How to](docs/how-to/translate-crewdeck.md)
 
 ## Support
 

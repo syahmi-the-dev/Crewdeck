@@ -110,6 +110,8 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Crew themes** (the robot button in the top bar, [ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)): characters made by others in place of the robots, installed from the theme list, a GitHub address or a folder; main agents and subagents can use different ones, or Random. The most starred themes on GitHub come first. Themes in the list: Cat, Mad Goose and Smooth Agent, each in its own repository. |
 | 2026-12-25 | committed | **Chat**: code blocks have colours and JSON is laid out (in Claude's text, tool results and your own messages); tips above the message box name commands worth knowing. |
 | 2026-12-25 | committed | **Languages** (Settings → General, [ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)): Bahasa Indonesia, Bahasa Melayu and Simplified Chinese. Everything the page itself writes; activity lines, Windows notifications and error messages come from the server and are English. |
+| 2026-12-25 | committed | **Crew theme window**: a wide grid of cards with a search and a picture of each theme that is not installed (shipped in `public/crew-themes/`). Smooth Agent is the third theme in the list. |
+| 2026-12-25 | committed | **Reset this section** in Settings ([settings](../reference/settings.md#reset)). |
 
 ## Verified, and not yet verified
 

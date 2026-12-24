@@ -286,7 +286,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
                                     30 fps, nothing while off screen or in a hidden tab, one still picture with reduced motion.
                                     lib/robotMoves.ts: 5 or more moves per status, changed every 6 to 9 s, all shown before one repeats.
                                     A working subagent is Running (tool call open) or Thinking (`agentMeta()` in utils/status.ts)
-  components/SettingsPanel.vue      settings in sections; navbar modal and /settings
+  components/SettingsPanel.vue      settings in sections; navbar modal and /settings; Reset this section puts one section's standard values back
   components/ColorSettings.vue      Settings → Colours: background (one per theme), accent, main buttons, fill + border per robot status.
                                     useColors (localStorage `observer:colors`) → utils/colors.ts makes a style sheet (`<style id="obs-colors">`)
                                     laid over main.css; plugins/look.client.ts draws it before the first page (ADR 0036)

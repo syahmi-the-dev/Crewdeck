@@ -16,6 +16,8 @@ them has caused real bugs.
 - **Show everything, with state as styling.** For example, all subagents are listed: working ones with a blinking
   dot in the colour of Thinking or Running, finished ones dimmed with a grey dot.
 - **Chat reads like a chat.** Oldest first, opens scrolled to the newest message, reply box at the bottom.
+- **Every text goes through `tr()`** (or `trn()` for one and many), written out in the call, then `node scripts/i18n.mjs --write`
+  and a translation in every language file ([translate-crewdeck.md](translate-crewdeck.md)).
 - **Secondary controls go in a Filter popover or behind "show more"**, not in the toolbar. Filters live in the URL
   query.
 - **No fake telemetry.** No invented progress percentages; token counts show "as of".
