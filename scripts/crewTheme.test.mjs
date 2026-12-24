@@ -1,6 +1,6 @@
 // What may be installed as a Crew theme (shared/crewTheme.ts): good files pass; broken, lying and hostile ones say why not.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { checkCrewTheme, checkGlb, checkManifest, CREW_FALLBACK, CREW_STATES, crewDraw, crewRepo } from '../shared/crewTheme.ts'
 
 /** A .glb with one triangle; `change` edits its description before it is packed. */
@@ -69,5 +69,10 @@ for (const r of ['someone/crewdeck-cat', 'someone/crewdeck-theme-', 'someone/cre
 for (const t of JSON.parse(readFileSync(new URL('../crew-themes.json', import.meta.url), 'utf8')).themes) {
   assert(crewRepo(t.repo), `crew-themes.json: "${t.repo}" must be owner/crewdeck-theme-<name>`)
   assert(/^[0-9a-f]{40}$/.test(t.commit), `crew-themes.json: ${t.repo} needs a full commit`)
+  const picture = `public/crew-themes/${t.repo.toLowerCase().replace('/', '--')}.webp`
+  const file = new URL(`../${picture}`, import.meta.url)
+  assert(existsSync(file), `${t.repo} needs a picture: ${picture}`)
+  const bytes = readFileSync(file)
+  assert(bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP' && bytes.length <= 60_000, `${picture} must be a .webp of at most 60 KB`)
 }
 console.log('crewTheme: ok')

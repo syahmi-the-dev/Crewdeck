@@ -135,6 +135,8 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robots')) ? [n
       <p v-else-if="!moreFound.length" class="text-xs text-muted">{{ tr('No theme matches.') }}</p>
       <ul v-else class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
         <li v-for="t in moreFound" :key="t.id" class="min-w-0 flex flex-col gap-2 rounded-md border obs-border p-3">
+          <!-- Shipped with Crewdeck (public/crew-themes): nothing is asked from GitHub for it. -->
+          <img :src="`/crew-themes/${t.id}.webp`" alt="" width="600" height="400" loading="lazy" class="w-full h-auto rounded-md bg-elevated">
           <div class="flex items-center gap-1">
             <span class="min-w-0 flex-1 truncate font-medium text-highlighted" :title="t.name">{{ t.name }}</span>
             <CrewThemeStars v-if="starsOf(t) !== null" :repo="t.repo" :stars="starsOf(t)!" />

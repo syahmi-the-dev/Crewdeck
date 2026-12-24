@@ -91,5 +91,8 @@ entry to [crew-themes.json](../../crew-themes.json):
 { "repo": "someone/crewdeck-theme-cat", "commit": "<all 40 characters>", "licence": "MIT", "description": "An orange tabby." }
 ```
 
-`name` and `author` follow from the address; add them only to show something else. `npm test` refuses a wrong name or a short commit.
+The same pull request adds the picture people see before they install it: `public/crew-themes/<owner>--crewdeck-theme-<name>.webp`, all small
+letters, 600 × 400, at most 60 KB, for example your theme in six statuses. Crewdeck ships it, so looking at the list loads nothing from GitHub.
+
+`name` and `author` follow from the address; add them only to show something else. `npm test` refuses a wrong name, a short commit or a missing picture.
 For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status.
