@@ -6,6 +6,12 @@
       "commit": "a88723c841229fecd063adb5f156dedaa6ee892b",
       "licence": "MIT",
       "description": "An orange tabby, with grey kittens as subagents."
+    },
+    {
+      "repo": "syahmi-the-dev/crewdeck-theme-mad-goose",
+      "commit": "1bf54676f3e22c045cfc90bf134093f4d4961d89",
+      "licence": "MIT",
+      "description": "A goose in a rage, with furious goslings as subagents."
     }
   ]
 }

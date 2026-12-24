@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+// The installed hook reports only to a server that has its token (ADR 0034).
+const hookToken = JSON.parse(readFileSync(join(homedir(), '.the-observer', 'config.json'), 'utf8')).token ?? ''
 const HOST_PORT = 4322
 const PORT = 4323
 const base = `http://127.0.0.1:${PORT}`
@@ -40,7 +42,7 @@ const startServer = () => {
     cwd: root, stdio: 'ignore',
     env: {
       ...process.env, HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: join(work, 'data'), OBSERVER_SPOOL_DIR: join(work, 'spool'),
-      OBSERVER_TOKEN: '', OBSERVER_URL: `${base}/api/events`, OBSERVER_DESK_SETTINGS: settingsFile,
+      OBSERVER_TOKEN: hookToken, OBSERVER_URL: `${base}/api/events`, OBSERVER_DESK_SETTINGS: settingsFile,
       OBSERVER_DESK_HOST: `http://127.0.0.1:${HOST_PORT}`, OBSERVER_DESK_HOST_TOKEN: token,
     },
   })

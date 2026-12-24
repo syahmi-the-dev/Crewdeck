@@ -10,6 +10,8 @@ import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+// The installed hook reports only to a server that has its token (ADR 0034).
+const hookToken = JSON.parse(readFileSync(join(homedir(), '.the-observer', 'config.json'), 'utf8')).token ?? ''
 const PORT = 4321
 const base = `http://127.0.0.1:${PORT}`
 const work = mkdtempSync(join(tmpdir(), 'observer-start-'))
@@ -37,7 +39,7 @@ let server
 const startServer = () => {
   server = spawn(process.execPath, [process.env.OBSERVER_TEST_SERVER || join(root, '.output', 'server', 'index.mjs')], {
     cwd: root, stdio: 'ignore',
-    env: { ...process.env, PATH, CLAUDE_BIN: fakeBin, HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: join(work, 'data'), OBSERVER_SPOOL_DIR: join(work, 'spool'), OBSERVER_TOKEN: '', OBSERVER_URL: `${base}/api/events`, OBSERVER_DESK_SETTINGS: settingsFile },
+    env: { ...process.env, PATH, CLAUDE_BIN: fakeBin, HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: join(work, 'data'), OBSERVER_SPOOL_DIR: join(work, 'spool'), OBSERVER_TOKEN: hookToken, OBSERVER_URL: `${base}/api/events`, OBSERVER_DESK_SETTINGS: settingsFile },
   })
 }
 const stopServer = () => spawnSync('taskkill', ['/PID', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
