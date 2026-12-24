@@ -31,7 +31,7 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 - **Crew board (Live).** One card per session, grouped by project, with a robot per agent (the session and its
   subagents) that shows what it is doing. Also a list view with a docked detail pane.
 - **Crew themes.** Other 3D characters in place of the robots: a cat, a furious goose, a secret agent, or one you made.
-  Main agents and subagents can have different ones, or **Random** gives every chat its own. The robot button in the top
+  Main agents and subagents can have different ones, or **Random** gives every chat its own. Sounds are optional. The robot button in the top
   bar installs them from the theme list, a GitHub address or a folder. A theme is checked first, and nothing in it can run.
 
   ![The Crew theme window](docs/images/crew-themes.png)
@@ -40,7 +40,7 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 - **Needs you queue and alerts.** Approvals first, then failures, then finished turns. Each waiting card shows how
   long it has waited, and the tab title counts them ("(3) Live overview"). Desktop notifications (on by default) for
   Needs approval and Failed, optionally for finished turns, with a reminder every 10 minutes (up to 3) while a session
-  still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative.
+  still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative; you never get both.
 - **Keyboard triage.** On Live, `j`/`k` move through the sessions that need you, `Enter` opens one, `r` replies,
   `a`/`d` approve once or deny, `?` lists the keys.
 - **Jump to the session.** From a session's ⋯ menu: open its folder in the IDE (Antigravity IDE, VS Code or

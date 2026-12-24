@@ -5,6 +5,7 @@ export interface LiveState {
   events: ActivityEvent[]
   today: LiveSnapshot['today']
   openApprovals: number
+  serverAlerts: boolean
   connected: boolean
   loaded: boolean
   lastEventAt: number | null
@@ -18,6 +19,7 @@ export function useLive() {
     events: [],
     today: { turns: 0, tokens: 0, sessions: 0, failures: 0 },
     openApprovals: 0,
+    serverAlerts: false,
     connected: false,
     loaded: false,
     lastEventAt: null,

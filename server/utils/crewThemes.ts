@@ -64,10 +64,10 @@ export function removeCrewTheme(id: string): CrewThemes {
   return crewThemes()
 }
 
-/** A model of an installed theme, for the page. */
+/** A model or sound of an installed theme, for the page. */
 export function crewThemeFile(id: string, name: string): string {
   const t = ID.test(id) ? readInstalled(id) : null
-  if (!t || (name !== t.captain && name !== t.helper)) throw refuse('Not a file of an installed Crew theme', [], 404)
+  if (!t || ![t.captain, t.helper, ...Object.values(t.sounds)].includes(name)) throw refuse('Not a file of an installed Crew theme', [], 404)
   return join(root(), id, name)
 }
 
@@ -152,7 +152,7 @@ export async function installCrewTheme(body: { repo?: unknown, folder?: unknown 
     rmSync(fresh, { recursive: true, force: true })
     rmSync(old, { recursive: true, force: true })
     mkdirSync(fresh, { recursive: true })
-    for (const name of ['theme.json', manifest.captain, manifest.helper]) if (name) writeFileSync(join(fresh, name), files[name]!)
+    for (const name of ['theme.json', manifest.captain, manifest.helper, ...Object.values(manifest.sounds)]) if (name) writeFileSync(join(fresh, name), files[name]!)
     writeFileSync(join(fresh, 'installed.json'), JSON.stringify({ repo, folder, commit, version: Date.now().toString(36), warnings } satisfies Installed))
     if (existsSync(dir)) renameSync(dir, old)
     try { renameSync(fresh, dir) } catch (e) { if (existsSync(old)) renameSync(old, dir); throw e }

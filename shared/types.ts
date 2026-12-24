@@ -210,6 +210,8 @@ export interface LiveSnapshot {
   events: ActivityEvent[]
   today: { turns: number, tokens: number, sessions: number, failures: number }
   openApprovals: number
+  /** The server's own (Windows) notifications are on and Windows shows them: the browser then sends none. */
+  serverAlerts: boolean
 }
 
 export interface ObserverSettings {

@@ -18,6 +18,7 @@ export default defineEventHandler((event): LiveSnapshot => {
     // Subagent tool calls come in their own batch so they can't crowd out prompts and approvals.
     events: [...feedEvents({ limit: 120 }), ...feedEvents({ limit: 100, subagentTools: true })].sort((a, b) => b.ts - a.ts || b.id - a.id),
     today: { turns, tokens, sessions: sessionsToday, failures },
-    openApprovals
+    openApprovals,
+    serverAlerts: serverAlertsShown()
   }
 })

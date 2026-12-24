@@ -16,6 +16,7 @@ export default defineNuxtPlugin(() => {
       live.value.sessions = map
       live.value.events = data.events
       live.value.today = data.today
+      live.value.serverAlerts = data.serverAlerts
       live.value.openApprovals = data.openApprovals
       live.value.serverOffset = data.serverTime - Date.now()
       live.value.lastUpdateAt = Date.now()
@@ -26,9 +27,12 @@ export default defineNuxtPlugin(() => {
     }
   }
 
+  const sounds = useCrewSounds()
   function notify(prev: SessionView | undefined, next: SessionView) {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
     if (localStorage.getItem('observer:notify') === 'off') return
+    // One notification for one thing: none when Windows shows the server's, none while you look at Crewdeck.
+    if (live.value.serverAlerts || document.hasFocus()) return
     // A new browser-answerable request counts even when the session was already waiting.
     const remote = next.openApproval?.until ? next.openApproval : null
     const newRemote = remote && remote.id !== prev?.openApproval?.id
@@ -72,6 +76,7 @@ export default defineNuxtPlugin(() => {
       live.value.lastEventAt = Math.max(live.value.lastEventAt ?? 0, s.lastEventAt)
       live.value.lastUpdateAt = Date.now()
       notify(prev, s)
+      sounds.onChange(prev, s)
       // keep the approvals badge in step without a round trip
       if ((prev?.status === 'needs_approval') !== (s.status === 'needs_approval')) {
         live.value.openApprovals = Math.max(0, live.value.openApprovals + (s.status === 'needs_approval' ? 1 : -1))

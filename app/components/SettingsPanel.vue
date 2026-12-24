@@ -225,7 +225,7 @@ const whatsNew = useWhatsNewOpen()
               </div>
               <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-bell-ring" @click="testAlert">{{ tr('Send a test notification') }}</UButton>
             </template>
-            <p class="text-xs text-dimmed">{{ tr('Browser notifications (General) are separate and only work while a dashboard window is open; turn one of them off if you get both.') }}</p>
+            <p class="text-xs text-dimmed">{{ tr('Browser notifications (General) come only while a dashboard window is open but not in front, and never together with Windows notifications.') }}</p>
           </div>
 
           <!-- Remote control -->

@@ -5,6 +5,7 @@ import { CREW_RANDOM, type CrewTheme } from '#shared/crewTheme'
 
 const { data, load, choose, remove, install } = useCrewThemes()
 const toast = useToast()
+const sounds = useCrewSounds()
 // Stars come after the rest, and only if GitHub answers.
 const stars = ref<Record<string, number>>({})
 onMounted(() => {
@@ -85,6 +86,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robots')) ? [n
         <UInput v-if="searchable" v-model="search" type="search" size="sm" icon="i-lucide-search" class="w-56 sm:ml-auto" :placeholder="tr('Search themes')" :aria-label="tr('Search themes')" />
       </div>
       <p v-if="random" class="text-xs text-muted">{{ tr('Random: every chat and every subagent gets one of the installed themes or the robots, and keeps it.') }}</p>
+      <USwitch :model-value="sounds.on.value" size="sm" :label="tr('Sounds')" :description="tr('When a chat needs approval, finishes or fails. A theme can bring its own.')" @update:model-value="sounds.set" />
     </section>
 
     <section class="space-y-3">

@@ -39,6 +39,15 @@ assert((await check(manifest({ animations: { idle: ['Sit'], dancing: ['Sit'] } }
 assert.equal(checkManifest(JSON.stringify(manifest({ name: 'F\u202Eo\nx' }))).manifest.name, 'F o x')
 assert.equal(checkManifest(JSON.stringify(manifest({ view: { zoom: 1e9, y: 'up' } }))).manifest.view.zoom, 5)
 
+// Sounds: short, really a sound, only for the moments Crewdeck plays.
+const ogg = new TextEncoder().encode('OggS and the rest')
+const loud = await check(manifest({ sounds: { failed: 'oh-no.ogg', idle: 'hum.ogg' } }), { 'captain.glb': glb(), 'oh-no.ogg': ogg })
+assert.deepEqual(loud.manifest.sounds, { failed: 'oh-no.ogg' }); assert(loud.files['oh-no.ogg']); assert(loud.warnings[0].includes('idle')); assert.deepEqual(good.manifest.sounds, {})
+await refused(/not a sound file/, manifest({ sounds: { failed: 'x.mp3' } }), { 'captain.glb': glb(), 'x.mp3': ogg })
+await refused(/larger than 300 KB/, manifest({ sounds: { failed: 'x.ogg' } }), { 'captain.glb': glb(), 'x.ogg': Buffer.concat([ogg, Buffer.alloc(400_000)]) })
+await refused(/must be the name of an/, manifest({ sounds: { failed: '../x.ogg' } }))
+await refused(/not there/, manifest({ sounds: { failed: 'gone.wav' } }))
+
 const bad = (why, bytes) => { const r = checkGlb('x.glb', bytes); assert(r.problems.some(p => why.test(p)), `${why} not in ${JSON.stringify(r.problems)}`) }
 assert.equal(checkGlb('x.glb', glb()).triangles, 1)
 bad(/not a \.glb/, new TextEncoder().encode('<!doctype html><title>404: Not Found</title>'))

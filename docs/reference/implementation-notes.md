@@ -163,7 +163,7 @@ a block that doesn't parse (still streaming, or broken) stays as code.
   `scenario="reminder"`, also on a new approval id), Failed, and Your turn only with `alertYourTurn`. First sight of a
   session (server start) is not news. `remindWaiting()` (plugin timer, 15 s) re-alerts a session still waiting every
   `reminderMinutes` (0 = off), at most 3 times. A toast opens the dashboard (`?session=`). Settings → Alerts:
-  `windowsAlerts` (default on), `alertYourTurn`, `reminderMinutes` (10), `usageWarnPercent` (90: `limitsReached()` compares each stored reading with the one before, `warnLimits()` shows it), test button (`POST /api/alerts/test`,
+  `windowsAlerts` (default on), (browser notifications stay silent while `serverAlertsShown()` says Windows shows these, or the window is in front; the test button answers 409 when Windows hides PowerShell's) `alertYourTurn`, `reminderMinutes` (10), `usageWarnPercent` (90: `limitsReached()` compares each stored reading with the one before, `warnLimits()` shows it), test button (`POST /api/alerts/test`,
   `requireDashboardOrigin`). Browser notifications (`live.client.ts`) are separate and would duplicate them.
 - **Waiting count/time**: `app.vue` prefixes the title with "(n) " (Needs approval, Your turn, Failed, Unresponsive);
   `waitingFor()` (format.ts) adds "· 12m" to the Crew pill and list row, bold + underlined from 10 min.
@@ -308,6 +308,8 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   plugins/external-links.client.ts  external http(s) link clicks → POST /api/open-url → default browser (the window's own Edge profile is signed in nowhere)
   utils/i18n.ts, locales/*.json   languages: `tr()`, `trn()`, one file per language (ADR 0038, how-to/translate-crewdeck.md); `trServer()` and
                                     `errorText()` for what the server wrote (`shared/serverTexts.ts`)
+  composables/useCrewSounds.ts      a sound on Needs approval, Your turn, Failed (off by default, per browser, one window plays): the theme's file
+                                    (`sounds`), else notes made with Web Audio
   components/WhatsNew.vue           CHANGELOG.md in a window (Settings → General), offered once when `version` in package.json changed
   utils/status.ts, utils/format.ts
 server/

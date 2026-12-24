@@ -2,7 +2,7 @@
 // tab is hidden. A toast when a session starts to need the user (Needs approval, Failed; Your turn if chosen), and a
 // reminder every `reminderMinutes` while it still waits (at most MAX_REMINDERS per wait). Clicking opens the session (Windows only:
 // a macOS notification sent this way cannot carry a link).
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import type { SessionView } from '#shared/types'
 import { serverText } from '#shared/serverTexts'
 import id from '../../app/locales/id.json'
@@ -45,8 +45,33 @@ export function warnLimits(list: { name: string, usedPct: number, resetsAt: numb
   }
 }
 
+/** Windows can be told to show nothing from PowerShell, and then a toast disappears without an error. */
+function toastsOff(): Promise<boolean> {
+  if (isMac) return Promise.resolve(false)
+  const script = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${APP_ID}').Setting`
+  return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+    { windowsHide: true, timeout: 15_000 }, (err, out) => resolve(!err && /^Disabled/.test(out.trim()))))
+}
+
+let shown = { at: 0, on: false }
+/** Whether Windows shows our notifications, asked at most once an hour. macOS can't tell, so there it is never sure. */
+export function serverAlertsShown(): boolean {
+  if (process.platform !== 'win32' || !getSettings().windowsAlerts) return false
+  if (Date.now() - shown.at > 3600_000) {
+    shown.at = Date.now()
+    toastsOff().then((off) => { shown.on = !off })
+  }
+  return shown.on
+}
+
 /** Settings → Test. */
-export const testToast = () => showToast({ tag: 'test', title: 'Crewdeck', body: say('Notifications work. Sessions that need you will show up like this.'), url: `http://localhost:${process.env.PORT || 4317}/` })
+export async function testToast() {
+  const off = await toastsOff()
+  shown = { at: Date.now(), on: !off }
+  if (off) throw createError({ statusCode: 409, statusMessage: 'Windows hides them: turn on "Windows PowerShell" in Windows Settings → System → Notifications (Crewdeck shows its notifications through it).' })
+  showToast({ tag: 'test', title: 'Crewdeck', body: say('Notifications work. Sessions that need you will show up like this.'), url: `http://localhost:${process.env.PORT || 4317}/` })
+}
 
 export function showToast(o: { tag: string, title: string, body: string, url: string, sticky?: boolean }) {
   if (isMac) {

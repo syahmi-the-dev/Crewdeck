@@ -67,6 +67,7 @@ const bar = (p: number) => (p >= 90 ? 'bg-red-500' : p >= 75 ? 'bg-amber-400' : 
       color="neutral"
       variant="outline"
       class="tnum"
+      :class="!headline || headline.usedPct < 75 ? '' : headline.usedPct < 90 ? 'text-amber-700 dark:text-amber-300' : 'text-red-700 dark:text-red-400'"
       :label="headline ? `${Math.round(headline.usedPct)}%` : undefined"
       :aria-label="headline ? tr('Plan usage limits: {n}% of the 5-hour window used', { n: Math.round(headline.usedPct) }) : tr('Plan usage limits')"
       :title="tr('Plan usage limits')"

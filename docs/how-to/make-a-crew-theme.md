@@ -76,6 +76,15 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 - `style`: `"cartoon"` (the default: three flat tones and an ink outline, like the robots) or `"as made"` (your own materials).
 - `view`, and `helperView` for the helper: `{ "zoom": 1, "x": 0, "y": 0, "turn": 0 }` moves the character in its circle; `turn` is in degrees.
 
+**Sounds (optional).** Beside the characters, for people who turn sounds on in the theme window:
+
+```json
+"sounds": { "needs_approval": "ask.mp3", "your_turn": "done.mp3", "failed": "oh-no.mp3" }
+```
+
+`.mp3`, `.ogg` or `.wav`, at most 300 KB each, and cut off after 5 seconds. Crewdeck plays its own notes for one you leave out. Only main
+agents make a sound. Use sounds you made or may share.
+
 ## 4. Check it and look at it
 
 1. `node scripts/crew-theme.mjs <your folder>` says what is wrong, in the same words as the menu.

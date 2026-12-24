@@ -10,6 +10,7 @@ export const SERVER_TEXTS = [
   'Your turn',
   'Open',
   'Dismiss',
+  'Windows hides them: turn on "Windows PowerShell" in Windows Settings → System → Notifications (Crewdeck shows its notifications through it).',
   'Notifications work. Sessions that need you will show up like this.',
   'Already sent',
   'An attached file was not found; attach it again',

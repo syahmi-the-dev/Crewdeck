@@ -115,6 +115,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Open in IDE** for VS Code and Cursor: the session's own IDE first; the hook tells them apart by the paths in `VSCODE_*`. Not tried on a PC that has them. |
 | 2026-12-25 | committed | **Messages sent while Claude is busy** stay in the panel (several, after closing it, after a server restart) until Claude has read them. New Chats are told that the chat draws mermaid diagrams. |
 | 2026-12-25 | committed | **Version 0.2.0**: the number and What's new (`CHANGELOG.md`) in Settings → General, offered once after an update. Activity lines, errors and desktop notifications in the chosen language ([ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)). |
+| 2026-12-25 | committed | **Usage warning**, **sounds** (own notes or the theme's files), and one notification per event: the owner had switched Windows' off because Windows, the browser and Crewdeck all told the same thing. |
 
 ## Verified, and not yet verified
 

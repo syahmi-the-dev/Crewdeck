@@ -17,7 +17,9 @@ export const CREW_FALLBACK: Record<CrewState, CrewState[]> = {
   completed: ['your_turn', 'idle'], stopped: ['ended', 'idle']
 }
 
-export const CREW_LIMITS = { fileMb: 10, triangles: 60_000, nodes: 500, clips: 100, joints: 200, images: 8, imageSize: 2048, jsonKb: 64 }
+export const CREW_LIMITS = { fileMb: 10, triangles: 60_000, nodes: 500, clips: 100, joints: 200, images: 8, imageSize: 2048, jsonKb: 64, soundKb: 300 }
+/** When a chat makes a sound (only if the user turned sounds on). */
+export const CREW_SOUNDS = ['needs_approval', 'your_turn', 'failed'] as const
 
 export interface CrewAnimations { [state: string]: string[] }
 export interface CrewManifest {
@@ -38,6 +40,8 @@ export interface CrewManifest {
   /** How the character sits in its circle. */
   view: { zoom: number, x: number, y: number, turn: number }
   helperView: { zoom: number, x: number, y: number, turn: number }
+  /** Status → sound file (CREW_SOUNDS); one that is left out plays Crewdeck's own notes. */
+  sounds: Record<string, string>
 }
 export interface GlbInfo { clips: string[], triangles: number }
 export interface CrewCheck { manifest: CrewManifest | null, problems: string[], warnings: string[] }
@@ -89,6 +93,7 @@ export function crewRepo(repo: string): { author: string, name: string } | null 
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 const GLB_NAME = /^[A-Za-z0-9_-]{1,60}\.glb$/
+const SOUND_NAME = /^[A-Za-z0-9_-]{1,60}\.(mp3|ogg|wav)$/
 
 /** theme.json. Reads only what it knows; `problems` stop the install. */
 export function checkManifest(text: string): CrewCheck {
@@ -128,12 +133,21 @@ export function checkManifest(text: string): CrewCheck {
     const n = (k: string, def: number, min: number, max: number) => (typeof v[k] === 'number' && Number.isFinite(v[k]) ? Math.max(min, Math.min(max, v[k])) : def)
     return { zoom: n('zoom', 1, 0.3, 5), x: n('x', 0, -3, 3), y: n('y', 0, -3, 3), turn: n('turn', 0, -180, 180) }
   }
+  const sounds: Record<string, string> = {}
+  if (raw.sounds != null && !isObject(raw.sounds)) problems.push('"sounds" must be an object: { "your_turn": "done.mp3" }')
+  else {
+    for (const [state, v] of Object.entries(raw.sounds ?? {})) {
+      if (!(CREW_SOUNDS as readonly string[]).includes(state)) warnings.push(`"${state.slice(0, 40)}" in "sounds" is not used: Crewdeck plays ${CREW_SOUNDS.join(', ')}`)
+      else if (typeof v !== 'string' || !SOUND_NAME.test(v)) problems.push(`"${state}" in "sounds" must be the name of an .mp3, .ogg or .wav file beside theme.json`)
+      else sounds[state] = v
+    }
+  }
   const manifest: CrewManifest = {
     format: 1, name: line('name', 40, true), author: line('author', 60, true), licence: line('licence', 40, true), description: line('description', 200, false),
     captain: file('captain', true) ?? '', helper: file('helper', false), style: raw.style === 'as made' ? 'as made' : 'cartoon',
     animations: animations('animations'), helperAnimations: animations('helperAnimations'),
     once: Array.isArray(raw.once) ? raw.once.filter((n: unknown): n is string => typeof n === 'string').slice(0, 100) : [],
-    view: view('view'), helperView: view(isObject(raw.helperView) ? 'helperView' : 'view')
+    view: view('view'), helperView: view(isObject(raw.helperView) ? 'helperView' : 'view'), sounds
   }
   if (raw.style != null && raw.style !== 'as made' && raw.style !== 'cartoon') warnings.push('"style" is "cartoon" or "as made"; used "cartoon"')
   return { manifest, problems, warnings }
@@ -213,6 +227,14 @@ export function checkGlb(name: string, b: Uint8Array): GlbInfo & { problems: str
   return { clips: list('animations').map((a: any, i: number) => (typeof a?.name === 'string' && a.name ? a.name : `animation_${i}`)), triangles, problems }
 }
 
+/** A short sound of the kind its name says. */
+export function checkSound(name: string, b: Uint8Array): string[] {
+  if (b.length > CREW_LIMITS.soundKb * 1024) return [`${name}: larger than ${CREW_LIMITS.soundKb} KB`]
+  const text = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to))
+  const kind = text(0, 4) === 'OggS' ? 'ogg' : text(0, 4) === 'RIFF' && text(8, 12) === 'WAVE' ? 'wav' : text(0, 3) === 'ID3' || (b[0] === 0xFF && (b[1]! & 0xE0) === 0xE0) ? 'mp3' : null
+  return kind === name.split('.').pop() ? [] : [`${name}: not a sound file of that kind`]
+}
+
 /** The whole theme: `read` gives a file of it, or null when it is not there. */
 export async function checkCrewTheme(read: (name: string) => Promise<Uint8Array | null>): Promise<CrewCheck & { files: Record<string, Uint8Array> }> {
   const files: Record<string, Uint8Array> = {}
@@ -234,6 +256,12 @@ export async function checkCrewTheme(read: (name: string) => Promise<Uint8Array 
     const info = checkGlb(file, bytes)
     problems.push(...info.problems)
     if (!info.problems.length) animate(file, info.clips, manifest[key], key)
+  }
+  for (const file of new Set(Object.values(manifest.sounds))) {
+    const bytes = await read(file)
+    if (!bytes) { problems.push(`${file} is named in theme.json, but the file is not there`); continue }
+    files[file] = bytes
+    problems.push(...checkSound(file, bytes))
   }
   return { manifest: problems.length ? null : manifest, problems, warnings, files }
 }
