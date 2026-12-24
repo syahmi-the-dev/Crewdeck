@@ -93,7 +93,7 @@ Not covered: ordinary Claude Desktop chats (they have no hooks) and other AI too
    terminal. macOS: `xcode-select --install`.
 
    ```
-   git clone <repository-url> crewdeck
+   git clone https://github.com/syahmi-the-dev/Crewdeck.git crewdeck
    ```
 
 2. **Double-click the install file** in the new `crewdeck` folder: `install.cmd` on Windows, `install.command` on
