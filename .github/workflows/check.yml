@@ -1,0 +1,33 @@
+# Runs on GitHub for every pull request and every push to main. Nothing here has a secret or may write to the repository:
+# a pull request can come from anyone. GitHub's own actions only, each at one exact version.
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests
+        run: npm test
+      - name: Links in the docs
+        run: node skills/docs-keeper/check-links.mjs
+      - name: Every theme in the list, downloaded and checked
+        run: node scripts/crew-theme.mjs --list
+      - name: Build
+        run: npx nuxt build

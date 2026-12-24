@@ -327,6 +327,7 @@ server/
   utils/alerts.ts        Windows toasts / macOS notifications + reminders             utils/open.ts   open folder in IDE / terminal, resume
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
+scripts/crew-theme.mjs   checks a theme folder, or with --list every theme of crew-themes.json from GitHub (also in .github/workflows/check.yml)
 scripts/tray.mjs, tray.ps1  the icon beside the Windows clock (a PowerShell child of the launcher, about 80 MB): number of chats in the attention
                          queue, click = window to the front, Quit = closes the window, which stops Crewdeck. Setting `trayIcon`. Not on macOS
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window

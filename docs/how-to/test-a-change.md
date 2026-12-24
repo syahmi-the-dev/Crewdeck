@@ -24,6 +24,9 @@ permission prompts while testing: use a throwaway server.
    value in `.env`.
 4. Open every page in light and dark mode. Both must be readable.
 
+GitHub runs the tests, the link check, the theme list check and a build on every pull request and every push to `main`
+([check.yml](../../.github/workflows/check.yml)).
+
 ## Full check (hook, approvals, replies, built server)
 
 1. Build and start a throwaway server on port 4318 with its own data and spool folders (the simulator's transcripts
