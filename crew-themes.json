@@ -12,6 +12,12 @@
       "commit": "1bf54676f3e22c045cfc90bf134093f4d4961d89",
       "licence": "MIT",
       "description": "A goose in a rage, with furious goslings as subagents."
+    },
+    {
+      "repo": "syahmi-the-dev/crewdeck-theme-smooth-agent",
+      "commit": "779de05a9f5d2e5f5075a23a9cce6a907b210cac",
+      "licence": "MIT",
+      "description": "A secret agent who never loses his cool, with gadget technicians as subagents."
     }
   ]
 }
