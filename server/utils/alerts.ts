@@ -34,6 +34,17 @@ function heading(v: SessionView): string {
 
 // One PowerShell at a time; a toast with the same tag replaces the session's previous one.
 let queue = Promise.resolve()
+/** A plan limit is nearly used (limits.ts: limitsReached). */
+export function warnLimits(list: { name: string, usedPct: number, resetsAt: number }[]) {
+  const s = getSettings()
+  if (!s.windowsAlerts) return
+  for (const { name, usedPct, resetsAt } of list) {
+    const time = new Date(resetsAt).toLocaleString(s.language === 'en' ? undefined : s.language, { weekday: name === '5h' ? undefined : 'short', hour: '2-digit', minute: '2-digit' })
+    const body = name === '5h' ? `5-hour window · resets ${time}` : name === 'week' ? `This week, all models · resets ${time}` : `This week, ${name} · resets ${time}`
+    showToast({ tag: `limit:${name}`, title: say(`Plan limit: ${Math.round(usedPct)}% used`), body: say(body), url: `http://localhost:${process.env.PORT || 4317}/` })
+  }
+}
+
 /** Settings → Test. */
 export const testToast = () => showToast({ tag: 'test', title: 'Crewdeck', body: say('Notifications work. Sessions that need you will show up like this.'), url: `http://localhost:${process.env.PORT || 4317}/` })
 

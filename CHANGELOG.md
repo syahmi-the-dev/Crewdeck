@@ -10,6 +10,7 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **Messages sent while Claude is busy** stay in the chat until Claude has read them, also when you close and reopen it.
 - **Open in IDE** works with VS Code and Cursor too.
 - **The chat** colours code, lays out JSON, and shows a tip above the message box now and then. New Chats know that the chat can draw diagrams.
+- **A warning when your plan limit is nearly used** (90 %, Settings → Alerts).
 - **Long permission requests** fold, so the buttons stay in view.
 - **Settings:** Reset this section, the version number, and this list.
 - The Graph view is gone.

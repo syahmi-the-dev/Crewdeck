@@ -79,7 +79,7 @@ const section = ref('general')
 // Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
 // once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
 const SAVED: Record<string, (keyof ObserverSettings)[]> = {
-  alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes'],
+  alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
   data: ['retentionDays', 'storePrompts', 'showDiffs', 'checkUpdates'],
@@ -217,6 +217,11 @@ const whatsNew = useWhatsNewOpen()
                 <label class="w-56 text-highlighted" for="remind">{{ tr('Remind me again every') }}</label>
                 <UInputNumber id="remind" v-model="form.reminderMinutes" :min="0" :max="240" size="sm" class="w-28" />
                 <span class="text-muted">{{ tr('minutes while a session still waits (up to 3 times; 0 = off)') }}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="w-56 text-highlighted" for="usagewarn">{{ tr('Warn me when a plan limit is at') }}</label>
+                <UInputNumber id="usagewarn" v-model="form.usageWarnPercent" :min="0" :max="100" :step="5" size="sm" class="w-28" />
+                <span class="text-muted">{{ tr('% used (5-hour window and weekly limits, once each; 0 = off)') }}</span>
               </div>
               <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-bell-ring" @click="testAlert">{{ tr('Send a test notification') }}</UButton>
             </template>

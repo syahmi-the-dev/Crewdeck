@@ -277,6 +277,12 @@ check('usage limits: an idle terminal\'s old status line never lowers the stored
   assert.deepEqual(mergeStatusLimits(real, reading(99, 5 * H, 60, 2)), real)
   assert.deepEqual(mergeStatusLimits(real, reading(null, 0, 60, 2)), real)
   assert.deepEqual(mergeStatusLimits(real, reading(96, 10 * H, 60, 2)), { ...real, fiveHour: { usedPct: 96, resetsAt: 10 * H }, at: 2 })
+  // The usage warning: once when a window passes the mark, again only in the next window.
+  const at = (five, reset) => ({ fiveHour: { usedPct: five, resetsAt: reset }, sevenDay: { usedPct: 95, resetsAt: 100 * H }, models: [{ name: 'Opus', usedPct: 10, resetsAt: 100 * H }], at: 1 })
+  const names = (a, b, p = 90) => limitsReached(a, b, p, H).map(x => x.name).join()
+  assert.equal(names(null, at(95, 5 * H)), '5h,week'); assert.equal(names(at(80, 5 * H), at(91, 5 * H)), '5h')
+  assert.equal(names(at(91, 5 * H), at(97, 5 * H)), ''); assert.equal(names(at(97, 5 * H), at(92, 10 * H)), '5h')
+  assert.equal(names(null, at(95, 5 * H), 0), ''); assert.equal(names(null, at(95, 0.5 * H)), 'week')
   assert.equal(mergeStatusLimits(real, reading(3, 15 * H, 60, 2)).fiveHour.usedPct, 3)
 })
 

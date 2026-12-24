@@ -32,7 +32,20 @@ export function mergeStatusLimits(prev: PlanLimits | null, next: PlanLimits): Pl
   return { fiveHour, sevenDay, models: prev.models, at: changed ? next.at : prev.at }
 }
 
+/** The windows that have just reached `percent`: below it (or in an earlier window) at the last reading. */
+export function limitsReached(prev: PlanLimits | null, next: PlanLimits, percent: number, now = Date.now()) {
+  if (!percent) return []
+  const list = (l: PlanLimits | null) => [{ name: '5h', w: l?.fiveHour }, { name: 'week', w: l?.sevenDay }, ...(l?.models ?? []).map(m => ({ name: m.name, w: m as LimitWindow }))]
+  const before = new Map(list(prev).map(x => [x.name, x.w]))
+  return list(next).flatMap(({ name, w }) => {
+    if (!w || w.usedPct < percent || w.resetsAt <= now) return []
+    const b = before.get(name)
+    return b && b.usedPct >= percent && w.resetsAt - b.resetsAt < 3600_000 ? [] : [{ name, usedPct: w.usedPct, resetsAt: w.resetsAt }]
+  })
+}
+
 export function writeLimits(limits: PlanLimits) {
+  warnLimits(limitsReached(readLimits(), limits, getSettings().usageWarnPercent))
   useDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .run('limits', JSON.stringify(limits))
 }

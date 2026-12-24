@@ -163,7 +163,7 @@ a block that doesn't parse (still streaming, or broken) stays as code.
   `scenario="reminder"`, also on a new approval id), Failed, and Your turn only with `alertYourTurn`. First sight of a
   session (server start) is not news. `remindWaiting()` (plugin timer, 15 s) re-alerts a session still waiting every
   `reminderMinutes` (0 = off), at most 3 times. A toast opens the dashboard (`?session=`). Settings → Alerts:
-  `windowsAlerts` (default on), `alertYourTurn`, `reminderMinutes` (10), test button (`POST /api/alerts/test`,
+  `windowsAlerts` (default on), `alertYourTurn`, `reminderMinutes` (10), `usageWarnPercent` (90: `limitsReached()` compares each stored reading with the one before, `warnLimits()` shows it), test button (`POST /api/alerts/test`,
   `requireDashboardOrigin`). Browser notifications (`live.client.ts`) are separate and would duplicate them.
 - **Waiting count/time**: `app.vue` prefixes the title with "(n) " (Needs approval, Your turn, Failed, Unresponsive);
   `waitingFor()` (format.ts) adds "· 12m" to the Crew pill and list row, bold + underlined from 10 min.

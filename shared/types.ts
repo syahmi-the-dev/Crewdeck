@@ -234,6 +234,8 @@ export interface ObserverSettings {
   alertYourTurn: boolean
   /** Remind again every this many minutes while a session still waits (at most 3 times); 0 = no reminders. */
   reminderMinutes: number
+  /** Notification when a plan limit has this % used, once per window; 0 = off. */
+  usageWarnPercent: number
   /** Code panel → Git: how many of the current branch's newest commits to list. */
   gitCommits: number
   /** Ask the online repository once a day whether there is a newer Crewdeck. */
@@ -350,6 +352,7 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   windowsAlerts: true,
   alertYourTurn: false,
   reminderMinutes: 10,
+  usageWarnPercent: 90,
   gitCommits: 30,
   checkUpdates: true,
   language: 'en',
