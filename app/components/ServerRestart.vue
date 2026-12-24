@@ -45,8 +45,8 @@ const updateLine = computed(() => {
         <div class="flex flex-wrap items-center gap-2">
           <UButton v-if="r.update.commits.length && !r.update.blocked" size="sm" icon="i-lucide-download" :loading="busy && r.kind === 'update'" :disabled="busy" @click="start('update')">Update</UButton>
           <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-search" :loading="checking" :disabled="busy || checking" @click="check">Check now</UButton>
-          <span v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</span>
         </div>
+        <p v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</p>
         <p v-if="r.relaunch && !busy" class="text-xs text-warning">Close Crewdeck and open it again to load its new launcher. That ends running New Chats.</p>
         <p v-if="r.update.blocked" class="text-xs text-warning">{{ r.update.blocked }}</p>
         <p v-if="r.update.error" class="text-xs text-error">{{ r.update.error }}</p>
@@ -59,7 +59,9 @@ const updateLine = computed(() => {
     <div class="flex flex-wrap items-start gap-3">
       <span class="w-44 text-highlighted pt-1">Server</span>
       <div class="flex-1 min-w-0 space-y-1.5">
-        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="busy && r.kind === 'rebuild'" :disabled="busy" @click="start('rebuild')">Rebuild and restart</UButton>
+        <div>
+          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="busy && r.kind === 'rebuild'" :disabled="busy" @click="start('rebuild')">Rebuild and restart</UButton>
+        </div>
         <p class="text-xs text-dimmed">
           For a code change of your own: builds beside the running app, then swaps it in (about 2 s offline).
           <template v-if="r.hostChats">New Chats keep running.</template>
