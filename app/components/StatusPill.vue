@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { AgentStatus, SessionStatus } from '#shared/types'
+import type { AgentStatus, SessionStatus, SessionView } from '#shared/types'
 
-const props = withDefaults(defineProps<{ status: SessionStatus | AgentStatus, kind?: 'session' | 'agent', size?: 'sm' | 'xs' }>(), { kind: 'session', size: 'sm' })
-const meta = computed(() => (props.kind === 'agent' ? AGENT_STATUS[props.status as AgentStatus] : SESSION_STATUS[props.status as SessionStatus]) ?? SESSION_STATUS.idle)
+// `session`: its own look, so Pausing and Rate limited show too.
+const props = withDefaults(defineProps<{ status: SessionStatus | AgentStatus, kind?: 'session' | 'agent', size?: 'sm' | 'xs', session?: SessionView }>(), { kind: 'session', size: 'sm' })
+const meta = computed(() => props.session ? sessionMeta(props.session) : (props.kind === 'agent' ? AGENT_STATUS[props.status as AgentStatus] : SESSION_STATUS[props.status as SessionStatus]) ?? SESSION_STATUS.idle)
 </script>
 
 <template>

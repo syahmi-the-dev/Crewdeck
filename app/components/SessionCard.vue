@@ -23,7 +23,7 @@ const tokensTitle = computed(() => {
 
 <template>
   <article
-    class="obs-card obs-transition obs-enter border-l-[3px] p-4 flex flex-col gap-3 cursor-pointer hover:border-[var(--ui-border-accented)] focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]"
+    class="obs-card obs-transition obs-enter p-4 flex flex-col gap-3 cursor-pointer hover:border-[var(--ui-border-accented)] focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]"
     :class="meta.edge"
     tabindex="0"
     role="button"
@@ -40,14 +40,14 @@ const tokensTitle = computed(() => {
         </template>
         <UIcon v-else :name="agentIcon('Session')" class="size-3.5 text-muted shrink-0" />
         <span class="font-mono text-[11px] text-muted shrink-0">#{{ shortId(s.id) }}</span>
-        <StatusPill :status="s.status" class="ml-auto shrink-0" />
+        <StatusPill :status="s.status" :session="s" class="ml-auto shrink-0" />
       </div>
       <div class="flex items-center gap-1.5 text-[11px] text-muted min-w-0 min-h-[20px]">
         <span v-if="modelEffort" class="truncate rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-toned">{{ modelEffort }}</span>
         <span v-if="s.source && s.source !== 'unknown'" class="inline-flex items-center gap-1 shrink-0 rounded-md border obs-border px-1.5 py-0.5 text-muted"><UIcon :name="sourceIcon(s.source)" class="size-3" />{{ s.source }}</span>
         <span v-if="subagentsWorking" class="inline-flex items-center gap-1 shrink-0 text-xs text-highlighted font-medium" :title="`${subagentsWorking} of ${subagents.length} subagents working`">
           <UIcon name="i-lucide-bot" class="size-3.5" />{{ subagentsWorking }} working
-          <span class="size-2 rounded-full bg-teal-500 obs-pulse" aria-hidden="true" />
+          <span class="size-2 rounded-full st-running_tool st-dot obs-pulse" aria-hidden="true" />
         </span>
         <span
           v-if="s.permissionMode && s.permissionMode !== 'default'"
@@ -72,7 +72,7 @@ const tokensTitle = computed(() => {
         </div>
         <span class="text-[11px] text-muted tnum whitespace-nowrap">{{ s.taskProgress.done }} of {{ s.taskProgress.total }} tasks</span>
       </div>
-      <div class="text-xs truncate" :class="s.status === 'failed' ? 'text-red-600 dark:text-red-400' : s.status === 'needs_approval' ? 'text-amber-700 dark:text-amber-300 font-medium' : 'text-muted'" :title="phase">
+      <div class="text-xs truncate" :class="s.status === 'failed' ? meta.text : s.status === 'needs_approval' ? [meta.text, 'font-medium'] : 'text-muted'" :title="phase">
         {{ phase }}
       </div>
       <ApprovalButtons v-if="s.status === 'needs_approval' && s.openApproval" :approval="s.openApproval" :session-id="s.id" />

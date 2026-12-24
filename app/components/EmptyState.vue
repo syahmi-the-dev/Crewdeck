@@ -6,7 +6,7 @@ const { data: health } = useFetch('/api/health')
   <div class="obs-card p-8">
     <div class="flex items-start gap-4">
       <span class="size-11 rounded-xl bg-[var(--obs-accent-soft)] flex items-center justify-center shrink-0">
-        <UIcon name="i-lucide-radar" class="size-6 text-lime-700 dark:text-lime-300" />
+        <UIcon name="i-lucide-radar" class="size-6 text-[var(--obs-accent-ink)]" />
       </span>
       <div class="min-w-0">
         <h2 class="text-lg font-semibold text-highlighted">No agents reporting yet</h2>

@@ -279,6 +279,9 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
                                     lib/robotMoves.ts: 5 or more moves per status, changed every 6 to 9 s, all shown before one repeats.
                                     A working subagent is Running (tool call open) or Thinking (`agentMeta()` in utils/status.ts)
   components/SettingsPanel.vue      settings in sections; navbar modal and /settings
+  components/ColorSettings.vue      Settings → Colours: background (one per theme), accent, main buttons, fill + border per robot status.
+                                    useColors (localStorage `observer:colors`) → utils/colors.ts makes a style sheet (`<style id="obs-colors">`)
+                                    laid over main.css; plugins/colors.client.ts draws it before the first page (ADR 0036)
   components/ClaudeSetup.vue        Settings → Claude Code (read-only, per folder): plugins, skills, MCP servers, agents, hooks
                                     from `/api/claude/inventory` (`server/utils/claudeConfig.ts`: `probeClaude()` in desk.ts =
                                     short hook-less `claude -p`, `initialize` + `mcp_status`; `claude plugin list --json`;

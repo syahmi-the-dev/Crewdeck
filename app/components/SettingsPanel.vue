@@ -62,6 +62,7 @@ const themes = [{ value: 'light', label: 'Light', icon: 'i-lucide-sun' }, { valu
 
 const sections = [
   { value: 'general', label: 'General' },
+  { value: 'colors', label: 'Colours' },
   { value: 'shortcuts', label: 'Shortcuts' },
   { value: 'alerts', label: 'Alerts' },
   { value: 'remote', label: 'Remote control' },
@@ -125,6 +126,9 @@ const section = ref('general')
           </div>
           <p class="text-xs text-dimmed">Theme, notifications, chat look and thinking belong to this browser and apply at once. Everything else is saved in Crewdeck's database.</p>
         </div>
+
+        <!-- Colours: this browser, saved at once -->
+        <ColorSettings v-else-if="section === 'colors'" />
 
         <!-- Shortcuts: this browser, saved at once -->
         <HotkeySettings v-else-if="section === 'shortcuts'" />

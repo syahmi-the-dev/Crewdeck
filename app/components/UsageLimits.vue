@@ -56,7 +56,7 @@ const rows = computed(() => [
 ])
 const hasReading = computed(() => rows.value.some(r => r.w))
 const headline = computed(() => rows.value[0]!.w)
-const bar = (p: number) => (p >= 90 ? 'bg-red-500' : p >= 75 ? 'bg-amber-400' : 'bg-lime-500')
+const bar = (p: number) => (p >= 90 ? 'bg-red-500' : p >= 75 ? 'bg-amber-400' : 'bg-[var(--obs-accent-mid)]')
 </script>
 
 <template>

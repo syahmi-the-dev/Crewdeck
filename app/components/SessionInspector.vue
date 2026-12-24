@@ -641,7 +641,7 @@ const kindIcon = (k: string) => ({
         >
         <h2 v-else class="min-w-0 max-w-full truncate obs-page-title cursor-text" title="Double-click to rename" @dblclick="startRename">{{ s?.title || 'Session' }}</h2>
         <span class="font-mono text-xs text-dimmed shrink-0">#{{ shortId(sessionId) }}</span>
-        <StatusPill v-if="s" :status="s.status" />
+        <StatusPill v-if="s" :status="s.status" :session="s" />
         <div class="ml-auto flex items-center gap-1.5 shrink-0">
           <UDropdownMenu :items="moreActions" :content="{ align: 'end' }">
             <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="More actions" />
@@ -778,8 +778,8 @@ const kindIcon = (k: string) => ({
             </div>
             <!-- Claude waits for you: at the bottom, by the reply box, like Claude Code's own prompt. It shrinks to
                  the room there is and scrolls inside, so Submit is in view in a short window too. -->
-            <div v-if="asking" :class="s.openApproval?.until ? 'min-h-60' : 'min-h-0'" class="shrink w-full max-h-[75%] flex flex-col rounded-xl border border-amber-300/70 dark:border-amber-400/30 overflow-hidden">
-              <div class="shrink-0 px-3 py-2 bg-amber-50 dark:bg-amber-400/10 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+            <div v-if="asking" :class="s.openApproval?.until ? 'min-h-60' : 'min-h-0'" class="shrink w-full max-h-[75%] flex flex-col rounded-xl border st-needs_approval st-ring overflow-hidden">
+              <div class="shrink-0 px-3 py-2 st-needs_approval st-soft text-xs font-semibold flex items-center gap-1.5">
                 <UIcon :name="s.openApproval?.toolName === 'AskUserQuestion' ? 'i-lucide-message-circle-question' : 'i-lucide-hand'" class="size-3.5" />
                 {{ s.openApproval?.toolName === 'AskUserQuestion' ? 'Claude is asking you' : 'Waiting for your approval' }}{{ s.openApproval?.until ? ', here or in Claude Code' : ' in Claude Code' }}
               </div>
@@ -952,7 +952,7 @@ const kindIcon = (k: string) => ({
                 <td class="px-3 py-2 font-mono text-xs text-muted max-w-[340px]"><span class="line-clamp-2 break-all" :title="t.input_summary ?? ''">{{ t.input_summary }}</span></td>
                 <td class="px-3 py-2 text-right tnum text-xs whitespace-nowrap">{{ t.ended_at ? formatDuration(t.duration_ms ?? (t.ended_at - t.started_at)) : formatDuration(now - t.started_at) }}</td>
                 <td class="px-3 py-2 text-xs whitespace-nowrap">
-                  <span v-if="!t.ended_at" class="text-teal-600 dark:text-teal-400 inline-flex items-center gap-1"><UIcon name="i-lucide-loader" class="size-3 obs-pulse" />running</span>
+                  <span v-if="!t.ended_at" class="st-running_tool st-ink inline-flex items-center gap-1"><UIcon name="i-lucide-loader" class="size-3 obs-pulse" />running</span>
                   <span v-else-if="t.ok === 0" class="text-red-600 dark:text-red-400 inline-flex items-center gap-1" :title="t.error ?? ''"><UIcon name="i-lucide-x" class="size-3" />failed</span>
                   <span v-else-if="t.ok === 1" class="text-green-700 dark:text-green-400 inline-flex items-center gap-1"><UIcon name="i-lucide-check" class="size-3" />ok</span>
                   <span v-else class="text-dimmed">closed</span>
@@ -967,9 +967,9 @@ const kindIcon = (k: string) => ({
         <div v-else-if="tab === 'tasks'" class="obs-card">
           <ul v-if="detail.tasks.length" class="divide-y divide-[var(--obs-border)]">
             <li v-for="t in detail.tasks" :key="t.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <UIcon :name="t.status === 'completed' ? 'i-lucide-circle-check' : t.status === 'in_progress' ? 'i-lucide-circle-dot' : 'i-lucide-circle'" class="size-4 shrink-0" :class="t.status === 'completed' ? 'text-green-600' : t.status === 'in_progress' ? 'text-lime-600 obs-pulse' : 'text-dimmed'" />
+              <UIcon :name="t.status === 'completed' ? 'i-lucide-circle-check' : t.status === 'in_progress' ? 'i-lucide-circle-dot' : 'i-lucide-circle'" class="size-4 shrink-0" :class="t.status === 'completed' ? 'text-green-600' : t.status === 'in_progress' ? 'text-[var(--obs-accent-mid)] obs-pulse' : 'text-dimmed'" />
               <span :class="t.status === 'completed' ? 'text-muted line-through' : 'text-highlighted'">{{ t.title }}</span>
-              <span v-if="t.status === 'in_progress'" class="ml-auto text-[11px] text-lime-700 dark:text-lime-300 font-medium">in progress</span>
+              <span v-if="t.status === 'in_progress'" class="ml-auto text-[11px] text-[var(--obs-accent-ink)] font-medium">in progress</span>
             </li>
           </ul>
           <p v-else class="p-8 text-center text-sm text-muted">Claude hasn't made a task list in this session.</p>

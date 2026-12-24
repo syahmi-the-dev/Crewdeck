@@ -107,7 +107,7 @@ function dragInspector(e: PointerEvent) {
   <div class="min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 h-12 shrink-0 flex items-center gap-3 sm:gap-5 px-4 border-b obs-border bg-[var(--obs-surface)]">
       <NuxtLink to="/" class="flex items-center gap-2 shrink-0" aria-label="Crewdeck home">
-        <svg viewBox="0 0 32 32" class="size-5" aria-hidden="true"><rect x="7" y="9.5" width="18" height="11.5" rx="4.5" fill="none" class="stroke-lime-600 dark:stroke-[#bef264]" stroke-width="2.2"/><path d="M16 9.5V6.2" fill="none" class="stroke-lime-600 dark:stroke-[#bef264]" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="5" r="1.7" class="fill-lime-600 dark:fill-[#bef264]"/><circle cx="12.4" cy="15.2" r="1.8" class="fill-lime-600 dark:fill-[#bef264]"/><circle cx="19.6" cy="15.2" r="1.8" class="fill-lime-600 dark:fill-[#bef264]"/><path d="M4.5 23.8h23l-2.6 4.2H7.1z" class="fill-lime-600 dark:fill-[#bef264]"/></svg>
+        <svg viewBox="0 0 32 32" class="size-5" aria-hidden="true"><rect x="7" y="9.5" width="18" height="11.5" rx="4.5" fill="none" class="stroke-[var(--obs-accent-mid)]" stroke-width="2.2"/><path d="M16 9.5V6.2" fill="none" class="stroke-[var(--obs-accent-mid)]" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="5" r="1.7" class="fill-[var(--obs-accent-mid)]"/><circle cx="12.4" cy="15.2" r="1.8" class="fill-[var(--obs-accent-mid)]"/><circle cx="19.6" cy="15.2" r="1.8" class="fill-[var(--obs-accent-mid)]"/><path d="M4.5 23.8h23l-2.6 4.2H7.1z" class="fill-[var(--obs-accent-mid)]"/></svg>
         <span class="hidden sm:block text-[13px] font-semibold tracking-tight text-highlighted">Crewdeck</span>
       </NuxtLink>
 
@@ -121,7 +121,7 @@ function dragInspector(e: PointerEvent) {
           :aria-current="isActive(item.to) ? 'page' : undefined"
         >
           {{ item.label }}
-          <span v-if="item.badge" class="min-w-4 h-4 px-1 rounded-sm text-[11px] font-semibold leading-4 text-center bg-amber-400 text-amber-950 tnum">{{ item.badge }}</span>
+          <span v-if="item.badge" class="min-w-4 h-4 px-1 rounded-sm text-[11px] font-semibold leading-4 text-center st-needs_approval st-pill tnum">{{ item.badge }}</span>
         </NuxtLink>
       </nav>
 
@@ -141,7 +141,7 @@ function dragInspector(e: PointerEvent) {
           </template>
         </UInput>
         <span class="flex items-center gap-1.5 text-xs text-muted" :title="live.connected ? `Live stream connected · last event ${lastEventLabel}` : 'Reconnecting to Crewdeck'">
-          <span class="obs-dot" :class="live.connected ? 'bg-lime-500 obs-pulse' : 'bg-orange-500'" aria-hidden="true" />
+          <span class="obs-dot" :class="live.connected ? 'bg-[var(--obs-accent-mid)] obs-pulse' : 'bg-orange-500'" aria-hidden="true" />
           <span class="hidden sm:inline">{{ live.connected ? 'Live' : 'Reconnecting…' }}</span>
         </span>
         <NewChatButton />

@@ -201,7 +201,7 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
           @click="statusFilter = t.statuses"
         >
           {{ t.label }}
-          <span class="tnum" :class="t.warn && t.n ? 'text-amber-700 dark:text-amber-400 font-semibold' : 'text-dimmed'">{{ t.n }}</span>
+          <span class="tnum" :class="t.warn && t.n ? 'st-needs_approval st-ink font-semibold' : 'text-dimmed'">{{ t.n }}</span>
         </button>
       </div>
 

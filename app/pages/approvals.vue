@@ -21,7 +21,7 @@ const recent = computed(() => (data.value?.recent ?? []).filter(a => outcome.val
     <header class="flex flex-wrap items-center gap-2 min-h-8">
       <h1 class="obs-page-title">Approvals</h1>
       <span class="ml-auto flex items-center gap-1.5 text-xs text-muted">
-        <span class="obs-dot" :class="settings?.remoteApproval ? 'bg-lime-500' : 'bg-stone-400 dark:bg-stone-600'" aria-hidden="true" />
+        <span class="obs-dot" :class="settings?.remoteApproval ? 'bg-[var(--obs-accent-mid)]' : 'bg-stone-400 dark:bg-stone-600'" aria-hidden="true" />
         Approve from the browser is {{ settings?.remoteApproval ? 'on' : 'off' }}
       </span>
       <button type="button" class="text-xs underline text-muted hover:text-highlighted cursor-pointer" @click="settingsOpen = true">Change</button>
@@ -33,7 +33,7 @@ const recent = computed(() => (data.value?.recent ?? []).filter(a => outcome.val
         <UIcon name="i-lucide-shield-check" class="size-4 text-green-700 dark:text-green-400" />Nothing is waiting for approval.
       </p>
       <div v-else class="space-y-3">
-        <article v-for="a in data.open" :key="a.id" class="obs-card !border-amber-500/50 p-3 space-y-3">
+        <article v-for="a in data.open" :key="a.id" class="obs-card st-needs_approval st-ring p-3 space-y-3">
           <div class="flex flex-wrap items-center gap-2.5 text-[13px]">
             <StatusPill status="needs_approval" />
             <span class="font-semibold text-highlighted">{{ a.project_name }}</span>

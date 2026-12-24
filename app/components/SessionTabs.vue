@@ -43,7 +43,7 @@ function close(id: string) {
 }
 const dot = (id: string) => {
   const s = live.value.sessions[id]
-  return s ? sessionMeta(s).dot : 'bg-stone-300 dark:bg-stone-600'
+  return s ? sessionMeta(s).dot : SESSION_STATUS.ended.dot
 }
 </script>
 

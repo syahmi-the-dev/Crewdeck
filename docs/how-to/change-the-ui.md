@@ -87,18 +87,20 @@ A setting the server must know goes in the `settings` table instead (see [settin
 
 ### Change a status colour
 
-A status's colour is set in more than one place. Change them together:
+Every default colour of a status is in one table in [main.css](../../app/assets/css/main.css): `.st-<status>`, light and dark.
 
-1. [status.ts](../../app/utils/status.ts): the pill, dot, edge and text classes of each status (and of Pausing).
-2. [CrewView.vue](../../app/components/CrewView.vue): `SESSION_RING` (card outline and circle border) and
-   `SESSION_FILL` (the solid fill behind the captain robot; `PAUSING_FILL` for Pausing). The fill is opaque in both
-   themes, so the card outline doesn't show through the circle. Keep border and fill
-   two shades of one hue (mostly 600 on 300 in light mode, 400 on 600 in dark; Thinking, Running and Needs approval have their own pairs). `agentCircle()` gives working subagents the same colours; `DONE_LOOK` has the finished ones.
-3. Running's teal is also written out in [SessionCard.vue](../../app/components/SessionCard.vue),
-   [SessionInspector.vue](../../app/components/SessionInspector.vue)
-   (Tool calls) and [projects/index.vue](../../app/pages/projects/index.vue): search `app/` for the old colour's name.
+1. Change its values there. `--st-fill` (behind the robot) and `--st-ring` (border of circle and card) are two shades of
+   one hue; `pill`/`on` are the filled label and its text, `dot` the dots, `ink` text on a plain surface.
+2. Use it in a component with the status and what it paints: `class="st-running_tool st-ink"`, or the classes of
+   `sessionMeta()` / `agentMeta()` in [status.ts](../../app/utils/status.ts). Never write a status's colour out in a component:
+   the user can change it (Settings → Colours).
+3. A new look needs a row in main.css, its key in `COLOR_STATUSES` in [colors.ts](../../app/utils/colors.ts) and its label in
+   `COLOR_LOOKS` in status.ts; Settings → Colours then lists it.
 4. Keep the three greens far apart: Thinking is yellow-green (lime), Running blue-green (teal), Completed dark green.
 5. Check light and dark mode: the robot must stay readable on the fill.
+
+For the accent use `--obs-accent` (outlines, selected things), `--obs-accent-ink` (text), `--obs-accent-mid` (small marks) or
+`--obs-accent-soft` (pale background), not a lime class. A `primary` solid `UButton` takes `--obs-btn`.
 
 ### Add a keyboard key on Live
 

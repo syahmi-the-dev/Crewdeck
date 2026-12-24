@@ -130,7 +130,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   pages/                 project, projects, history, analytics, approvals, settings
   components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, SessionTree,
                          CodePanel/CodeTree/CodeGit/CodeSearch/CodePalette, GalleryPanel/FilePreview, NewChatButton,
-                         Desk* (Rewind, Resume, Remote, Mcp), ApprovalPrompt, SettingsPanel, ClaudeSetup, MemoryFiles
+                         Desk* (Rewind, Resume, Remote, Mcp), ApprovalPrompt, SettingsPanel, ColorSettings, ClaudeSetup, MemoryFiles
   composables/           useHotkeys, useTriage, useCommandPicker, …   plugins/live.client.ts  snapshot + SSE
   utils/status.ts, format.ts, stableOrder.ts, symbols.ts            lib/codemirror.ts, robot.ts + robotMoves.ts (3D Crew robots)
 server/
@@ -160,7 +160,7 @@ start.cmd                         # host, see README: build if needed, run on ht
 npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
-npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed)
+npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours)
 npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319
@@ -215,7 +215,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 - Live updates must not move the user's selection or scroll; filters live in the URL query.
   Board cards and groups use `app/utils/stableOrder.ts`: an active one (working, or an event in
   the last 3 min) keeps its slot; quiet ones and newcomers settle into sorted order around it.
-- Status owns colour; agent type uses label + icon. Only exception: the project name badge (Crew, List) is filled with the project's colour, `projects.color` (chosen, or an automatic distinct hue given on first sight) else the palette file (`server/utils/palette.ts`), via `projectBadge()` in `app/utils/projectColor.ts` (ADR 0024, owner's request 2026-12-22). Charts: single series uses `--viz-series-1`.
+- Status owns colour; agent type uses label + icon. The user can change status colours, accent, buttons and background (ADR 0036): use `st-<status> st-ink/-pill/-dot/…` and `--obs-accent*` from `main.css`, never a written-out colour. Only exception: the project name badge (Crew, List) is filled with the project's colour, `projects.color` (chosen, or an automatic distinct hue given on first sight) else the palette file (`server/utils/palette.ts`), via `projectBadge()` in `app/utils/projectColor.ts` (ADR 0024, owner's request 2026-12-22). Charts: single series uses `--viz-series-1`.
 - Look: minimalist and boxy. `--ui-radius` is 0.1667rem so Nuxt UI's `rounded-md` is 4px; panels are `.obs-card`
   (4px, no shadow). Shared pieces in `main.css`: `.obs-page-title`, `.obs-panel-head`, `.obs-seg`, `.obs-table`, `.obs-dot`.
   Secondary controls go in a Filter popover or behind a "show more" row, not in the toolbar.

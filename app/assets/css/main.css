@@ -25,8 +25,11 @@
   --obs-shadow: none;
   --obs-selected: #eef0e9;
   --obs-accent: #a3e635;
-  --obs-accent-ink: #3f6212;
+  --obs-accent-mid: var(--color-lime-600); /* small marks: logo, live dot, meters */
+  --obs-accent-ink: #3f6212; /* accent-coloured text */
   --obs-accent-soft: #eef9d7;
+  --obs-btn: var(--ui-primary); /* main buttons; their text is black or white by itself */
+  --obs-btn-ink: oklch(from var(--obs-btn) calc((0.7 - l) * 1000) 0 0);
 
   /* chart roles (validated reference palette, slot 1 + text inks) */
   --viz-series-1: #257de0;
@@ -53,6 +56,7 @@
   --obs-shadow: none;
   --obs-selected: #1a1e17;
   --obs-accent: #bef264;
+  --obs-accent-mid: #bef264;
   --obs-accent-ink: #d9f99d;
   --obs-accent-soft: rgb(190 242 100 / 0.1);
 
@@ -101,6 +105,40 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum' 0; -webkit-font-smoothing: 
 .obs-table td { padding: 8px 12px; border-bottom: 1px solid var(--ui-border-muted); }
 .obs-table tbody tr:last-child td { border-bottom: 0; }
 .obs-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+
+/* Status owns colour: every colour of a status is in this one table, light then dark. Settings → Colours lays the user's
+   choice over it (app/utils/colors.ts). An element names its status (st-<status>) and what it paints:
+   st-fill behind the robot, st-ring border of circle and card, st-pill filled label, st-dot dot, st-ink text on a plain
+   surface, st-edge left edge of a card, st-soft pale box. */
+.st-needs_approval { --st-fill: var(--color-amber-300); --st-ring: var(--color-amber-500); --st-pill: var(--color-amber-400); --st-on: var(--color-amber-950); --st-dot: var(--color-amber-500); --st-ink: var(--color-amber-700); }
+.dark .st-needs_approval { --st-fill: var(--color-amber-500); --st-ring: var(--color-amber-300); --st-pill: var(--color-amber-400); --st-on: var(--color-amber-950); --st-dot: var(--color-amber-500); --st-ink: var(--color-amber-400); }
+.st-your_turn { --st-fill: var(--color-fuchsia-300); --st-ring: var(--color-fuchsia-600); --st-pill: var(--color-fuchsia-100); --st-on: var(--color-fuchsia-900); --st-dot: var(--color-fuchsia-400); --st-ink: var(--color-fuchsia-800); }
+.dark .st-your_turn { --st-fill: var(--color-fuchsia-600); --st-ring: var(--color-fuchsia-400); --st-pill: color-mix(in oklab, var(--color-fuchsia-400) 15%, transparent); --st-on: var(--color-fuchsia-200); --st-dot: var(--color-fuchsia-400); --st-ink: var(--color-fuchsia-300); }
+.st-thinking { --st-fill: var(--color-lime-300); --st-ring: var(--color-lime-600); --st-pill: var(--color-lime-100); --st-on: var(--color-lime-900); --st-dot: var(--color-lime-500); --st-ink: var(--color-lime-700); }
+.dark .st-thinking { --st-fill: var(--color-lime-500); --st-ring: var(--color-lime-300); --st-pill: color-mix(in oklab, var(--color-lime-400) 15%, transparent); --st-on: var(--color-lime-200); --st-dot: var(--color-lime-500); --st-ink: var(--color-lime-300); }
+.st-running_tool { --st-fill: var(--color-teal-400); --st-ring: var(--color-teal-700); --st-pill: var(--color-teal-100); --st-on: var(--color-teal-800); --st-dot: var(--color-teal-500); --st-ink: var(--color-teal-700); }
+.dark .st-running_tool { --st-fill: var(--color-teal-600); --st-ring: var(--color-teal-300); --st-pill: color-mix(in oklab, var(--color-teal-500) 20%, transparent); --st-on: var(--color-teal-300); --st-dot: var(--color-teal-500); --st-ink: var(--color-teal-400); }
+.st-completed { --st-fill: var(--color-green-700); --st-ring: var(--color-green-900); --st-pill: color-mix(in oklab, var(--color-green-800) 15%, transparent); --st-on: var(--color-green-900); --st-dot: var(--color-stone-400); --st-ink: var(--ui-text-muted); }
+.dark .st-completed { --st-fill: var(--color-green-900); --st-ring: var(--color-green-700); --st-pill: color-mix(in oklab, var(--color-green-900) 60%, transparent); --st-on: var(--color-green-500); --st-dot: var(--color-stone-500); --st-ink: var(--ui-text-muted); }
+.st-idle { --st-fill: var(--color-stone-200); --st-ring: var(--color-stone-400); --st-pill: var(--color-stone-100); --st-on: var(--color-stone-600); --st-dot: var(--color-stone-400); --st-ink: var(--ui-text-muted); }
+.dark .st-idle { --st-fill: var(--color-stone-700); --st-ring: var(--color-stone-500); --st-pill: color-mix(in oklab, var(--color-stone-500) 15%, transparent); --st-on: var(--color-stone-400); --st-dot: var(--color-stone-400); --st-ink: var(--ui-text-muted); }
+.st-ended { --st-fill: var(--color-stone-100); --st-ring: var(--color-stone-300); --st-pill: var(--color-stone-100); --st-on: var(--color-stone-500); --st-dot: var(--color-stone-300); --st-ink: var(--ui-text-muted); }
+.dark .st-ended { --st-fill: var(--color-stone-800); --st-ring: var(--color-stone-600); --st-pill: color-mix(in oklab, var(--color-stone-500) 10%, transparent); --st-on: var(--color-stone-400); --st-dot: var(--color-stone-300); --st-ink: var(--ui-text-muted); }
+.st-waiting_subagent { --st-fill: var(--color-sky-300); --st-ring: var(--color-sky-600); --st-pill: var(--color-sky-100); --st-on: var(--color-sky-800); --st-dot: var(--color-sky-500); --st-ink: var(--color-sky-700); }
+.dark .st-waiting_subagent { --st-fill: var(--color-sky-600); --st-ring: var(--color-sky-400); --st-pill: color-mix(in oklab, var(--color-sky-500) 15%, transparent); --st-on: var(--color-sky-300); --st-dot: var(--color-sky-500); --st-ink: var(--color-sky-400); }
+.st-pausing { --st-fill: var(--color-violet-300); --st-ring: var(--color-violet-600); --st-pill: var(--color-violet-100); --st-on: var(--color-violet-800); --st-dot: var(--color-violet-500); --st-ink: var(--color-violet-700); }
+.dark .st-pausing { --st-fill: var(--color-violet-600); --st-ring: var(--color-violet-400); --st-pill: color-mix(in oklab, var(--color-violet-500) 15%, transparent); --st-on: var(--color-violet-300); --st-dot: var(--color-violet-500); --st-ink: var(--color-violet-400); }
+.st-failed, .st-rate_limited { --st-fill: var(--color-red-300); --st-ring: var(--color-red-600); --st-pill: var(--color-red-100); --st-on: var(--color-red-800); --st-dot: var(--color-red-500); --st-ink: var(--color-red-700); }
+.dark .st-failed, .dark .st-rate_limited { --st-fill: var(--color-red-600); --st-ring: var(--color-red-400); --st-pill: color-mix(in oklab, var(--color-red-500) 15%, transparent); --st-on: var(--color-red-300); --st-dot: var(--color-red-500); --st-ink: var(--color-red-400); }
+.st-unresponsive { --st-fill: var(--color-orange-300); --st-ring: var(--color-orange-600); --st-pill: var(--color-orange-100); --st-on: var(--color-orange-800); --st-dot: var(--color-orange-500); --st-ink: var(--color-orange-700); }
+.dark .st-unresponsive { --st-fill: var(--color-orange-600); --st-ring: var(--color-orange-400); --st-pill: color-mix(in oklab, var(--color-orange-500) 15%, transparent); --st-on: var(--color-orange-300); --st-dot: var(--color-orange-500); --st-ink: var(--color-orange-400); }
+.st-fill { background-color: var(--st-fill); }
+.st-ring { border-color: var(--st-ring); }
+.st-pill { background-color: var(--st-pill); color: var(--st-on); }
+.st-dot { background-color: var(--st-dot); }
+.st-ink { color: var(--st-ink); }
+.st-edge { border-left: 3px solid var(--st-ring); }
+.st-soft { background-color: color-mix(in oklab, var(--st-dot) 10%, transparent); color: var(--st-ink); }
 
 /* The quiet buttons in the row under the message box (folder, mode, model, context). */
 .obs-chat-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 24px; padding: 0 7px; border-radius: 7px; font-size: 12px; white-space: nowrap; color: var(--ui-text-muted); cursor: pointer; }

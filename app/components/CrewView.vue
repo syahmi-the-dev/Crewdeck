@@ -1,39 +1,16 @@
 <script setup lang="ts">
-import type { AgentStatus, AgentView, SessionStatus, SessionView } from '#shared/types'
+import type { AgentView, SessionView } from '#shared/types'
 import { totalTokens } from '#shared/types'
 
 // Crew view: each session is a card with its main agent (Captain) in a profile circle and its subagents
 // (Bolts) on a bench, each animated by its status (CrewBot.vue). Same order as the list.
-// `highlightId`: the keyboard triage highlight (useTriage), a dashed neutral frame apart from the lime "last opened" outline.
+// `highlightId`: the keyboard triage highlight (useTriage), a dashed neutral frame apart from the accent-coloured "last opened" outline.
 const props = defineProps<{ sessions: SessionView[], highlightId?: string | null }>()
 const now = useNow()
 const { open } = useInspector()
 const active = useActiveSession()
 const FINISHED_SHOWN = 3
 const { masonry, setCardRef, cardStyle } = useMasonryGrid(80) // Matches gap-y-20 (5rem): 56px for -top-14 circle + 24px gap.
-
-// Status owns colour, in two shades of one hue: the border (circle and card) and the robot's background. Light mode: a pale
-// fill in a dark border; dark mode: a deep fill in a bright one. Both are opaque.
-const SESSION_RING: Record<SessionStatus, string> = {
-  thinking: 'border-lime-600 dark:border-lime-300', running_tool: 'border-teal-700 dark:border-teal-300', waiting_subagent: 'border-sky-600 dark:border-sky-400',
-  needs_approval: 'border-amber-500 dark:border-amber-300', your_turn: 'border-fuchsia-600 dark:border-fuchsia-400', failed: 'border-red-600 dark:border-red-400',
-  unresponsive: 'border-orange-600 dark:border-orange-400', idle: 'border-stone-400 dark:border-stone-500', ended: 'border-stone-300 dark:border-stone-600'
-}
-const SESSION_FILL: Record<SessionStatus, string> = {
-  thinking: 'bg-lime-300 dark:bg-lime-500', running_tool: 'bg-teal-400 dark:bg-teal-600', waiting_subagent: 'bg-sky-300 dark:bg-sky-600',
-  needs_approval: 'bg-amber-300 dark:bg-amber-500', your_turn: 'bg-fuchsia-300 dark:bg-fuchsia-600', failed: 'bg-red-300 dark:bg-red-600',
-  unresponsive: 'bg-orange-300 dark:bg-orange-600', idle: 'bg-stone-200 dark:bg-stone-700', ended: 'bg-stone-100 dark:bg-stone-800'
-}
-const PAUSING_FILL = 'bg-violet-300 dark:bg-violet-600'
-// A subagent's circle: the main agent's colours for the same state; finished ones stay quiet.
-const DONE_LOOK: Partial<Record<AgentStatus, string>> = {
-  completed: 'border-green-900 bg-green-700 dark:border-green-700 dark:bg-green-900',
-  stopped: `${SESSION_RING.ended} ${SESSION_FILL.ended}`
-}
-function agentCircle(a: AgentView): string {
-  const s = a.status === 'working' ? (a.currentTool ? 'running_tool' : 'thinking') : a.status === 'needs_approval' ? 'needs_approval' : 'failed'
-  return DONE_LOOK[a.status] ?? `${SESSION_RING[s]} ${SESSION_FILL[s]}`
-}
 
 // A working subagent acts out its current tool; with none open it thinks.
 function activity(tool: string | null): string {
@@ -71,8 +48,6 @@ const cards = computed(() => props.sessions.map((s) => {
   return {
     s,
     meta: sessionMeta(s),
-    ring: isPausing(s) ? PAUSING_RING : SESSION_RING[s.status] ?? SESSION_RING.idle,
-    fill: isPausing(s) ? PAUSING_FILL : SESSION_FILL[s.status] ?? SESSION_FILL.idle,
     agents: [...live, ...done.slice(0, FINISHED_SHOWN)],
     hidden: Math.max(0, done.length - FINISHED_SHOWN),
     total: subs.length,
@@ -94,10 +69,10 @@ const cards = computed(() => props.sessions.map((s) => {
       :data-session-id="c.s.id"
       :style="cardStyle(c.s.id)"
       class="obs-enter relative min-w-0 pt-16 flex flex-col rounded-md border-2 bg-[var(--obs-surface)] transition-colors duration-500 scroll-mt-16 scroll-mb-4"
-      :class="[c.ring, c.s.id === active ? 'outline-2 outline-offset-4 outline-[var(--obs-accent)] shadow-[0_0_0_6px_var(--obs-accent-soft)]' : '']"
+      :class="[c.meta.ring, c.s.id === active ? 'outline-2 outline-offset-4 outline-[var(--obs-accent)] shadow-[0_0_0_6px_var(--obs-accent-soft)]' : '']"
       :aria-current="c.s.id === active ? 'true' : undefined"
     ><!-- Not .obs-card: its unlayered border colour would beat the status ring class. The outline matches the robot circle. -->
-      <!-- Keyboard highlight: outside the lime outline and its glow, under the profile circle (drawn later). -->
+      <!-- Keyboard highlight: outside the accent outline and its glow, under the profile circle (drawn later). -->
       <span v-if="c.s.id === highlightId" class="pointer-events-none absolute -inset-2.5 rounded-lg border-2 border-dashed border-[var(--ui-text-highlighted)]" aria-hidden="true" />
       <!-- Top corners, beside the profile circle: model + effort (left), project and source (right). -->
       <div class="absolute top-2 inset-x-2 flex justify-between items-start gap-2 text-[11px]">
@@ -114,11 +89,11 @@ const cards = computed(() => props.sessions.map((s) => {
       <button
         type="button"
         class="absolute -top-14 left-1/2 -ml-14 size-28 rounded-full border-4 bg-[var(--obs-surface)] overflow-hidden cursor-pointer transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--obs-accent)]"
-        :class="c.ring"
+        :class="c.meta.ring"
         :aria-label="`${c.s.projectName} session, ${c.meta.label}.${c.s.id === highlightId ? ' Keyboard highlight.' : ''} Open details.`"
         @click="open(c.s.id)"
       >
-        <span class="block size-full" :class="c.fill"><CrewBot kind="captain" :state="c.s.status" /></span>
+        <span class="block size-full" :class="c.meta.fill"><CrewBot kind="captain" :state="c.s.status" /></span>
       </button>
 
       <!-- Inset focus ring: the browser's default ring sits outside the button and paints over the card outline. -->
@@ -129,7 +104,7 @@ const cards = computed(() => props.sessions.map((s) => {
         <span class="flex items-center gap-1.5 min-w-0 max-w-full mt-1">
           <span class="truncate text-[15px] font-semibold text-highlighted">{{ c.s.title || c.s.currentTask || 'No task yet' }}</span>
         </span>
-        <span class="text-[13px] truncate max-w-full" :class="c.s.status === 'failed' ? 'text-red-700 dark:text-red-400' : 'text-toned'">{{ sessionPhase(c.s, now) }}</span>
+        <span class="text-[13px] truncate max-w-full" :class="c.s.status === 'failed' ? c.meta.text : 'text-toned'">{{ sessionPhase(c.s, now) }}</span>
       </button>
       <div v-if="c.s.status === 'needs_approval' && c.s.openApproval?.until" class="px-4 pb-3 flex justify-center">
         <ApprovalButtons :approval="c.s.openApproval" :session-id="c.s.id" />
@@ -147,7 +122,7 @@ const cards = computed(() => props.sessions.map((s) => {
             :aria-label="`${titleCase(a.type)}: ${agentMeta(a).label}. Open details.`"
             @click="open(c.s.id, 'overview', a.id)"
           >
-            <span class="size-16 rounded-full border-[3px] overflow-hidden transition-colors duration-500 group-hover:brightness-95" :class="agentCircle(a)">
+            <span class="size-16 rounded-full border-[3px] overflow-hidden transition-colors duration-500 group-hover:brightness-95" :class="[agentMeta(a).ring, agentMeta(a).fill]">
               <CrewBot kind="bolt" :state="boltState(a)" :color="headColor(a.type)" />
             </span>
             <span class="max-w-full truncate text-[11px] font-medium text-toned">{{ titleCase(a.type) }}</span>

@@ -137,8 +137,8 @@ const rows = computed(() => (showQuiet.value || quiet.value.length === sorted.va
                   <div class="text-[11px] font-mono text-dimmed truncate" :title="p.path">{{ p.path }}</div>
                 </template>
               </td>
-              <td class="text-right tnum" :class="p.working ? 'text-teal-700 dark:text-teal-400 font-medium' : 'text-dimmed'">{{ p.working }}</td>
-              <td class="text-right tnum" :class="p.attention ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-dimmed'">{{ p.attention }}</td>
+              <td class="text-right tnum" :class="p.working ? 'st-running_tool st-ink font-medium' : 'text-dimmed'">{{ p.working }}</td>
+              <td class="text-right tnum" :class="p.attention ? 'st-needs_approval st-ink font-medium' : 'text-dimmed'">{{ p.attention }}</td>
               <td class="text-right tnum">{{ p.sessions }}</td>
               <td class="text-right tnum">{{ formatTokens(p.tokens) }}</td>
               <td class="text-right text-xs text-muted tnum whitespace-nowrap">{{ formatAgo(p.lastActivityAt, now) }}</td>

@@ -77,7 +77,7 @@ function relPath(file: string, root: string) {
                   <tr v-for="s in recent" :key="s.id" class="border-b obs-border last:border-0 hover:bg-elevated/50 cursor-pointer" @click="open(s.id)">
                     <td class="px-4 py-2 text-xs text-muted whitespace-nowrap tnum">{{ formatDateTime(s.startedAt) }}</td>
                     <td class="px-4 py-2 max-w-[420px]"><span class="line-clamp-1 text-highlighted">{{ s.title || s.lastPrompt || s.currentTask || '—' }}</span></td>
-                    <td class="px-4 py-2"><StatusPill :status="s.status" size="xs" /></td>
+                    <td class="px-4 py-2"><StatusPill :status="s.status" :session="s" size="xs" /></td>
                     <td class="px-4 py-2 text-right tnum text-xs">{{ formatDuration((s.endedAt ?? s.lastEventAt) - s.startedAt) }}</td>
                     <td class="px-4 py-2 text-right tnum text-xs">{{ formatTokens(s.tokens.input + s.tokens.output + s.tokens.cacheRead + s.tokens.cacheWrite) }}</td>
                   </tr>

@@ -135,7 +135,7 @@ async function renderMermaid(src: string, dark: boolean): Promise<string | null>
 .obs-md :deep(ul) { list-style: disc; padding-left: 1.25rem; }
 .obs-md :deep(ol) { list-style: decimal; padding-left: 1.25rem; }
 .obs-md :deep(li + li) { margin-top: 0.2em; }
-.obs-md :deep(a) { color: var(--obs-accent); text-decoration: underline; text-underline-offset: 2px; }
+.obs-md :deep(a) { color: var(--obs-accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .obs-md :deep(a.obs-code-link) { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--obs-accent); cursor: pointer; }
 .obs-md :deep(a.obs-code-link:hover) { text-decoration-style: solid; }
 .obs-md :deep(code) { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--ui-bg-elevated); }

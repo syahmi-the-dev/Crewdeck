@@ -59,7 +59,7 @@ async function dismiss() {
         <RemoteBadge :session="s" />
         <span class="ml-auto shrink-0" :class="meta.text">{{ meta.label }}<template v-if="waitingFor(s, now)"> · <span :class="waitingFor(s, now)!.long ? 'font-bold underline' : ''" :title="`Waiting for you since ${formatClock(s.statusSince, true)}`">{{ waitingFor(s, now)!.text }}</span></template></span>
       </span>
-      <span class="pl-4 text-xs truncate" :class="s.status === 'failed' ? 'text-red-700 dark:text-red-400' : 'text-muted'">{{ phase }}</span>
+      <span class="pl-4 text-xs truncate" :class="s.status === 'failed' ? meta.text : 'text-muted'">{{ phase }}</span>
       <span class="pl-4 flex items-center gap-1.5 text-[11px] text-dimmed tnum min-w-0">
         <span v-if="modelEffort" class="shrink-0 rounded-md border obs-border bg-elevated px-1.5 leading-4 text-toned whitespace-nowrap">{{ modelEffort }}</span>
         <span class="truncate">{{ facts }}</span>

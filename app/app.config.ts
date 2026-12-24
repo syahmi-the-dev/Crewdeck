@@ -4,6 +4,10 @@ export default defineAppConfig({
       primary: 'lime',
       neutral: 'stone'
     },
+    // The main buttons have their own colour (Settings → Colours), with text that stays readable on it.
+    button: {
+      compoundVariants: [{ color: 'primary', variant: 'solid', class: 'text-(--obs-btn-ink) bg-(--obs-btn) hover:bg-(--obs-btn)/75 active:bg-(--obs-btn)/75 disabled:bg-(--obs-btn) aria-disabled:bg-(--obs-btn)' }]
+    },
     // Boxy controls to match the 4px corners everywhere else.
     switch: {
       slots: { base: 'rounded-sm', thumb: 'rounded-[2px]' }

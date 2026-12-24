@@ -25,6 +25,9 @@ Sources: [reducer.ts](../../server/utils/reducer.ts) (transitions), [observer.ts
 The dashboard shows `working` as **Running** while a tool call is open and as **Thinking** otherwise
 (`agentMeta()` in [status.ts](../../app/utils/status.ts)); the stored status stays `working`.
 
+Two looks are not stored statuses either (`sessionMeta()`): **Pausing** (a Pause is under way) and **Rate limited** (Failed, with a
+`rate_limit` reason). Filters, counts and History treat a rate-limited session as Failed.
+
 ## Timers
 
 Run every 15 seconds. The 10 and 30 minute values come from Settings (`unresponsiveMinutes`, `idleMinutes`).
