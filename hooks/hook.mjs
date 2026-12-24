@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 
-const VERSION = 13
+const VERSION = 14
 const here = dirname(fileURLToPath(import.meta.url))
 
 function loadConfig() {
@@ -58,6 +58,11 @@ function detectSource() {
   const term = (e.TERM_PROGRAM || '').toLowerCase()
   if (entry.includes('desktop')) return 'Desktop'
   if (term.includes('antigravity') || Object.keys(e).some(k => k.toUpperCase().startsWith('ANTIGRAVITY'))) return 'Antigravity'
+  // VS Code and the editors made from it set the same variables; the paths in them say which one it is.
+  const paths = Object.keys(e).filter(k => k.toUpperCase().startsWith('VSCODE_')).map(k => e[k]).join('\n')
+  if (/antigravity/i.test(paths)) return 'Antigravity'
+  if (e.CURSOR_TRACE_ID || /[\\/]cursor(\.app)?[\\/]/i.test(paths)) return 'Cursor'
+  if (/microsoft vs code|visual studio code|[\\/]code[\\/]/i.test(paths)) return 'VS Code'
   if (entry.includes('vscode') || entry.includes('ide') || e.VSCODE_PID || e.VSCODE_IPC_HOOK || e.VSCODE_IPC_HOOK_CLI || term === 'vscode') return 'Antigravity'
   if (entry === 'cli' || e.WT_SESSION || term) return 'Terminal'
   return entry || 'unknown'

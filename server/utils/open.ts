@@ -6,12 +6,17 @@ import { spawn, spawnSync, type SpawnOptions } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-// IDE launchers, tried in order; the first whose CLI exists wins. Each is a VS Code-style CLI: "." with the folder as
+// IDE launchers, tried in order: the session's own IDE first (`source`), then the first whose CLI exists. Each is a VS Code-style CLI: "." with the folder as
 // the working directory opens that folder's window, or focuses it when it is already open.
 // Add another IDE's CLI here (name + full path of its launcher); PRs welcome.
-const IDE_LAUNCHERS: { name: string, path: () => string | null }[] = [
-  { name: 'Antigravity IDE', path: () => process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity IDE', 'bin', 'antigravity-ide.cmd') : null },
+const inPrograms = (...parts: string[]) => [process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs'), process.env.ProgramFiles]
+  .flatMap(dir => dir ? [join(dir, ...parts)] : [])
+const IDE_LAUNCHERS: { name: string, source: string, paths: () => string[] }[] = [
+  { name: 'Antigravity IDE', source: 'Antigravity', paths: () => inPrograms('Antigravity IDE', 'bin', 'antigravity-ide.cmd') },
+  { name: 'VS Code', source: 'VS Code', paths: () => inPrograms('Microsoft VS Code', 'bin', 'code.cmd') },
+  { name: 'Cursor', source: 'Cursor', paths: () => inPrograms('cursor', 'resources', 'app', 'bin', 'cursor.cmd') },
 ]
+const ownFirst = <T extends { source: string }>(list: T[], source: string) => [...list].sort((a, b) => Number(b.source === source) - Number(a.source === source))
 
 const SESSION_ID_RE = /^[0-9a-f-]{36}$/i
 // Without Windows Terminal: Start-Process gives the Command Prompt a console of its own; folder and id arrive as env vars.
@@ -39,22 +44,25 @@ export async function openInBrowser(href: string): Promise<void> {
   await launch('explorer.exe', [href.replaceAll(',', '%2C')], {})
 }
 
-// macOS app names, tried in order (`open -a`).
-const MAC_IDES = ['Antigravity IDE', 'Antigravity']
+// macOS app names (`open -a`), tried like IDE_LAUNCHERS.
+const MAC_IDES = [
+  { name: 'Antigravity IDE', source: 'Antigravity' }, { name: 'Antigravity', source: 'Antigravity' },
+  { name: 'Visual Studio Code', source: 'VS Code' }, { name: 'Cursor', source: 'Cursor' },
+]
 
-async function openIde(folder: string): Promise<string> {
+async function openIde(folder: string, source: string): Promise<string> {
   if (isMac) {
-    for (const name of MAC_IDES) if (await macOpen(['-a', name, folder]).then(() => true, () => false)) return name
-    throw createError({ statusCode: 422, statusMessage: 'Antigravity was not found in Applications' })
+    for (const { name } of ownFirst(MAC_IDES, source)) if (await macOpen(['-a', name, folder]).then(() => true, () => false)) return name
+    throw createError({ statusCode: 422, statusMessage: 'No IDE found in Applications (looked for Antigravity, VS Code and Cursor)' })
   }
-  for (const ide of IDE_LAUNCHERS) {
-    const cli = ide.path()
-    if (!cli || !existsSync(cli) || cli.includes('"')) continue
+  for (const ide of ownFirst(IDE_LAUNCHERS, source)) {
+    const cli = ide.paths().find(path => existsSync(path) && !path.includes('"'))
+    if (!cli) continue
     // A .cmd launcher needs cmd.exe; its path is ours (from the environment), the folder is only the cwd.
     await launch(`"${cli}" .`, [], { cwd: folder, shell: true, windowsHide: true })
     return ide.name
   }
-  throw createError({ statusCode: 422, statusMessage: 'Antigravity IDE not found (looked for %LOCALAPPDATA%\\Programs\\Antigravity IDE\\bin\\antigravity-ide.cmd)' })
+  throw createError({ statusCode: 422, statusMessage: 'No IDE found (looked for Antigravity IDE, VS Code and Cursor in their usual folders)' })
 }
 
 async function openTerminal(folder: string, resumeId?: string): Promise<string> {
@@ -86,15 +94,15 @@ async function openTerminal(folder: string, resumeId?: string): Promise<string> 
 export async function openSessionOnHost(id: string, target: unknown): Promise<{ ok: true, opened: string }> {
   if (target !== 'ide' && target !== 'terminal' && target !== 'resume') throw createError({ statusCode: 400, statusMessage: 'target must be ide, terminal or resume' })
   if (process.platform !== 'win32' && !isMac) throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows and macOS only' })
-  const s = useDb().prepare('SELECT s.status, COALESCE(s.cwd, p.root_path) AS root_path FROM sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?')
-    .get(id) as { status: string, root_path: string } | undefined
+  const s = useDb().prepare('SELECT s.status, s.source, COALESCE(s.cwd, p.root_path) AS root_path FROM sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?')
+    .get(id) as { status: string, source: string | null, root_path: string } | undefined
   if (!s) throw createError({ statusCode: 404, statusMessage: 'Session not found' })
   const folder = s.root_path
   // A local drive path only: cmd.exe can't run in a UNC folder, and network paths would send Windows credentials.
   if (!(isMac ? /^\/(?!\/)/ : /^[a-z]:[\\/]/i).test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
   if (!existsSync(folder) || !statSync(folder).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${folder}` })
 
-  if (target === 'ide') return { ok: true, opened: await openIde(folder) }
+  if (target === 'ide') return { ok: true, opened: await openIde(folder, s.source ?? '') }
   if (target === 'terminal') return { ok: true, opened: await openTerminal(folder) }
   if (s.status !== 'ended' || deskView(id)?.alive) {
     throw createError({ statusCode: 409, statusMessage: 'Only an ended session can be resumed here: one still open (even idle) would get a second Claude Code client' })

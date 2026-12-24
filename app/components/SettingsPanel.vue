@@ -229,7 +229,7 @@ function resetSection() {
               <div v-if="form.remoteApproval" class="rounded-md border obs-border bg-[var(--ui-bg)] divide-y divide-[var(--ui-border-muted)]">
                 <div class="flex items-center gap-4 px-3 py-2.5">
                   <div class="flex-1 min-w-0">
-                    <div class="text-highlighted">{{ tr('Antigravity and Desktop: wait until answered') }}</div>
+                    <div class="text-highlighted">{{ tr('IDE and Desktop: wait until answered') }}</div>
                     <div class="text-xs text-muted">{{ tr('Up to 1 hour. Their own prompt shows alongside.') }}</div>
                   </div>
                   <USwitch v-model="form.remoteApprovalLong" size="sm" :aria-label="tr('Wait until answered')" />
@@ -242,7 +242,7 @@ function resetSection() {
               </div>
               <details class="text-xs text-muted">
                 <summary class="cursor-pointer hover:text-highlighted">{{ tr('How it works') }}</summary>
-                <p class="mt-1.5 max-w-prose">{{ tr('When a tool needs permission, the hook waits for Approve once or Deny. In Antigravity and the Desktop app the normal prompt shows at the same time and whichever answers first wins. In a terminal session the prompt may only appear after the wait ends, then it is left to the prompt in Claude Code.') }} {{ tr('Needs the hook from') }} <code class="font-mono">node hooks/install.mjs</code> {{ tr('run after this feature was added.') }}</p>
+                <p class="mt-1.5 max-w-prose">{{ tr('When a tool needs permission, the hook waits for Approve once or Deny. In an IDE and the Desktop app the normal prompt shows at the same time and whichever answers first wins. In a terminal session the prompt may only appear after the wait ends, then it is left to the prompt in Claude Code.') }} {{ tr('Needs the hook from') }} <code class="font-mono">node hooks/install.mjs</code> {{ tr('run after this feature was added.') }}</p>
               </details>
             </section>
 

@@ -43,8 +43,8 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
   still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative.
 - **Keyboard triage.** On Live, `j`/`k` move through the sessions that need you, `Enter` opens one, `r` replies,
   `a`/`d` approve once or deny, `?` lists the keys.
-- **Jump to the session.** From a session's ⋯ menu: open its folder in the IDE (Antigravity IDE for now; other IDEs
-  welcome as a pull request, see `server/utils/open.ts`), open a terminal there, or resume an ended session in a
+- **Jump to the session.** From a session's ⋯ menu: open its folder in the IDE (Antigravity IDE, VS Code or
+  Cursor; others welcome as a pull request, see [how](docs/how-to/add-an-ide-launcher.md)), open a terminal there, or resume an ended session in a
   terminal.
 - **Session panel.** The conversation drawn like Claude Code (your messages, Claude's replies, tool calls with short
   results, diffs of code changes, code in colour, tidy JSON), the current task, "n of m tasks" from Claude's own task

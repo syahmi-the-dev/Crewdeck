@@ -171,8 +171,8 @@ a block that doesn't parse (still streaming, or broken) stays as code.
   queue, Enter/o open, r reply, a/d approve once/deny (same rules as ApprovalButtons: `a` opens a request that is more than its line), ? help, Esc clear. Ignored
   while typing, in dialogs/menus and while the slide-over is open. Highlight: `highlightId` (Crew) / `highlighted` (row).
 - **Jump to session** (`server/utils/open.ts`, `POST /api/sessions/:id/open` `{target}`, `requireDashboardOrigin`):
-  `ide` opens the folder in an IDE from `IDE_LAUNCHERS` (only Antigravity IDE: the owner's only IDE, 2026-12-18; other
-  IDEs come as PRs adding a launcher), `terminal` a Windows Terminal tab there (cmd fallback), `resume` `claude --resume`
+  `ide` opens the folder in an IDE from `IDE_LAUNCHERS`: the session's own (`sessions.source`) first, then the first that is
+  installed (Antigravity IDE, VS Code, Cursor; the last two since 2026-12-25, not tried on a PC that has them), `terminal` a Windows Terminal tab there (cmd fallback), `resume` `claude --resume`
   in a terminal, only for Ended sessions (409: an open session would get a second client). Folder and id validated.
   Testing it opens real windows: don't call `ide`/`terminal` from tests (the replay sample folders may exist).
 - Crew circles: solid status-colour fill (`SESSION_FILL` in CrewView.vue, owner's request 2026-12-18; since 2026-12-23 subagents too, with the border in another shade, `SESSION_RING`), not the

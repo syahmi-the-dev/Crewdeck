@@ -132,5 +132,5 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 - Tray badge (`start.cmd` opens the dashboard in its own app window; the "(n)" title count and Windows notifications
   cover alerts so far).
 - One shared SSE stream across tabs (only needed with 6 or more dashboard tabs open).
-- Open in IDE for IDEs other than the Antigravity IDE (add a launcher: [ADR 0020](decisions/0020-open-in-ide-antigravity-only.md)).
+- Open in IDE for IDEs other than the Antigravity IDE, VS Code and Cursor ([add a launcher](../how-to/add-an-ide-launcher.md)); VS Code and Cursor have not been tried on a PC that has them.
 - A setting for the 12 h Failed to Idle timer (Dismiss covers it).

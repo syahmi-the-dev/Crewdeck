@@ -12,7 +12,7 @@
     "observer:install": "node hooks/install.mjs",
     "replay": "node scripts/replay.mjs",
     "test:update": "node scripts/update.test.mjs",
-    "test": "node scripts/i18n.mjs && node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs && node scripts/safety.test.mjs && node scripts/colors.test.mjs && node scripts/crewTheme.test.mjs && node scripts/chatText.test.mjs"
+    "test": "node scripts/i18n.mjs && node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs && node scripts/hookSource.test.mjs && node scripts/safety.test.mjs && node scripts/colors.test.mjs && node scripts/crewTheme.test.mjs && node scripts/chatText.test.mjs"
   },
   "dependencies": {
     "@codemirror/language-data": "^6.5.2",

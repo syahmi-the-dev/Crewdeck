@@ -1,7 +1,7 @@
 # 0020. "Open in IDE" supports only the Antigravity IDE, through a list other IDEs can join
 
 - **Status:** Accepted
-- **Date:** 2026-12-18
+- **Date:** 2026-12-18; VS Code and Cursor added 2026-12-25 (owner's request, before the public release), not tried on a PC that has them
 - **Sources:** owner's decision, conversation of 2026-12-18; uncommitted working tree of 2026-12-18;
   `server/utils/open.ts`, `server/api/sessions/[id]/open.post.ts`, `app/components/SessionInspector.vue`
 

@@ -21,7 +21,7 @@ const { data: health } = useFetch('/api/health')
       </li>
       <li class="rounded-xl border obs-border p-4">
         <div class="obs-label">{{ tr('2 · Start a session') }}</div>
-        <p class="mt-2 text-xs text-muted">{{ tr('Open Claude Code in any Antigravity workspace and send a message. Sessions already open report on their next event.') }}</p>
+        <p class="mt-2 text-xs text-muted">{{ tr('Open Claude Code in any folder and send a message. Sessions already open report on their next event.') }}</p>
       </li>
       <li class="rounded-xl border obs-border p-4">
         <div class="obs-label">{{ tr('3 · Check the connection') }}</div>

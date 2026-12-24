@@ -128,8 +128,8 @@ Each session has one notification at a time (the tag is the session id). Why a s
 closes, the toasts help while that window is minimised or behind others, or with `start.cmd --no-window`.
 
 From a session's ⋯ menu the server can also open the session's folder in the IDE or a terminal, or resume an ended
-session in a terminal ([open.ts](../../server/utils/open.ts)). Only the Antigravity IDE is supported, through a list
-that other IDEs can join: [ADR 0020](decisions/0020-open-in-ide-antigravity-only.md).
+session in a terminal ([open.ts](../../server/utils/open.ts)). The session's own IDE is tried first (Antigravity IDE,
+VS Code, Cursor), through a list that other IDEs can join: [ADR 0020](decisions/0020-open-in-ide-antigravity-only.md).
 
 ## Why tokens come from transcripts
 

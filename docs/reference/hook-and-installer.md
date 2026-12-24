@@ -69,7 +69,10 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 |---|---|
 | `Desk` | `OBSERVER_DESK` is set (a chat started by New Chat). |
 | `Desktop` | `CLAUDE_CODE_ENTRYPOINT` contains `desktop`. |
-| `Antigravity` | `TERM_PROGRAM` contains `antigravity`, or any `ANTIGRAVITY*` variable is set; also VS Code-style hosts (`CLAUDE_CODE_ENTRYPOINT` contains `vscode` or `ide`, `VSCODE_PID`, `VSCODE_IPC_HOOK`, `VSCODE_IPC_HOOK_CLI`, `TERM_PROGRAM=vscode`). |
+| `Antigravity` | `TERM_PROGRAM` contains `antigravity`, any `ANTIGRAVITY*` variable is set, or a path in a `VSCODE_*` variable names it. |
+| `Cursor` | `CURSOR_TRACE_ID` is set, or a path in a `VSCODE_*` variable has a `Cursor` folder. |
+| `VS Code` | A path in a `VSCODE_*` variable names VS Code (`Microsoft VS Code`, `Visual Studio Code`, or a `Code` folder). |
+| `Antigravity` | Another VS Code-style host that doesn't say which (`CLAUDE_CODE_ENTRYPOINT` contains `vscode` or `ide`, `VSCODE_PID`, `VSCODE_IPC_HOOK`, `VSCODE_IPC_HOOK_CLI`, `TERM_PROGRAM=vscode`). |
 | `Terminal` | `CLAUDE_CODE_ENTRYPOINT` is `cli`, or `WT_SESSION` or `TERM_PROGRAM` is set. |
 | the entrypoint, else `unknown` | Anything else. |
 
