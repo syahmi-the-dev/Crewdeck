@@ -29,10 +29,29 @@ if (existsSync(join(root, '.env'))) {
 const PORT = Number(env.OBSERVER_PORT) || 4317
 
 const HOST_PORT = Number(env.OBSERVER_DESK_HOST_PORT) || PORT - 1
+const url = `http://127.0.0.1:${PORT}/`
+const local = env.LOCALAPPDATA || join(env.USERPROFILE || root, 'AppData', 'Local')
+// The window: its own Edge profile, so closing it ends the desk. A copy with its own data folder needs its own profile
+// too: Edge hands a second window on one profile to the first and exits, which looks like "window closed" here.
+const openWindow = (home, opts) => {
+  const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+  const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
+  return edge && spawn(edge, [`--app=${url}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
+}
+
 const isFree = port => new Promise((resolve) => {
   const s = createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)))
   s.listen(port, '127.0.0.1')
 })
+const running = await fetch(`${url}api/health`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).catch(() => null)
+if (running?.name === 'Crewdeck') {
+  say(`Crewdeck is already running on ${url}`)
+  if (!args.includes('--no-window')) {
+    env.OBSERVER_DATA_DIR ||= join(local, 'the-observer', 'data')
+    openWindow(join(local, 'the-observer'), { detached: true })?.unref()
+  }
+  process.exit(0)
+}
 if (!(await isFree(HOST_PORT))) {
   say(`Port ${HOST_PORT} (the chat host) is in use: is Crewdeck already running? Set OBSERVER_DESK_HOST_PORT to use another.`)
   process.exit(1)
@@ -45,7 +64,6 @@ if (!(await isFree(PORT))) {
 
 // Data (SQLite) and the window's Edge profile. Until 2026-12-20 the folder was "the-observer-desk": moved once, here,
 // after the port checks (so no running copy holds it); if the move fails the old folder stays in use.
-const local = env.LOCALAPPDATA || join(env.USERPROFILE || root, 'AppData', 'Local')
 let home = join(local, 'the-observer')
 const oldHome = join(local, 'the-observer-desk')
 if (!existsSync(home) && existsSync(oldHome)) {
@@ -139,7 +157,6 @@ function startServer() {
 }
 startServer()
 
-const url = `http://127.0.0.1:${PORT}/`
 for (let i = 0; i < 60; i++) {
   try { if ((await fetch(`${url}api/health`)).ok) break } catch {}
   await new Promise(r => setTimeout(r, 500))
@@ -147,8 +164,6 @@ for (let i = 0; i < 60; i++) {
 say(`Crewdeck on ${url}`)
 if (args.includes('--no-window')) await new Promise(() => {})
 
-// Its own Edge profile: a separate window and taskbar entry, and closing it ends the desk.
-const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
-if (!edge) { say('Edge not found: open the URL above in a browser. Ctrl+C stops.'); await new Promise(() => {}) }
-const win = spawn(edge, [`--app=${url}`, `--user-data-dir=${join(home, 'edge-profile')}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore' })
+const win = openWindow(home)
+if (!win) { say('Edge not found: open the URL above in a browser. Ctrl+C stops.'); await new Promise(() => {}) }
 win.on('exit', () => { say('Window closed.'); stop() })

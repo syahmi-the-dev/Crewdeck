@@ -280,6 +280,10 @@ const section = ref('general')
     </div>
 
     <div class="flex items-center gap-2 px-4 py-2.5 border-t obs-border shrink-0">
+      <!-- A link, not Ko-fi's widget script: no outside code may run on this page, it can approve Claude's actions. -->
+      <a href="https://ko-fi.com/G2X12D1B8W" target="_blank" rel="noopener noreferrer" class="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#72a4f2] px-2.5 text-xs font-medium text-stone-950 hover:brightness-110">
+        <UIcon name="i-lucide-coffee" class="size-3.5" />Support me on Ko-fi
+      </a>
       <span v-if="dirty" class="flex items-center gap-1.5 text-xs text-muted"><span class="size-1.5 rounded-[1px] bg-amber-500" />Unsaved changes</span>
       <div class="ml-auto flex gap-2">
         <UButton v-if="dirty" size="sm" color="neutral" variant="outline" @click="discard">Discard</UButton>

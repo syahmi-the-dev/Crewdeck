@@ -12,13 +12,24 @@ const open = ref(false)
 const limit = computed(() => props.context.compactAt ?? props.context.max)
 const pct = computed(() => Math.min(100, Math.round(props.context.used / limit.value * 100)))
 const tone = computed(() => pct.value >= 90 ? 'text-red-600 dark:text-red-400' : pct.value >= 70 ? 'text-amber-600 dark:text-amber-400' : '')
-const bar = computed(() => pct.value >= 90 ? 'bg-red-500' : pct.value >= 70 ? 'bg-amber-500' : 'bg-[var(--viz-series-1)]')
+const colour = computed(() => pct.value >= 90 ? 'var(--color-red-500)' : pct.value >= 70 ? 'var(--color-amber-500)' : 'var(--viz-series-1)')
 const share = (n: number) => { const p = n / props.context.max * 100; return p > 0 && p < 0.1 ? '<0.1%' : `${p.toFixed(1)}%` }
 
 // Each kind keeps its colour (the chart palette's fixed order, main.css); the bar draws them in this order.
 const COLOURS = ['messages', 'system_tools', 'mcp_tools', 'system_prompt', 'skills', 'mcp_instructions', 'memory_files']
 const slot = (p: ContextPart) => { const i = COLOURS.indexOf(p.id); return i < 0 ? 8 : i + 1 }
 const used = computed(() => (props.context.parts ?? []).filter(p => p.kind === 'used').sort((a, b) => slot(a) - slot(b)))
+// What the bar draws, in % of the window: every part, or one block when Claude Code gave no parts.
+const segments = computed(() => {
+  const of = (tokens: number) => tokens / props.context.max * 100
+  if (!used.value.length) return [{ id: 'used', name: 'Used', tokens: props.context.used, start: 0, width: of(props.context.used), fill: colour.value }]
+  let end = 0
+  return used.value.map((p) => {
+    const start = end
+    end += of(p.tokens)
+    return { id: p.id, name: p.name, tokens: p.tokens, start, width: of(p.tokens), fill: `var(--viz-cat-${slot(p)})` }
+  })
+})
 const buffer = computed(() => props.context.parts?.find(p => p.kind === 'buffer'))
 const rows = computed(() => {
   const of = (k: ContextPart['kind']) => (props.context.parts ?? []).filter(p => p.kind === k)
@@ -29,7 +40,7 @@ const rows = computed(() => {
 <template>
   <UPopover v-model:open="open" :content="{ align: 'end', side: 'top' }" :ui="{ content: 'rounded-xl' }">
     <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="`Context ${pct}% full`" :title="`Context ${pct}% of the way to ${context.compactAt ? 'auto-compact' : 'full'}`">
-      <span class="h-2 w-7 overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :class="bar" :style="{ width: `${pct}%` }" /></span>
+      <span class="h-2 w-7 overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
       {{ pct }}%
     </button>
     <template #content>
@@ -38,16 +49,15 @@ const rows = computed(() => {
           <span class="text-sm font-medium text-highlighted">{{ pct }}% {{ context.compactAt ? 'of the way to auto-compact' : 'used' }}</span>
           <span class="text-muted tnum">{{ formatTokens(context.used) }} / {{ formatTokens(context.max) }}</span>
         </div>
-        <!-- The whole window; the tick marks where auto-compact starts. The dividers are drawn inside each part (no gap or
-             minimum width), so the parts end where the used tokens end and stay in scale with the tick. -->
-        <div class="relative">
-          <div class="flex h-2 overflow-hidden rounded-full bg-accented" aria-hidden="true">
-            <template v-if="used.length">
-              <span v-for="p in used" :key="p.id" class="h-full shadow-[inset_-1px_0_0_var(--ui-bg-accented)]" :title="`${p.name} · ${formatTokens(p.tokens)}`" :style="{ width: `${p.tokens / context.max * 100}%`, background: `var(--viz-cat-${slot(p)})` }" />
-            </template>
-            <span v-else class="h-full" :class="bar" :style="{ width: `${Math.min(100, context.used / context.max * 100)}%` }" />
-          </div>
-          <span v-if="context.compactAt" class="absolute -inset-y-0.5 w-0.5 bg-[var(--ui-text-highlighted)]" :style="{ left: `${context.compactAt / context.max * 100}%` }" :title="`Auto-compact at ${formatTokens(context.compactAt)}`" aria-hidden="true" />
+        <!-- The bar is the whole window. The outer box is its grey outline and the parent of all it shows: parts and
+             auto-compact tick sit 1px inside it and are cut off at its edge. crispEdges: the popover often sits on half a
+             pixel (zoom, display scaling), and a blended edge row shows orange but hardly blue, so the parts looked uneven. -->
+        <div class="overflow-hidden rounded-[2px] bg-[var(--ui-text-dimmed)] p-px" aria-hidden="true">
+          <svg class="block h-2 w-full overflow-hidden" shape-rendering="crispEdges">
+            <rect width="100%" height="100%" style="fill: var(--ui-bg-accented)" />
+            <rect v-for="p in segments" :key="p.id" :x="`${p.start}%`" height="100%" :style="{ width: `${p.width}%`, fill: p.fill }"><title>{{ p.name }} · {{ formatTokens(p.tokens) }}</title></rect>
+            <rect v-if="context.compactAt" :x="`${context.compactAt / context.max * 100}%`" width="2" height="100%" style="fill: var(--ui-text-highlighted)"><title>Auto-compact at {{ formatTokens(context.compactAt) }}</title></rect>
+          </svg>
         </div>
         <ul v-if="rows.length" class="max-h-[45vh] space-y-1 overflow-y-auto">
           <li v-for="p in rows" :key="p.id" class="flex items-center gap-2" :class="p.kind === 'used' ? 'text-default' : 'text-dimmed'">

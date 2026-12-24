@@ -111,6 +111,15 @@ if (uninstall) {
   process.exit(0)
 }
 
+// A second copy on its own port (OBSERVER_PORT in its .env) must not take the one hook over from the first copy.
+const read = (path, re) => { try { return re.exec(readFileSync(path, 'utf8'))?.[1] } catch {} }
+const ownPort = read(join(repo, '.env'), /^OBSERVER_PORT=(\d+)/m)
+const hookPort = read(join(hookDir, 'config.json'), /127\.0\.0\.1:(\d+)/)
+if (!process.env.OBSERVER_PORT && ownPort && hookPort && ownPort !== hookPort) {
+  console.error(`\n✗ Nothing was changed. This copy runs on port ${ownPort}, but the Claude Code hook on this PC already reports to another copy on port ${hookPort}.\n  This copy needs no install: use start.cmd. To move the hook here, delete .env in this folder and run install.cmd again.`)
+  process.exit(1)
+}
+
 // 1. Hook script and its config
 mkdirSync(hookDir, { recursive: true })
 copyFileSync(join(repo, 'hooks', 'hook.mjs'), join(hookDir, 'hook.mjs'))

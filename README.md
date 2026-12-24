@@ -206,6 +206,10 @@ shared/types.ts      types shared by server and pages
 hooks/               hook.mjs + installer
 ```
 
+## Support
+
+If Crewdeck is useful to you, you can [support me on Ko-fi](https://ko-fi.com/G2X12D1B8W).
+
 ## License
 
 [MIT](LICENSE). Not affiliated with Anthropic; "Claude" and "Claude Code" are Anthropic's names for its own products.

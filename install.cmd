@@ -4,8 +4,20 @@ rem backup of settings.json) and the app build, then adds "Crewdeck" to the Star
 rem Run again after moving this folder or pulling changes. Uninstall: node hooks\install.mjs --uninstall, then
 rem delete the two shortcuts.
 cd /d "%~dp0"
+call :main %*
+set "RC=%errorlevel%"
+echo.
+if "%RC%"=="0" (echo Done. Start Crewdeck with start.cmd or its shortcut.) else (echo The setup stopped: see the message above.)
+pause
+exit /b %RC%
+
+:main
 where node >nul 2>&1 || (echo Node.js was not found on PATH. Install Node.js LTS first ^(see README.md, Requirements^). & exit /b 1)
 where claude >nul 2>&1 || (echo Claude Code ^(claude^) was not found on PATH. Install and sign in to Claude Code first. & exit /b 1)
+rem A running app keeps its database file open: the build would delete the rest of .output and then fail.
+set "HELD="
+if exist .output\server for /r .output\server %%f in (*.node) do (>>"%%f" (call )) 2>nul || set "HELD=1"
+if defined HELD (echo Crewdeck is running from this folder. Close it first, then run install.cmd again. & exit /b 1)
 call npm install --no-audit --no-fund || exit /b 1
 node hooks\install.mjs %* || exit /b 1
 call npx nuxt build || exit /b 1
