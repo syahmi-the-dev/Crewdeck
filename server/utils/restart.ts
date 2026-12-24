@@ -17,7 +17,7 @@ export function restartState(): ServerState {
 /** The launcher and the chat host keep running through a restart: did their files change since they started? */
 function launcherChanged() {
   const started = Number(process.env.OBSERVER_LAUNCHER)
-  return !!started && ['desk.mjs', 'deskHost.mjs', 'paths.mjs'].some((f) => {
+  return !!started && ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'tray.mjs', 'tray.ps1'].some((f) => {
     try { return statSync(`scripts/${f}`).mtimeMs > started } catch { return false }
   })
 }

@@ -18,7 +18,8 @@ const seen = new Map<string, Seen>()
 
 // In the language last chosen in the dashboard (setting `language`; the page itself translates in the browser).
 const WORDS: Record<string, Record<string, string>> = { id, ms, 'zh-CN': zhCN }
-const say = (text: string) => { const w = WORDS[getSettings().language]; return w ? serverText(text, w) : text }
+export const inChosenLanguage = (text: string) => { const w = WORDS[getSettings().language]; return w ? serverText(text, w) : text }
+const say = inChosenLanguage
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]!))
 // The alert opens the default browser, which may not know the dashboard yet: a ticket signs it in (once, for a day).

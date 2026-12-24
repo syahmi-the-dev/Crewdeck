@@ -12,6 +12,7 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **The chat** colours code, lays out JSON, and shows a tip above the message box now and then. New Chats know that the chat can draw diagrams.
 - **A warning when your plan limit is nearly used** (90 %, Settings → Alerts), and a colour on the usage button.
 - **Fewer notifications.** The browser sends none when Windows already shows one, or while you are looking at Crewdeck.
+- **An icon beside the Windows clock** shows how many chats need you, without a sound. Click it to bring Crewdeck to the front (Settings → Alerts turns it off).
 - **Sounds** when a chat needs approval, finishes or fails (off; turn them on in the Crew theme window). A theme can bring its own.
 - **Long permission requests** fold, so the buttons stay in view.
 - **Settings:** Reset this section, the version number, and this list.

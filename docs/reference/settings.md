@@ -20,6 +20,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `alertYourTurn` | `false` | boolean | Also notify when a turn finishes (Your turn). Only with `windowsAlerts`. |
 | `gitCommits` | `30` | 5–500 (rounded) | Code panel → Git lists this many of the current branch's newest commits (Settings → Status timers). |
 | `reminderMinutes` | `10` | 0–240 (rounded) | Notify again every this many minutes while a session still waits in Needs approval, Failed or Your turn, at most 3 times per wait. `0` = no reminders. Only with `windowsAlerts`. Your turn is reminded only with `alertYourTurn`. |
+| `trayIcon` | `true` | boolean | Windows: an icon beside the clock with the number of chats that need you (`scripts/tray.mjs`). Takes effect within seconds. |
 | `usageWarnPercent` | `90` | 0–100 (rounded) | Notification when the 5-hour window, the week or a model's week reaches this much of the plan limit, once per window (needs `windowsAlerts`). `0` = off. |
 | `checkUpdates` | `true` | boolean | Look for a newer Crewdeck 10 s after the start and once a day (`git fetch`). Off: only **Check now** looks (Settings → Data). |
 | `language` | `en` | `en`, `id`, `ms`, `zh-CN` | Language of the desktop notifications. The page sets it when a language is chosen in a browser; the page's own language stays in that browser. |
@@ -58,4 +59,4 @@ themes are not part of it: choose Robots in their own window.
   (`observer:bubbles`: on = like Claude Desktop, the default; `off` = like the Claude Code terminal) and Claude's thinking (`observer:thinking`: `all` default,
   `reply` = only thinking whose next line is a reply to you, `none`). Display only; no effect on tokens.
   Browser notifications need a dashboard window open; the Windows notifications above (`windowsAlerts`) come from the
-  server. With both on you get both.
+  server. You never get both: the browser stays silent while Windows shows the server's, or while the window is in front.

@@ -14,6 +14,7 @@ import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { appBrowser, localBase } from './paths.mjs'
+import { startTray } from './tray.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -208,3 +209,6 @@ if (!win) {
   await new Promise(() => {})
 }
 win.on('exit', () => { say('Window closed.'); stop() })
+if (process.platform === 'win32') {
+  startTray(win.pid, () => fetch(`${url}api/tray`, { headers: { 'x-crewdeck-key': readKey() }, signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null))
+}

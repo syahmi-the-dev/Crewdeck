@@ -107,6 +107,7 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `GET /api/crew-themes/stars` | read | `{"owner/name": stars}` of the listed and installed Crew themes, from GitHub, kept 10 minutes; what GitHub does not answer is missing. |
 | `GET /api/health` | read | Health check. |
 | `GET /api/hello?nonce=` | read | "Is this Crewdeck?" → `{name, hook, dashboard}`: HMAC-SHA256 of `hook:<nonce>` with the hook token and of `dashboard:<nonce>` with the dashboard key; `null` without that secret or for a nonce that is not 32 to 64 hex characters. |
+| `GET /api/tray` | read | For the icon beside the Windows clock, asked by the launcher every 3 s → `{on, waiting, tip, open, quit}` (texts in the chosen language). |
 | `POST /api/ticket` | header `x-crewdeck-key` | The launcher asks for a ticket that signs a browser in once → `{ticket}`. |
 | `GET /api/server/restart` | read | `{available, startedAt, hostChats, relaunch, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
 

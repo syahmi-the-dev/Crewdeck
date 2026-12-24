@@ -40,6 +40,7 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.alertYourTurn = next.alertYourTurn === true
   next.reminderMinutes = Math.max(0, Math.min(240, Math.round(Number(next.reminderMinutes) || 0)))
   next.usageWarnPercent = Math.max(0, Math.min(100, Math.round(Number(next.usageWarnPercent) || 0)))
+  next.trayIcon = next.trayIcon !== false
   next.gitCommits = Math.max(5, Math.min(500, Math.round(Number(next.gitCommits) || 30)))
   next.checkUpdates = next.checkUpdates !== false
   next.language = /^[a-z]{2}(-[A-Z]{2})?$/.test(String(next.language)) ? next.language : 'en'

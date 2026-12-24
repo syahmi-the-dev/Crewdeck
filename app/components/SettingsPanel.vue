@@ -79,7 +79,7 @@ const section = ref('general')
 // Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
 // once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
 const SAVED: Record<string, (keyof ObserverSettings)[]> = {
-  alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent'],
+  alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
   data: ['retentionDays', 'storePrompts', 'showDiffs', 'checkUpdates'],
@@ -225,6 +225,13 @@ const whatsNew = useWhatsNewOpen()
               </div>
               <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-bell-ring" @click="testAlert">{{ tr('Send a test notification') }}</UButton>
             </template>
+            <div v-if="!isMac" class="flex items-start gap-4">
+              <div class="flex-1 min-w-0">
+                <div class="text-highlighted">{{ tr('Icon beside the clock') }}</div>
+                <div class="text-xs text-muted">{{ tr('An icon beside the clock with the number of chats that need you. It makes no sound and shows nothing on its own. Windows may keep it behind the small arrow: drag it out to always see it.') }}</div>
+              </div>
+              <USwitch v-model="form.trayIcon" size="sm" :aria-label="tr('Icon beside the clock')" />
+            </div>
             <p class="text-xs text-dimmed">{{ tr('Browser notifications (General) come only while a dashboard window is open but not in front, and never together with Windows notifications.') }}</p>
           </div>
 

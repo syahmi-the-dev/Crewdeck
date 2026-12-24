@@ -40,7 +40,8 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
 - **Needs you queue and alerts.** Approvals first, then failures, then finished turns. Each waiting card shows how
   long it has waited, and the tab title counts them ("(3) Live overview"). Desktop notifications (on by default) for
   Needs approval and Failed, optionally for finished turns, with a reminder every 10 minutes (up to 3) while a session
-  still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative; you never get both.
+  still waits; on Windows, clicking one opens that session on the dashboard. Browser notifications are an alternative; you never get both. On Windows an icon beside the clock
+  shows how many chats need you.
 - **Keyboard triage.** On Live, `j`/`k` move through the sessions that need you, `Enter` opens one, `r` replies,
   `a`/`d` approve once or deny, `?` lists the keys.
 - **Jump to the session.** From a session's ⋯ menu: open its folder in the IDE (Antigravity IDE, VS Code or

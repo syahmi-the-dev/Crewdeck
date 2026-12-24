@@ -115,6 +115,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Open in IDE** for VS Code and Cursor: the session's own IDE first; the hook tells them apart by the paths in `VSCODE_*`. Not tried on a PC that has them. |
 | 2026-12-25 | committed | **Messages sent while Claude is busy** stay in the panel (several, after closing it, after a server restart) until Claude has read them. New Chats are told that the chat draws mermaid diagrams. |
 | 2026-12-25 | committed | **Version 0.2.0**: the number and What's new (`CHANGELOG.md`) in Settings → General, offered once after an update. Activity lines, errors and desktop notifications in the chosen language ([ADR 0038](decisions/0038-languages-with-the-english-text-as-the-key.md)). |
+| 2026-12-25 | committed | **Icon beside the clock** (Windows) with the number of chats that need you: a quiet sign for someone who has notifications off. A PowerShell child of the launcher, no new package. |
 | 2026-12-25 | committed | **Usage warning**, **sounds** (own notes or the theme's files), and one notification per event: the owner had switched Windows' off because Windows, the browser and Crewdeck all told the same thing. |
 
 ## Verified, and not yet verified
@@ -133,8 +134,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 
 ## Not built yet
 
-- Tray badge (`start.cmd` opens the dashboard in its own app window; the "(n)" title count and Windows notifications
-  cover alerts so far).
+- An icon in the macOS menu bar (Windows has one beside the clock).
 - One shared SSE stream across tabs (only needed with 6 or more dashboard tabs open).
 - Open in IDE for IDEs other than the Antigravity IDE, VS Code and Cursor ([add a launcher](../how-to/add-an-ide-launcher.md)); VS Code and Cursor have not been tried on a PC that has them.
 - A setting for the 12 h Failed to Idle timer (Dismiss covers it).

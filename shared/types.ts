@@ -15,7 +15,9 @@ export type AgentStatus = 'working' | 'needs_approval' | 'completed' | 'failed' 
 
 export const ATTENTION_STATUSES: SessionStatus[] = ['needs_approval', 'failed', 'unresponsive', 'your_turn']
 export const WORKING_STATUSES: SessionStatus[] = ['thinking', 'running_tool', 'waiting_subagent']
-export const LIVE_STATUSES: SessionStatus[] = [...WORKING_STATUSES, 'needs_approval', 'your_turn', 'failed', 'unresponsive']
+/** The attention queue: these wait for the user. */
+export const NEEDS_YOU: SessionStatus[] = ['needs_approval', 'your_turn', 'failed', 'unresponsive']
+export const LIVE_STATUSES: SessionStatus[] = [...WORKING_STATUSES, ...NEEDS_YOU]
 
 export interface TokenTotals {
   input: number
@@ -238,6 +240,8 @@ export interface ObserverSettings {
   reminderMinutes: number
   /** Notification when a plan limit has this % used, once per window; 0 = off. */
   usageWarnPercent: number
+  /** Windows: an icon beside the clock with the number of chats that need you (scripts/tray.mjs). */
+  trayIcon: boolean
   /** Code panel → Git: how many of the current branch's newest commits to list. */
   gitCommits: number
   /** Ask the online repository once a day whether there is a newer Crewdeck. */
@@ -355,6 +359,7 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   alertYourTurn: false,
   reminderMinutes: 10,
   usageWarnPercent: 90,
+  trayIcon: true,
   gitCommits: 30,
   checkUpdates: true,
   language: 'en',
