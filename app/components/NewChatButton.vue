@@ -111,7 +111,8 @@ async function start() {
 // "/" lists the commands and skills Claude Code offers in the chosen folder (a short start without a model call).
 const prompt = toRef(form, 'prompt')
 const promptWrap = useTemplateRef<HTMLElement>('promptWrap')
-const picker = useCommandPicker(prompt, () => $fetch('/api/desk/commands', { query: { cwd: form.cwd } }), () => promptWrap.value?.querySelector('textarea'))
+// That starts Claude Code there, so a new folder needs your permission first, as for the chat itself.
+const picker = useCommandPicker(prompt, async () => await folders.allow(form.cwd.trim(), allProjects) ? $fetch('/api/desk/commands', { query: { cwd: form.cwd } }) : [], () => promptWrap.value?.querySelector('textarea'))
 watch(() => form.cwd, () => picker.reset())
 function onKey(e: KeyboardEvent) {
   if (picker.onKey(e)) return

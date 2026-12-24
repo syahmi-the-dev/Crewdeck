@@ -32,6 +32,13 @@ function launch(command: string, args: string[], opts: SpawnOptions): Promise<vo
   })
 }
 
+/** A web address in the default browser. `href` is a URL's own .href: percent-encoded, no spaces or quotes. */
+export async function openInBrowser(href: string): Promise<void> {
+  if (isMac) return void await macOpen([href])
+  // explorer.exe splits its argument at commas.
+  await launch('explorer.exe', [href.replaceAll(',', '%2C')], {})
+}
+
 // macOS app names, tried in order (`open -a`).
 const MAC_IDES = ['Antigravity IDE', 'Antigravity']
 

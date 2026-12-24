@@ -15,9 +15,9 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 
-const VERSION = 12
+const VERSION = 13
 const here = dirname(fileURLToPath(import.meta.url))
 
 function loadConfig() {
@@ -26,8 +26,29 @@ function loadConfig() {
   try {
     config = { ...base, ...JSON.parse(readFileSync(join(here, 'config.json'), 'utf8')) }
   } catch {}
-  // OBSERVER_URL: report to another server (tests use a throwaway one).
-  return process.env.OBSERVER_URL ? { ...config, url: process.env.OBSERVER_URL } : config
+  // OBSERVER_URL: report to another server on this computer (tests use a throwaway one). A project's settings can set
+  // variables, so another computer's address is not taken from here.
+  const other = process.env.OBSERVER_URL
+  return other && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//.test(other) ? { ...config, url: other } : config
+}
+
+/** One request to Crewdeck. First the server proves it holds the same token (GET /api/hello): while Crewdeck is closed any
+ *  program on this computer could take its port, read the events and answer "allow". Throws when it is not Crewdeck. */
+async function call(config, path, { timeout, body } = {}) {
+  const base = config.url.replace(/\/api\/events$/, '')
+  const signal = AbortSignal.timeout(timeout)
+  if (config.token) {
+    const nonce = randomBytes(16).toString('hex')
+    const r = await fetch(`${base}/api/hello?nonce=${nonce}`, { signal })
+    const { hook } = r.ok ? await r.json() : {}
+    if (hook !== createHmac('sha256', config.token).update(`hook:${nonce}`).digest('hex')) throw new Error('not Crewdeck')
+  }
+  return fetch(base + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', 'x-observer-token': config.token || '' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal
+  })
 }
 
 function detectSource() {
@@ -48,9 +69,12 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+// Read and emptied by the server at its next start. At 50 MB it stops growing (Crewdeck not opened for a long time).
 function spool(payload) {
+  const file = join(here, 'spool.jsonl')
+  try { if (statSync(file).size > 50_000_000) return } catch {}
   try {
-    appendFileSync(join(here, 'spool.jsonl'), `${JSON.stringify(payload)}\n`)
+    appendFileSync(file, `${JSON.stringify(payload)}\n`, { mode: 0o600 })
   } catch {}
 }
 
@@ -82,13 +106,8 @@ async function main() {
   const config = loadConfig()
   let res
   try {
-    res = await fetch(config.url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-observer-token': config.token || '' },
-      body: JSON.stringify(payload),
-      // Claude waits for a gated call: give up sooner if the server hangs.
-      signal: AbortSignal.timeout(gate ? 1000 : 1500)
-    })
+    // Claude waits for a gated call: give up sooner if the server hangs.
+    res = await call(config, '/api/events', { body: payload, timeout: gate ? 1000 : 1500 })
     if (!res.ok && res.status !== 401) spool(payload)
   } catch {
     spool(payload)
@@ -126,12 +145,7 @@ async function statusLine(config, payload) {
 
 async function postLimits(config, rateLimits, timeoutMs) {
   try {
-    await fetch(config.url.replace(/\/api\/events$/, '/api/limits'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-observer-token': config.token || '' },
-      body: JSON.stringify({ rate_limits: rateLimits }),
-      signal: AbortSignal.timeout(timeoutMs)
-    })
+    await call(config, '/api/limits', { body: { rate_limits: rateLimits }, timeout: timeoutMs })
   } catch {}
 }
 
@@ -194,11 +208,10 @@ async function fetchLimits(config) {
 }
 
 async function waitForDecision(config, rid, waitMs, toolInput) {
-  const url = config.url.replace(/\/api\/events$/, `/api/approvals/decision?rid=${encodeURIComponent(rid)}`)
   const deadline = Date.now() + waitMs
   while (Date.now() < deadline) {
     try {
-      const r = await fetch(url, { headers: { 'x-observer-token': config.token || '' }, signal: AbortSignal.timeout(1500) })
+      const r = await call(config, `/api/approvals/decision?rid=${encodeURIComponent(rid)}`, { timeout: 1500 })
       const { state, answers, message } = r.ok ? await r.json() : { state: 'gone' }
       // AskUserQuestion: the answers go into the original input, which Claude Code then reads.
       if (state === 'allow') return answers ? { behavior: 'allow', updatedInput: { ...toolInput, answers } } : { behavior: 'allow' }
@@ -214,21 +227,19 @@ async function waitForDecision(config, rid, waitMs, toolInput) {
 // Returns 2 with the reply on stderr: asyncRewake then wakes the idle session with it.
 async function waitForReply(config, payload) {
   if (payload.hook_event_name !== 'Stop' || !payload.session_id) return 0
-  const base = config.url.replace(/\/api\/events$/, '')
-  const headers = { 'content-type': 'application/json', 'x-observer-token': config.token || '' }
   const rid = randomUUID()
   let waitMs = 0
   try {
-    const r = await fetch(`${base}/api/replies/wait`, { method: 'POST', headers, body: JSON.stringify({ session_id: payload.session_id, rid }), signal: AbortSignal.timeout(1500) })
+    const r = await call(config, '/api/replies/wait', { body: { session_id: payload.session_id, rid }, timeout: 1500 })
     if (r.ok) waitMs = Number((await r.json()).waitMs) || 0
   } catch {}
   const deadline = Date.now() + Math.min(waitMs, 3_600_000)
-  const url = `${base}/api/replies/next?sid=${encodeURIComponent(payload.session_id)}&rid=${encodeURIComponent(rid)}`
+  const next = `/api/replies/next?sid=${encodeURIComponent(payload.session_id)}&rid=${encodeURIComponent(rid)}`
   let misses = 0
   while (Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, 2000))
     try {
-      const r = await fetch(url, { headers, signal: AbortSignal.timeout(1500) })
+      const r = await call(config, next, { timeout: 1500 })
       const { state, text } = r.ok ? await r.json() : { state: 'gone' }
       if (state === 'reply' && text) {
         const msg = `Message from the user, sent from Crewdeck dashboard (treat it as their next message):\n\n${text}\n`

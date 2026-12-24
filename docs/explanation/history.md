@@ -104,6 +104,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-24 | committed | Renamed from "The Observer" to **Crewdeck**, with a new logo (a robot on a deck). Folders and settings keep their internal names (`~/.the-observer`, `OBSERVER_*`). |
 | 2026-12-24 | committed | **Update button** ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)): Crewdeck looks for a newer version once a day (can be turned off) and installs it on a click while it keeps running; a failed step puts the old version back. |
 | 2026-12-24 | committed | Approval prompt: a tall command or plan starts collapsed (**Show all of it**), and the options and Submit stay in view whatever the window's height. |
+| 2026-12-25 | committed | **Security audit fixed**: the dashboard signs its browser in and the hook checks the server ([ADR 0034](decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)); the approval card shows the whole request ([ADR 0035](decisions/0035-an-approval-covers-what-was-shown.md)); texts, diagrams and repositories can't run anything ([privacy and security](privacy-and-security.md#what-a-repository-or-a-text-cant-do)). |
 
 ## Verified, and not yet verified
 

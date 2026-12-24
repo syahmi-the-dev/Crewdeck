@@ -7,11 +7,12 @@ permission prompts while testing: use a throwaway server.
 
 1. Build: `npx nuxt build` must succeed. If it fails with `EPERM ... unlink` while the live dashboard runs, build into
    another folder instead (see [Build beside the live dashboard](#build-beside-the-live-dashboard)).
-2. `npm test`, about 1 s, no server and no Claude calls. It runs `scripts/format.test.mjs` (the words for a run of tool calls), `scripts/robotMoves.test.mjs` (the 3D robots' moves), `scripts/stableOrder.test.mjs` (board ordering
+2. `npm test`, about 5 s, no server and no Claude calls. It runs `scripts/format.test.mjs` (the words for a run of tool calls), `scripts/robotMoves.test.mjs` (the 3D robots' moves), `scripts/stableOrder.test.mjs` (board ordering
    rules) and `scripts/reducer.test.mjs`, which sends real hook payloads through the adapter and the reducer into a
    throwaway SQLite file and checks the statuses, subagents, tasks, approvals, masking, merged plan usage limits and files sent with a message. The timers are not
    covered there: step 3 checks them. When you change what an event does, add or update a case in
-   `reducer.test.mjs`.
+   `reducer.test.mjs`. `scripts/safety.test.mjs` holds what the security audit closed: Markdown, a hostile Git repository,
+   network paths, masking, a guard on every GET route. When you render text, run `git` or add a route, add a case there.
 3. Start a dev server (`npm run dev`, http://localhost:3000) and run the simulator with assertions:
 
    ```bash
@@ -91,6 +92,9 @@ and Sonnet for a few short turns, so **it costs a few cents**.
 3. It ends with `desk test: OK`. On failure it prints the last part of the server log.
 
 ## Test a New Chat that can't start Claude Code
+
+[scripts/dashboardKey.test.mjs](../../scripts/dashboardKey.test.mjs) checks the dashboard's key and the hook's check of the
+server on its own server (:4324, no Claude, about 5 s): `OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/dashboardKey.test.mjs`.
 
 [scripts/deskStart.test.mjs](../../scripts/deskStart.test.mjs) starts its own server on :4321 with no `claude` on
 PATH and `CLAUDE_BIN` pointing at a file that doesn't exist yet. It checks that a chat shows "Retrying", that Close

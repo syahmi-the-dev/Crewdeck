@@ -81,7 +81,7 @@ New chats started from the dashboard
 | Node.js 24.15+, 26+ or 22.22.3+ | The setup checks this and offers to install it. Odd versions (23, 25) do not work. |
 | Claude Code | The `claude` command, signed in. The setup offers to install it. Any host works: the terminal, an IDE extension (VS Code, Antigravity, …) or the Claude Desktop Code tab. |
 | Git | To get and update the code, for the code panel's git view and for New chat's "Own git worktree". |
-| A browser for the window | Windows: Microsoft Edge. macOS: Chrome, Edge, Brave or Chromium. Without one, open the URL in any browser. |
+| A browser for the window | Windows: Microsoft Edge. macOS: Chrome, Edge, Brave or Chromium. To use Crewdeck in another browser too: Settings → General → Open in my browser. |
 | Ports 4316 and 4317 free | New chats run on 4316; the hook reports to 4317. |
 | About 0.5 GB of disk space | Packages and the build. No Docker, database server or Visual Studio needed. |
 

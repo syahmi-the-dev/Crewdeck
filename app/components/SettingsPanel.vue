@@ -41,6 +41,11 @@ const THINKING_ITEMS = [
 ]
 const notifyOn = ref(import.meta.client ? localStorage.getItem('observer:notify') !== 'off' : true)
 watch(notifyOn, v => localStorage.setItem('observer:notify', v ? 'on' : 'off'))
+async function openInBrowser() {
+  try { await $fetch('/api/open-browser', { method: 'POST' }) } catch (e: any) {
+    useToast().add({ title: 'Could not open the browser', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
 async function testAlert() {
   try {
     await $fetch('/api/alerts/test', { method: 'POST' })
@@ -111,6 +116,13 @@ const section = ref('general')
             <span class="text-xs text-dimmed">Display only: Claude thinks (and is billed) the same either way.</span>
           </div>
           <ServerRestart />
+          <div class="flex flex-wrap items-start gap-3">
+            <span class="w-44 text-highlighted pt-1">Another browser</span>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div><UButton size="sm" color="neutral" variant="outline" icon="i-lucide-external-link" @click="openInBrowser">Open in my browser</UButton></div>
+              <p class="text-xs text-dimmed">Crewdeck only answers a browser it has signed in. This opens it in your default browser and signs that one in for 30 days.</p>
+            </div>
+          </div>
           <p class="text-xs text-dimmed">Theme, notifications, chat look and thinking belong to this browser and apply at once. Everything else is saved in Crewdeck's database.</p>
         </div>
 

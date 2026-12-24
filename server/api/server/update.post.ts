@@ -1,5 +1,5 @@
 // Settings → Updates → Update (see server/utils/update.ts). Only from the dashboard's own page.
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   requireDashboardOrigin(event)
-  return installUpdate()
+  return installUpdate((await readBody<{ commit?: unknown }>(event))?.commit)
 })

@@ -6,14 +6,20 @@ keep, and how it stops other programs from using it to control Claude.
 
 ## Threat model
 
-One user, one machine, no login. The attackers we care about are:
+One user, one machine, nothing to type. The attackers we care about are:
 
-- **Other local programs** posting fake events. Stopped by the hook token (`x-observer-token`).
+- **Other people and programs on this machine** that reach the port. Stopped by the hook token (`x-observer-token`) for
+  events and by the dashboard's key for everything else; the hook in turn sends nothing to a program that only poses as
+  Crewdeck ([ADR 0034](decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)). Programs that run as
+  you can read Crewdeck's files, so they are not stopped by this.
+- **Text that Claude passes on** (a web page, a file, a repository's own words). It is shown as text: see
+  [What a repository or a text can't do](#what-a-repository-or-a-text-cant-do).
 - **Websites open in the same browser** calling the API (cross-site requests, DNS rebinding). Stopped by binding to
-  `127.0.0.1` and by the origin guards below.
+  `127.0.0.1` and by the origin guards below. No other website can show Crewdeck in a frame either.
 - **Leaks through stored data.** Reduced by masking, by never storing file contents, and by retention. The panel's conversation reads Claude's tool calls from the transcript on demand and keeps it out of the database; Read results show as a line count; Write/Edit show as a masked diff of what changed (first 300 lines), or as sizes only when Settings → Data → Show code changes is off.
 
-Other people on the network can't reach the port: the server listens on `127.0.0.1` only.
+Other people on the network can't reach the port: the server listens on `127.0.0.1` only, however it is started
+([loopback.ts](../../server/plugins/loopback.ts); `OBSERVER_ALLOW_NETWORK=1` turns that off).
 
 ## What goes out
 
@@ -30,14 +36,13 @@ own requests, as it does without Crewdeck.
 |---|---|---|
 | `requireHookToken` | header equals `OBSERVER_TOKEN` | only the installed hook may post events |
 | `requireDashboardOrigin` | loopback `Host`, `Origin` equal to `http://<Host>` | a cross-site POST has a different Origin; a DNS-rebinding page has a non-loopback Host |
-| `requireDashboardRead` | loopback `Host`, `Sec-Fetch-Site` same-origin or none | attachments are files on this machine; no other site may embed or fetch them |
+| `requireDashboardRead` | loopback `Host`, `Sec-Fetch-Site` same-origin or none | what the dashboard shows is private; no other site may embed or fetch it |
 
 Every endpoint that changes what Claude does or touches the machine uses `requireDashboardOrigin`: approve, reply,
 stop, pause, attachments, limits refresh, rebuild and update, every Desk chat action (start, send, interrupt, model / effort / mode,
 `/btw`, close), the folder dialog, adding and hiding projects, saving a file, opening a session in the IDE or a
-terminal, and the test notification. Endpoints that only read local
-data (files, the code panel's reads, Desk model and command lists, a session's detail) use `requireDashboardRead`.
-Keep that rule on any new endpoint. Full list: [http-api.md](../reference/http-api.md).
+terminal, and the test notification. Every endpoint that only reads uses `requireDashboardRead`; `npm test` fails when a
+GET route has no guard. Keep that rule on any new endpoint. Full list: [http-api.md](../reference/http-api.md).
 
 Settings, project rename and session dismiss use the same origin guard: settings include the "approve / reply from
 the browser" switches, so a DNS-rebinding page must not be able to turn them on.
@@ -45,7 +50,7 @@ the browser" switches, so a DNS-rebinding page must not be able to turn them on.
 ## What is stored, and how
 
 - Every stored string goes through [mask.ts](../../server/utils/mask.ts): API keys, tokens, passwords, private keys
-  and credentials in URLs are replaced. One exception: a queued dashboard reply (`sessions.reply_text`) is kept as
+  and credentials in URLs are replaced, and so is every field whose name says it is a secret. One exception: a queued dashboard reply (`sessions.reply_text`) is kept as
   typed until delivered, because the hook hands it to Claude word for word. Its copy in the conversation is masked.
 - File contents are never stored. Write/Edit input and tool results (`content`, `old_string`, `new_string`,
   `originalFile`, ...) become their size; `structuredPatch` becomes "[N diff hunks]". An early version leaked file
@@ -56,6 +61,23 @@ the browser" switches, so a DNS-rebinding page must not be able to turn them on.
   only `<root>/<folder>/<name>` and sends a sandbox CSP, so an attached SVG can't run script on the dashboard's origin.
 - The conversation view reads the transcript on demand and masks what it sends; it is never stored.
 
+## What a repository or a text can't do
+
+Claude Code works in folders and with texts that others wrote. Looking at them in Crewdeck runs nothing of theirs:
+
+- **Markdown.** Raw HTML is shown as text, links are limited to `http(s)` and `mailto`, and diagrams load no outside image
+  ([markdownSafe.ts](../../app/utils/markdownSafe.ts)). Behind that, the page's content security policy
+  ([pageCsp.ts](../../server/plugins/pageCsp.ts)) runs only Crewdeck's own scripts and loads nothing from another address.
+- **Git.** A repository's config can name programs. The Git view, the search and the Gallery run `git` with the file
+  monitor, hooks, filters, text converters, signature checks and lazy fetches switched off ([git.ts](../../server/utils/git.ts)).
+- **A `claude.cmd` in the folder.** Claude Code is started by its full path, never by name through a shell.
+- **`auto` mode.** `permissions.defaultMode: "auto"` counts only in your own settings file, not in the folder's.
+- **Paths to other computers** (`\\server\share`, also behind a link) are not opened, because Windows would sign in there.
+- **Next-step buttons.** Their text is Claude's, so a leading `/` is taken off: a click never runs a command.
+
+An HTML preview is the exception on purpose: a mockup may run its own script and load fonts or libraries from the web, in
+a sandbox that can't reach Crewdeck.
+
 ## Chats the dashboard starts
 
 A Desk chat is the user's own `claude` CLI, run by the server with the environment variable `OBSERVER_DESK=1`. The
@@ -64,9 +86,10 @@ Claude Code window for such a chat, so its approvals are always answered in the 
 browser approval elsewhere: once only, never `updatedPermissions`.
 
 The chat runs with Claude Code's own permission mode for that folder unless the user picks another
-([ADR 0018](decisions/0018-desk-chats-follow-claude-code-defaults.md)). The server starts `claude.exe` directly, and
-through a shell only when it can't find it, so every value on the command line is checked first (model names against a strict pattern, modes and efforts
-against fixed lists) and the folder goes in as the working directory, not as text.
+([ADR 0018](decisions/0018-desk-chats-follow-claude-code-defaults.md)). The server starts `claude.exe` directly,
+never through a shell. Every value on the command line is checked first (model names against a strict pattern, modes and
+efforts against fixed lists) and the folder goes in as the working directory, not as text. Crewdeck's own tokens are taken
+out of the chat's environment ([childEnv.ts](../../server/utils/childEnv.ts)).
 
 What the driver keeps is in memory only: the text Claude is streaming and `/btw` answers are masked there and vanish
 with the process. Messages typed in the dashboard reach the database the normal way, masked, through the prompt hook.
@@ -74,8 +97,8 @@ See [ADR 0015](decisions/0015-new-chat-drives-headless-claude-code.md).
 
 ## Folder access
 
-New Chat and Projects → Add project ask "Allow Claude Code to work in this folder?" before using a folder that isn't a
-project yet; Allow adds it to Projects. This is a dashboard prompt only: Claude Code's own permission mode still decides
+New Chat (also before it lists that folder's `/` commands) and Projects → Add project ask "Allow Claude Code to work in this
+folder?" before using a folder that isn't a project yet; Allow adds it to Projects. This is a dashboard prompt only: Claude Code's own permission mode still decides
 what it may do there. `POST /api/folders/pick` opens a Windows folder dialog on the host and `POST /api/projects` adds
 the folder; both need the dashboard origin, so another website can't pop dialogs or add folders. The dialog runs
 through PowerShell with no shell in between, the starting folder is passed in an environment variable, and only one
@@ -93,9 +116,7 @@ can't write). Network paths are refused, because opening `\\server\share` makes 
 that server. WSL distros are the exception (`\\wsl.localhost\<distro>\…`, `\\wsl$\<distro>\…`): WSL serves them on this
 machine, with no sign-in elsewhere. The check runs on the resolved path, so `..`, `\\?\` and `\\.\` forms can't reach
 anything else. A save is refused (409) when the file changed on disk since it was opened, so Claude's edits aren't
-overwritten by accident; Overwrite is an explicit choice. Files over 5 MB and binary files are not opened. Risk
-accepted: any local program that can reach 127.0.0.1 without a browser can read files through it, as it could read
-them directly. See [ADR 0016](decisions/0016-code-panel-shows-local-files-raw.md).
+overwritten by accident; Overwrite is an explicit choice. Files over 5 MB and binary files are not opened. See [ADR 0016](decisions/0016-code-panel-shows-local-files-raw.md).
 
 Settings → Claude Code shows MCP server command lines and URLs and hook commands. They can hold keys, so they pass
 through `maskTrim()` first, and nothing of it is stored. Turning an MCP server on or off in a Desk chat changes Claude
@@ -122,4 +143,5 @@ Two more features run programs on the machine, and both keep text from a session
 
 Approval from the browser is "once" only and never sends `updatedPermissions`. A compromised page could at worst
 approve one pending request; it can't grant standing permissions. See
-[ADR 0005](decisions/0005-browser-approval-once-with-origin-guard.md).
+[ADR 0005](decisions/0005-browser-approval-once-with-origin-guard.md). The card shows the whole request, not masked, and only
+what was shown can be approved ([ADR 0035](decisions/0035-an-approval-covers-what-was-shown.md)).

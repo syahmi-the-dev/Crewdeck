@@ -82,8 +82,11 @@ async function checkClosed() {
     for (const f of natives) try { closeSync(openSync(join(dir, String(f)), 'r+')) } catch { running = true }
   } else {
     const port = envValue('OBSERVER_PORT') || 4317
-    const health = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).catch(() => null)
-    running = health?.name === 'Crewdeck'
+    // health: a version from before 2026-12-25 has no hello.
+    for (const path of ['hello', 'health']) {
+      const r = await fetch(`http://127.0.0.1:${port}/api/${path}`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).catch(() => null)
+      running ||= r?.name === 'Crewdeck'
+    }
   }
   if (running) stop(`Crewdeck is running. Close it first (${mac ? 'Cmd+Q in its window' : 'close its window'}), then run this again.`)
 }

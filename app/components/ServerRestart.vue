@@ -12,7 +12,7 @@ const busy = computed(() => r.value?.state === 'building' || r.value?.state === 
 async function start(kind: ServerState['kind']) {
   showLog.value = false
   try {
-    r.value = await $fetch<ServerState>(kind === 'update' ? '/api/server/update' : '/api/server/restart', { method: 'POST' })
+    r.value = await $fetch<ServerState>(kind === 'update' ? '/api/server/update' : '/api/server/restart', { method: 'POST', body: kind === 'update' ? { commit: r.value?.update.target } : undefined })
   } catch (e: any) {
     if (r.value) r.value = { ...r.value, kind, state: 'failed', log: '', error: e?.data?.statusMessage || e?.message }
   }

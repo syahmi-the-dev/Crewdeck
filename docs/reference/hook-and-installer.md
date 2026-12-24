@@ -1,6 +1,6 @@
 # Hook and installer reference
 
-Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 12`, Claude Code only), [install.mjs](../../hooks/install.mjs).
+Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 13`, Claude Code only), [install.mjs](../../hooks/install.mjs).
 
 ## Setup files
 
@@ -55,7 +55,7 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 
 | Invocation | Used by | Behaviour |
 |---|---|---|
-| `node hook.mjs` | every hook entry | Reads the payload on stdin, adds `_observer` (`ts`, `runtime`, `source`, `entrypoint`, `v`), POSTs to `/api/events` (1.5 s timeout), spools to `spool.jsonl` if the server is down. Always exits 0. Waits only for PermissionRequest decisions. Starts `--limits` after a Stop, or when the reply says `refreshLimits`. In a Desk chat (`OBSERVER_DESK` set) it sends nothing for PermissionRequest: the Desk driver reports and answers those. |
+| `node hook.mjs` | every hook entry | Reads the payload on stdin, adds `_observer` (`ts`, `runtime`, `source`, `entrypoint`, `v`), POSTs to `/api/events` (1.5 s timeout), spools to `spool.jsonl` if the server is down. Every request comes after a check that the server holds the same token (`GET /api/hello`, v13+, [ADR 0034](../explanation/decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)); if not, that counts as down. Always exits 0. Waits only for PermissionRequest decisions. Starts `--limits` after a Stop, or when the reply says `refreshLimits`. In a Desk chat (`OBSERVER_DESK` set) it sends nothing for PermissionRequest: the Desk driver reports and answers those. |
 | `node hook.mjs --gate` | PreToolUse with `--stop` | Sets `_observer.gate` and waits for the ingest reply (1 s fetch timeout). Prints `{"continue": false}` when Stop was pressed, or `hookSpecificOutput.additionalContext` (the tool still runs) when Pause was pressed (v11+). |
 | `node hook.mjs --wake` | second Stop entry (`asyncRewake`) | Waits in the background up to 1 hour for a dashboard reply. Writes it to stderr and exits 2 to wake the session. |
 | `node hook.mjs --status` | Claude Code status line | Prints "5h 63% · 7d 91%" and posts the limits. |
@@ -77,7 +77,7 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 
 | File | Meaning |
 |---|---|
-| `spool.jsonl` | Events the hook could not deliver. Drained by the server every 60 s and at start. |
+| `spool.jsonl` | Events the hook could not deliver. Drained by the server every 60 s and at start. Stops growing at 50 MB. |
 | `replies/<id>/` | Files attached to dashboard replies and Desk chat messages. Deleted by retention. |
 | `limits-at` | Stamp file that throttles `--limits`. |
 
@@ -85,7 +85,9 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `OBSERVER_TOKEN` | server (from `.env`) | Token the hook must send. Unset = no check. |
+| `OBSERVER_TOKEN` | server (from `.env`) | Token the hook must send. Unset = no check (the launcher then refuses to start). |
+| `OBSERVER_DASHBOARD_KEY` | server (from the launcher, file `dashboard-key` in the data folder) | A browser needs a cookie made from it. Unset = no check. |
+| `OBSERVER_ALLOW_NETWORK` | server | `1`: listen where `HOST` or `NITRO_HOST` says instead of on 127.0.0.1. |
 | `OBSERVER_PORT` | installer, start script (from `.env`) | Port (default 4317). |
 | `OBSERVER_DATA_DIR` | server | Where `observer.db` lives. Server default `./data`; the start script sets `%LOCALAPPDATA%\the-observer\data` (macOS: `~/Library/Application Support/the-observer/data`) when unset. |
 | `OBSERVER_SPOOL_DIR` | server | Spool folder and `replies/` root. Default `~/.the-observer`. |
@@ -95,5 +97,5 @@ command contains `.the-observer/hook.mjs`; re-running the installer replaces onl
 | `HOST_CLAUDE_DIR` + `CLAUDE_PROJECTS_DIR` | server | Map transcript paths to another folder (both needed). Not needed on the host. |
 | `OBSERVER_DESK` | hook | Set to `1` by the Desk driver ([desk.ts](../../server/utils/desk.ts)) on the `claude` process it starts. |
 | `OBSERVER_DESK_SETTINGS` | server | Tests only: a settings file passed to Desk chats as `--settings`. |
-| `OBSERVER_URL` | hook | Overrides `url` from `config.json` (tests point the hook at a throwaway server). |
+| `OBSERVER_URL` | hook | Overrides `url` from `config.json` (tests point the hook at a throwaway server). Only an address of this computer counts. |
 | `CLAUDE_CONFIG_DIR` | installer | Claude Code's config folder. Default `~/.claude`. |

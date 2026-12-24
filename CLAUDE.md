@@ -50,7 +50,7 @@ signals, real progress only, attention queue first, no cross-project edges, card
 |---|---|
 | OS | Windows; macOS since 2026-12-24, written without a Mac and not yet run on one (ADR 0032) |
 | Delivery | One Nuxt 4 app (Nitro backend inside) running on the Windows host, browser UI (Docker dropped: the app starts `claude` itself) |
-| Users | One user on their own device, no auth. A shared token only stops other local programs posting fake events. |
+| Users | One user on their own device, nothing to type. The hook has a token, the dashboard a key: the launcher signs its window in (ADR 0034). |
 | Main use | One view across Claude Code sessions in many Antigravity workspaces |
 | Runtimes | Claude Code only |
 | Storage | One SQLite file in a local data folder (`OBSERVER_DATA_DIR`). No DB server. |
@@ -160,12 +160,13 @@ start.cmd                         # host, see README: build if needed, run on ht
 npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
-npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes)
+npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed)
 npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskHost.test.mjs   # New Chat survives a server restart (host :4322, server :4323; Haiku, cents)
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskStart.test.mjs  # New Chat with no `claude`: retry, Failed, comes back (Haiku, a cent); own server on :4321
+OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/dashboardKey.test.mjs  # dashboard key, hook's check of the server (no Claude, ~5 s); own server on :4324
 node scripts/stopPause.test.mjs   # Stop + Pause on a live hook-driven `claude -p` turn (Haiku, cents); needs --stop install; own server on :4320
 
 # throwaway test server on :4318 (live one untouched), own data folder; replay transcripts are read at their paths
@@ -194,6 +195,11 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 - Previews (`/preview/<token>/…`): a file Claude made may run script, so it is served under a CSP sandbox (opaque origin,
   no access to the API) except PDF (Chrome won't render one sandboxed); the token limits it to one folder. ExitPlanMode
   approvals keep the plan up to 60 000 characters (other inputs: 2 000 per string) and render it as Markdown.
+- Every GET route calls `requireDashboardRead`, every other one `requireDashboardOrigin` (the hook's: `requireHookToken`).
+- What others wrote runs nothing (docs/explanation/privacy-and-security.md): text to HTML only through `Markdown.vue`; `git` only
+  through `git()` in `server/utils/git.ts`; Claude Code only by `claudeExe()`, no shell; programs get `childEnv()`; a path from
+  outside goes through `codePath()` before it is touched. An inline script or an outside address on the page is blocked by its CSP.
+- An approval carries the hash of the whole request as shown (`approvalInput.ts`, ADR 0035). Never approve from the masked copy.
 - The hook must never block or break Claude: async, short timeout, spool on failure, `exit 0`.
   Only exceptions: PermissionRequest waits, and only while remote approval is on; PreToolUse `--gate` (opt-in `--stop`)
   waits for the ingest reply (1 s fetch timeout, always exit 0; for a Pause it prints `additionalContext` and the tool runs); the Stop `--wake` entry waits

@@ -21,9 +21,11 @@ const installed = readFileSync(join(homedir(), '.the-observer', 'hook.mjs'), 'ut
 assert.ok(installed.includes('OBSERVER_URL'), 'installed hook follows OBSERVER_URL (re-run node hooks/install.mjs)')
 assert.ok(/hook\.mjs\\?"? --gate/.test(readFileSync(join(homedir(), '.claude', 'settings.json'), 'utf8')), 'hook installed with --stop')
 
+// The installed hook sends nothing to a server that does not hold its token.
+const { token } = JSON.parse(readFileSync(join(homedir(), '.the-observer', 'config.json'), 'utf8'))
 const server = spawn(process.execPath, [process.env.OBSERVER_TEST_SERVER || join(root, '.output', 'server', 'index.mjs')], {
   cwd: root, stdio: 'ignore',
-  env: { ...process.env, HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: join(work, 'data'), OBSERVER_SPOOL_DIR: join(work, 'spool'), OBSERVER_TOKEN: '' },
+  env: { ...process.env, HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: join(work, 'data'), OBSERVER_SPOOL_DIR: join(work, 'spool'), OBSERVER_TOKEN: token },
 })
 const kill = pid => process.platform === 'win32' ? spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }) : process.kill(pid)
 const H = { 'content-type': 'application/json', origin: base }

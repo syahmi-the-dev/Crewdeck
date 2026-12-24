@@ -67,7 +67,8 @@ dashboard window is minimised; closing the `start.cmd` window stops the server, 
 
 ## Check it worked
 
-- The window shows the Live board, and `http://127.0.0.1:4317/api/health` answers OK.
+- The window shows the Live board, and `http://127.0.0.1:4317/api/hello` answers with the name Crewdeck.
+- Another browser shows "not signed in" until you choose Settings → General → **Open in my browser**.
 - Start any Claude Code session: it appears on the Live board.
 - Click **New chat** in the navbar (Ctrl+Shift+O), pick a folder and send a short message: a Desk session appears.
 

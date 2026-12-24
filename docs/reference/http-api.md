@@ -9,8 +9,11 @@ Source: [server/api/](../../server/api/), guards in [auth.ts](../../server/utils
 |---|---|---|
 | `requireHookToken` | Requests with header `x-observer-token` equal to `OBSERVER_TOKEN` | Everything the hook sends |
 | `requireDashboardOrigin` | Loopback `Host` and an `Origin` equal to `http://<Host>` | Actions that change what Claude does |
-| `requireDashboardRead` | Loopback `Host`, and `Sec-Fetch-Site` of `same-origin` or `none` when sent | Reading files from this machine |
-| none | Anything that reaches 127.0.0.1 | Read-only views and dashboard-only state |
+| `requireDashboardRead` | Loopback `Host`, and `Sec-Fetch-Site` of `same-origin` or `none` when sent | Everything the dashboard reads |
+
+Every route has one of these. Before them, when the launcher started the server, a middleware asks for the dashboard's
+cookie ([dashboardKey.ts](../../server/utils/dashboardKey.ts), [ADR 0034](../explanation/decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)):
+401 without it, except for the hook's routes, `GET /api/hello` and `/preview/<token>/`.
 
 Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 [privacy-and-security.md](../explanation/privacy-and-security.md).
@@ -29,7 +32,8 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 
 | Method and path | Guard | Purpose |
 |---|---|---|
-| `POST /api/approvals/:id/decide` | origin | Approve, deny or answer questions (once only): `{behavior: 'allow' \| 'deny', answers?, message?}`. `answers` (allow only) maps each question to its answer; `message` (deny only) is the reason. 409 when the request no longer waits. A Desk chat's request is answered over stdio at once. |
+| `POST /api/approvals/:id/decide` | origin | Approve, deny or answer questions (once only): `{behavior: 'allow' \| 'deny', seen?, answers?, message?}`. `seen` (needed for allow): the `hash` from the row below, or `quick` of the live data when the request fits one line; 409 otherwise ([ADR 0035](../explanation/decisions/0035-an-approval-covers-what-was-shown.md)). `answers` (allow only) maps each question to its answer; `message` (deny only) is the reason. 409 when the request no longer waits. A Desk chat's request is answered over stdio at once. |
+| `GET /api/approvals/:id/input` | read | The whole request, not masked → `{input, hash}`. 404 when it is answered, or when the server restarted since (an IDE or terminal session). |
 | `POST /api/sessions/:id/reply` | origin | Send or queue a reply: `{text, attachments?}` (up to 8000 characters, up to 10 refs from `/api/attachments`) → `{ok, queued}`. 409 when the session can't take a reply. |
 | `DELETE /api/sessions/:id/reply` | origin | Cancel a queued reply. 409 when it was already sent. |
 | `POST /api/sessions/:id/stop` | origin | Ask every agent of the session to stop at its next tool call. A live Desk chat is interrupted at once instead (`{ok, interrupted: true}`). 409 when the hook can't stop it or Claude is not working. |
@@ -42,7 +46,7 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `POST /api/desk/start` | origin | New Chat: `{cwd, prompt, model?, effort?, mode?, worktree?, attachments?}` → `{id}`; starts Claude Code driven by the dashboard. `worktree: true` runs it in its own git worktree (`--worktree chat-<id8>`; 400 when `cwd` is not in a git repository). `cwd` must be an existing folder; `prompt` 1 to 100 000 characters, or empty with `attachments` (as in send, below). `effort`: `low`, `medium`, `high`, `xhigh`, `max`, else none. `mode`: `default`, `acceptEdits`, `plan`, `auto`; anything else (New Chat sends `settings`) means the folder's `defaultMode` from Claude Code's settings. |
 | `POST /api/desk/:id/send` | origin | A user turn for a Desk chat: `{text, attachments?}` (up to 100 000 characters, up to 10 refs from `/api/attachments`, sent as host paths for Read). During a turn Claude takes it in after the current tool call; subagents it waits on are moved to the background so it doesn't wait for them. A chat whose process ended is resumed with `claude --resume` (started anew under its id if it never started). 409 when the session is not a Desk chat. |
 | `POST /api/desk/:id/settings` | origin | Switch a Desk chat's `model`, `effort` (`low`…`max`) or permission `mode` (same values as start); at least one. Applied when Claude confirms. |
-| `GET /api/desk/default-mode?cwd=` | read | New Chat's "Claude Code default": the `permissions.defaultMode` Claude Code's settings give that folder (user, then project, then project local) → `{mode}`. |
+| `GET /api/desk/default-mode?cwd=` | read | New Chat's "Claude Code default": the `permissions.defaultMode` Claude Code's settings give that folder (user, then project, then project local; `auto` only from the user file) → `{mode}`. |
 | `GET /api/desk/commands?cwd=` | read | New Chat's `/` picker: the commands and skills Claude Code offers in that folder (a short `claude` start with hooks off, asked only `initialize`; cached 10 min). |
 | `GET /api/desk/models` | read | The model pickers (New Chat, a Desk chat panel): Claude Code's models with their version → `[{value, id, label, effort, efforts, older}]` (`DeskModel`), e.g. `opus` → "Opus 5.5", `default` → "Default (Opus 5.5)"; `effort` = what that model runs at when none is given (from Claude Code's settings; `null` when it has none). From the last `initialize` and `get_settings` answers (a chat or the probe; older "overflow" models have `older: true`; `efforts` is empty for a model without effort levels). |
 | `POST /api/desk/:id/fork` | origin | Fork any session at one of Claude's replies: `{at}` = the uuid of its transcript line (first part of the `chat` entry's `key`) → `{id}`, a New Chat that knows the conversation up to and including it. 404 when the reply isn't in the transcript. |
@@ -50,7 +54,7 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `POST /api/desk/:id/close` | origin | End a Desk chat's Claude Code process. |
 | `POST /api/gallery/open` | origin | `{path, reveal?}`: opens a document (Office types, CSV, RTF, PDF) or 3D file (.blend, .fbx, .glb, .gltf) in its app through `explorer.exe` (macOS: `open`), or with `reveal` shows any file selected in Explorer. Other types are refused (400): opening them this way could run them. |
 | `POST /api/server/restart` | origin | Settings → Rebuild and restart: builds into `.output-next`, then the server exits with code 75 and the launcher swaps the build in and starts it again. 409 when not started by the launcher. Returns the state below. |
-| `POST /api/server/update` | origin | Settings → Updates → Update: installs the version the last check found (`setup.mjs update --in-app`), then restarts like the row above. 409 when not started by the launcher, when there is no newer version, or when the folder can't update itself (the message says why). Returns the state below. |
+| `POST /api/server/update` | origin | Settings → Updates → Update: `{commit}` = the `update.target` the page showed (409 when it is not the newest any more); installs it (`setup.mjs update --in-app`), then restarts like the row above. 409 when not started by the launcher, when there is no newer version, or when the folder can't update itself (the message says why). Returns the state below. |
 | `POST /api/server/update-check` | origin | Check now: `git fetch` in Crewdeck's folder. Returns the state below. |
 | `POST /api/desk/:id/btw` | origin | `/btw`: `{question}` (up to 4000 characters) → `{id}`; a side question answered from the chat's context without interrupting it (answer arrives in `desk.btw`). |
 | `DELETE /api/desk/:id/btw` | origin | Dismiss a `/btw` answer (`?btw=<id>`), or all. |
@@ -75,9 +79,9 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 
 | Method and path | Guard | Purpose |
 |---|---|---|
-| `GET /api/stream` | none | Server-Sent Events: live updates. |
-| `GET /api/live` | none | Snapshot for the Live page. |
-| `GET /api/sessions` | none | History list (`q`, `status`, `project`, `model`, `from`, `to` filters; `limit`, `offset`). `q` also searches the stored conversation (`messages`); `matches` maps a session id to its newest matching message `{role, ts, text}` (cut around the hit). |
+| `GET /api/stream` | read | Server-Sent Events: live updates. |
+| `GET /api/live` | read | Snapshot for the Live page. |
+| `GET /api/sessions` | read | History list (`q`, `status`, `project`, `model`, `from`, `to` filters; `limit`, `offset`). `q` also searches the stored conversation (`messages`); `matches` maps a session id to its newest matching message `{role, ts, text}` (cut around the hit). |
 | `GET /api/gallery` | read | Gallery: files from `files_changed` (Write/Edit, files a shell call named and changed, and files changed in a folder the user's messages name) that can be previewed or opened in an app (`previewKind()` in shared/types.ts), newest first, one per path, up to 300: `[{path, name, kind, url, ts, tool, sessionId, sessionTitle, projectId, projectName, exists, size}]`. `session`, `project`, `group` (`design`, `image`, `model`, `doc`) filters. |
 | `GET /api/preview/url?path=&root=` | read | A preview URL for a file: `/preview/<token>/<path inside root>`, root = `root` when the file is inside it, else the file's folder. |
 | `GET /preview/<token>/<path>` | loopback Host + token | The file, served for a rendered preview. The random token (made per server run) stands for one folder; paths outside it are 404. CSP `sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads` on all but PDF (opaque origin: a mockup's scripts can't call the API), `no-store`, byte ranges. A folder serves its `index.html`. |
@@ -93,13 +97,15 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `POST /api/desk/:id/remote` | origin | `{enabled}`: Remote Control on/off for a running New Chat (control `remote_control`). Answers `{url}`, the claude.ai session link (null when off); 502 when Claude Code refuses (plan or org policy). |
 | `GET /api/code/search?root=&q=` | read | Search in files (Ctrl+Shift+F): `{files: [{path, hits: [{line, col, text}]}], total, truncated}`. `regex=1` (Perl-style), `case=1`, `word=1`. `git grep --untracked` in a repository (ignored files left out, 50 hits per file), else a walk reading files ≤ 1 MB, binary skipped. Up to 2000 hits; a bad regex → 400 with git's message. |
 | `GET /api/code/tree?dir=` | read | One folder level for the code panel's tree: `[{name, dir}]`, folders first, natural order, `.git` and `node_modules` skipped, up to 5000. |
-| `GET /api/projects`, `GET /api/projects/detail` | none | Projects list (without hidden projects and system-temp folders; each with `color` and `colorFrom` `own` / `palette` / null) and one project (`?id=`). |
-| `GET /api/approvals` | none | Approvals page. |
-| `GET /api/analytics` | none | Analytics page (`?days=&tzOffset=`): per day, `byProject`, `byModel`, `byAgentType`, `tools`, plus `byWeek` (`{weeks: [Monday ms], projects: [{id, name, total, weeks[]}]}`, top 8 projects + "Other", Monday weeks in the viewer's time zone) and `topSessions` (10 by tokens, with `models` split per model for the cost estimate). |
-| `GET /api/limits` | none | Latest plan usage reading, or null. |
-| `GET /api/settings` | none | Current settings. |
-| `GET /api/health` | none | Health check. |
-| `GET /api/server/restart` | none | `{available, startedAt, hostChats, relaunch, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
+| `GET /api/projects`, `GET /api/projects/detail` | read | Projects list (without hidden projects and system-temp folders; each with `color` and `colorFrom` `own` / `palette` / null) and one project (`?id=`). |
+| `GET /api/approvals` | read | Approvals page. |
+| `GET /api/analytics` | read | Analytics page (`?days=&tzOffset=`): per day, `byProject`, `byModel`, `byAgentType`, `tools`, plus `byWeek` (`{weeks: [Monday ms], projects: [{id, name, total, weeks[]}]}`, top 8 projects + "Other", Monday weeks in the viewer's time zone) and `topSessions` (10 by tokens, with `models` split per model for the cost estimate). |
+| `GET /api/limits` | read | Latest plan usage reading, or null. |
+| `GET /api/settings` | read | Current settings. |
+| `GET /api/health` | read | Health check. |
+| `GET /api/hello?nonce=` | read | "Is this Crewdeck?" → `{name, hook, dashboard}`: HMAC-SHA256 of `hook:<nonce>` with the hook token and of `dashboard:<nonce>` with the dashboard key; `null` without that secret or for a nonce that is not 32 to 64 hex characters. |
+| `POST /api/ticket` | header `x-crewdeck-key` | The launcher asks for a ticket that signs a browser in once → `{ticket}`. |
+| `GET /api/server/restart` | read | `{available, startedAt, hostChats, relaunch, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
 
 ## Dashboard state changes
 
@@ -110,5 +116,6 @@ Not control of Claude, but they change what the dashboard does (settings switch 
 | `PUT /api/settings` | origin | Save settings (only the keys in [settings.md](settings.md)). |
 | `POST /api/projects/rename` | origin | Set a project's display name. |
 | `POST /api/open-url` | origin | `{url}`: opens an `http(s)` link in the default browser (`explorer.exe <url>`), because the dashboard window's own Edge profile is signed in nowhere. 400 for any other scheme. The dashboard sends every external link click here (`app/plugins/external-links.client.ts`). |
+| `POST /api/open-browser` | origin | Settings → General → Open in my browser: opens Crewdeck in the default browser, signed in with a ticket. |
 | `POST /api/projects/color` | origin | `{id, color}`: `#rrggbb` sets the project's badge colour, `null` goes back to the palette's colour, else picks a new automatic one (away from the old). 400 for another format, 404 for an unknown id. Publishes the board's sessions of that project again. |
 | `POST /api/sessions/:id/dismiss` | origin | Move a session out of the attention queue (status Idle "Dismissed"). |

@@ -50,9 +50,10 @@ export function autoCheckUpdate() {
 }
 
 /** Installs the version the page showed (not one that came online since), then restarts. */
-export async function installUpdate() {
+export async function installUpdate(shown: unknown) {
   requireLauncher()
   last = { ...await readUpdate(process.cwd(), false), checkedAt: last.checkedAt }
   if (last.blocked || !last.target) throw createError({ statusCode: 409, statusMessage: last.blocked ?? 'There is no newer version. Check again first.' })
+  if (shown !== last.target) throw createError({ statusCode: 409, statusMessage: 'The list of changes was not up to date. It is now: look at it, then press Update again.' })
   return installAndRestart(last.target)
 }

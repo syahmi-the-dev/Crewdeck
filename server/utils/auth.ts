@@ -5,15 +5,16 @@ export function requireHookToken(event: H3Event) {
   const expected = process.env.OBSERVER_TOKEN
   if (!expected) return
   const got = getHeader(event, 'x-observer-token')
-  if (got !== expected) throw createError({ statusCode: 401, statusMessage: 'Bad or missing x-observer-token' })
+  if (!sameText(got ?? '', expected)) throw createError({ statusCode: 401, statusMessage: 'Bad or missing x-observer-token' })
 }
 
 /** For everything the dashboard reads: a loopback Host (blocks DNS rebinding) and, when the browser
- *  says where the request comes from, Crewdeck's own page (another website can't embed or fetch them). */
-export function requireDashboardRead(event: H3Event) {
+ *  says where the request comes from, Crewdeck's own page (another website can't embed or fetch them). `fromLink`: also a
+ *  click elsewhere that opens the page (an alert, the launcher). */
+export function requireDashboardRead(event: H3Event, fromLink = false) {
   const hostname = (getHeader(event, 'host') ?? '').replace(/:\d+$/, '')
   const site = getHeader(event, 'sec-fetch-site')
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(hostname) || (site && site !== 'same-origin' && site !== 'none')) {
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(hostname) || (!fromLink && site && site !== 'same-origin' && site !== 'none')) {
     throw createError({ statusCode: 403, statusMessage: 'Only Crewdeck page on localhost can open this' })
   }
 }

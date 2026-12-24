@@ -28,12 +28,12 @@ export function requireLauncher() {
 
 export function rebuildAndRestart() {
   requireLauncher()
-  return runThenRestart('rebuild', 'npx nuxt build', { ...process.env, OBSERVER_BUILD_DIR: '.output-next', PORT: '', HOST: '' })
+  return runThenRestart('rebuild', 'npx nuxt build', childEnv({ OBSERVER_BUILD_DIR: '.output-next', PORT: '', HOST: '' }))
 }
 
 /** `commit` comes from readUpdate(), never from the page. */
 export function installAndRestart(commit: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env, PORT: '', HOST: '' }
+  const env: NodeJS.ProcessEnv = childEnv({ PORT: '', HOST: '' })
   delete env.NODE_ENV // "production" would make npm leave packages out
   delete env.OBSERVER_PORT // set, it makes hooks/install.mjs take the hook over from another copy
   return runThenRestart('update', `node scripts/setup.mjs update --in-app=${commit}`, env)

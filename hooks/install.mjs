@@ -11,7 +11,7 @@
 //   2. Writes .env in the repo (the token, read by the server when it starts).
 //   3. Merges the hook entries into ~/.claude/settings.json, keeping a backup and
 //      any hooks you already have. Safe to run again. Sets the status line (usage limits) unless you have one.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -156,6 +156,8 @@ const env = [
   ''
 ].join('\n')
 writeFileSync(envPath, env)
+// Both hold the token (macOS: for you only; on Windows your user folder already is).
+for (const f of [cfgPath, envPath]) try { chmodSync(f, 0o600) } catch {}
 
 // 3. Claude Code settings
 const settings = stripOurs(readSettings())

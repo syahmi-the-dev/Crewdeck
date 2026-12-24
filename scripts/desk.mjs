@@ -8,8 +8,8 @@
 //   node scripts/desk.mjs --no-window  start only (prints the URL; Ctrl+C stops)
 //   node scripts/desk.mjs --build      rebuild first (it also rebuilds by itself when the source is newer than the build)
 import { spawn, spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { createHmac, randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,7 +28,11 @@ if (existsSync(join(root, '.env'))) {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
     if (m && env[m[1]] === undefined) env[m[1]] = m[2].replace(/^"|"$/g, '')
   }
-} else say(`No .env yet: run ${process.platform === 'win32' ? 'install.cmd' : 'install.command'} first (it installs the hook and writes the token).`)
+}
+if (!env.OBSERVER_TOKEN) {
+  say(`Not installed yet: run ${process.platform === 'win32' ? 'install.cmd' : 'install.command'} first (it installs the hook and writes the token it shares with the server).`)
+  process.exit(1)
+}
 const PORT = Number(env.OBSERVER_PORT) || 4317
 
 const HOST_PORT = Number(env.OBSERVER_DESK_HOST_PORT) || PORT - 1
@@ -36,10 +40,24 @@ const url = `http://127.0.0.1:${PORT}/`
 const local = localBase(env)
 // The window: its own browser profile, so closing it ends the desk. A copy with its own data folder needs its own profile
 // too: the browser hands a second window on one profile to the first and exits, which looks like "window closed" here.
-const openWindow = (home, opts) => {
+const openWindow = async (home, key, opts) => {
+  const ticket = key && await fetch(`${url}api/ticket`, { method: 'POST', headers: { 'x-crewdeck-key': key } }).then(r => r.json()).then(r => r.ticket).catch(() => '')
+  const page = ticket ? `${url}?ticket=${ticket}` : url
   const browser = appBrowser()
   const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
-  return browser && spawn(browser, [`--app=${url}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
+  if (!browser) { if (mac) spawnSync('open', [page]); return }
+  return spawn(browser, [`--app=${page}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
+}
+
+// The key of the dashboard (server/utils/dashboardKey.ts): made once, kept beside the database. The window gets in with a
+// ticket that works once, because a program's start command can be read by others.
+const keyFile = () => join(env.OBSERVER_DATA_DIR, 'dashboard-key')
+const readKey = () => { try { return readFileSync(keyFile(), 'utf8').trim() } catch { return '' } }
+/** What answers on our port: { name, ours }. `ours`: it proved that it holds the key, so the key can be sent there. */
+async function hello(key) {
+  const nonce = randomBytes(16).toString('hex')
+  const r = await fetch(`${url}api/hello?nonce=${nonce}`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).catch(() => null)
+  return r && { name: r.name, ours: !!key && r.dashboard === createHmac('sha256', key).update(`dashboard:${nonce}`).digest('hex') }
 }
 
 // Crewdeck.app has no window of its own to stop it with: without a browser for one, run in Terminal instead.
@@ -52,14 +70,14 @@ const isFree = port => new Promise((resolve) => {
   const s = createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)))
   s.listen(port, '127.0.0.1')
 })
-const running = await fetch(`${url}api/health`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).catch(() => null)
+const dataDir = env.OBSERVER_DATA_DIR
+env.OBSERVER_DATA_DIR ||= join(local, 'the-observer', 'data')
+const running = await hello(readKey())
 if (running?.name === 'Crewdeck') {
   say(`Crewdeck is already running on ${url}`)
   if (!args.includes('--no-window')) {
-    env.OBSERVER_DATA_DIR ||= join(local, 'the-observer', 'data')
-    const w = openWindow(join(local, 'the-observer'), { detached: true })
-    if (w) w.unref()
-    else if (mac) spawnSync('open', [url])
+    const w = await openWindow(join(local, 'the-observer'), running.ours && readKey(), { detached: true })
+    w?.unref()
   }
   process.exit(0)
 }
@@ -85,8 +103,9 @@ if (!existsSync(home) && existsSync(oldHome)) {
     say(`Could not move ${oldHome} (${e.code || e.message}); using it as it is.`)
   }
 }
-Object.assign(env, { NODE_ENV: 'production', HOST: '127.0.0.1', NITRO_HOST: '127.0.0.1', NoDefaultCurrentDirectoryInExePath: '1', PORT: String(PORT), OBSERVER_DATA_DIR: env.OBSERVER_DATA_DIR || join(home, 'data') })
+Object.assign(env, { NODE_ENV: 'production', HOST: '127.0.0.1', NITRO_HOST: '127.0.0.1', NoDefaultCurrentDirectoryInExePath: '1', PORT: String(PORT), OBSERVER_DATA_DIR: dataDir || join(home, 'data') })
 mkdirSync(env.OBSERVER_DATA_DIR, { recursive: true })
+if (!/^[0-9a-f]{64}$/.test(readKey())) writeFileSync(keyFile(), randomBytes(32).toString('hex'), { mode: 0o600 })
 
 // Newest change in the app's source, to tell whether the build is out of date.
 function newest(path) {
@@ -162,7 +181,7 @@ function swapBuild() {
   say('Swapped in the new build.')
 }
 function startServer() {
-  server = spawn(process.execPath, [join(root, '.output', 'server', 'index.mjs')], { cwd: root, env, stdio: 'inherit' })
+  server = spawn(process.execPath, [join(root, '.output', 'server', 'index.mjs')], { cwd: root, env: { ...env, OBSERVER_DASHBOARD_KEY: readKey() }, stdio: 'inherit' })
   server.on('exit', (code) => {
     if (stopping) return
     if (code === 75) {
@@ -177,15 +196,14 @@ function startServer() {
 startServer()
 
 for (let i = 0; i < 60; i++) {
-  try { if ((await fetch(`${url}api/health`)).ok) break } catch {}
+  if ((await hello(readKey()))?.ours) break
   await new Promise(r => setTimeout(r, 500))
 }
 say(`Crewdeck on ${url}`)
 if (args.includes('--no-window')) await new Promise(() => {})
 
-const win = openWindow(home)
+const win = await openWindow(home, readKey())
 if (!win) {
-  if (mac) spawnSync('open', [url])
   say(`${mac ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
   await new Promise(() => {})
 }

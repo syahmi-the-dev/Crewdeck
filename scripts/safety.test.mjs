@@ -46,6 +46,17 @@ await check('Mermaid: an outside image is taken out, a built-in one stays', () =
   assert.equal(localImages('<image href="data:image/png;base64,AA=="/>'), '<image href="data:image/png;base64,AA=="/>')
 })
 
+await check('secrets are masked, ordinary text is not', () => {
+  for (const [t, secret] of [
+    ['DB_PASS=hunter22x', 'hunter22x'], ['mysql --password hunter22x', 'hunter22x'], ['curl -u bob:hunter22x https://a.example', 'hunter22x'],
+    ['Authorization: Basic aGVsbG86d29ybGQ=', 'aGVsbG86d29ybGQ'], ['password="two words here"', 'two words here'], [`npm_${'a1'.repeat(18)}`, 'a1a1a1'],
+    ['ASIAABCDEFGHIJKLMNOP', 'ABCDEFGHIJ'], ['-----BEGIN PRIVATE KEY-----\nMIIabc', 'MIIabc'], ['sk_live_abcdefghijklmnop1234', 'abcdefghijkl']
+  ]) assert.ok(!maskString(t).includes(secret), `${t} -> ${maskString(t)}`)
+  for (const t of ['docker run -u 1000:1000 img', 'basic understanding of things', 'tests pass: everything works', 'BYPASS=yes please', 'git push -u origin main', 'npm test --token-limit 5']) assert.equal(maskString(t), t)
+  assert.deepEqual(maskDeep({ apiKey: 'x1y2', db_password: 'abc', max_tokens: 5, note: 'fine', nested: { token: 'q' } }),
+    { apiKey: '•••• (masked)', db_password: '•••• (masked)', max_tokens: 5, note: 'fine', nested: { token: '•••• (masked)' } })
+})
+
 await check('page policy: inline scripts by hash only, nothing from outside', async () => {
   const { pageCsp } = await jiti.import(join(root, 'server/plugins/pageCsp.ts'))
   const csp = pageCsp('<script type="module" src="/_nuxt/a.js"></script><script>window.a=1</script>')
@@ -98,7 +109,7 @@ await check('only the dashboard on this machine reads the API', () => {
   assert.throws(ask({ host: '127.0.0.1:4317', 'sec-fetch-site': 'cross-site' }))
   // Every GET under server/api has a guard of its own (the page or the hook).
   const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])
-  const open = walk(join(root, 'server/api')).filter(f => !/require(Dashboard\w+|HookToken)\(event/.test(readFileSync(f, 'utf8')))
+  const open = walk(join(root, 'server/api')).filter(f => !/require(Dashboard\w+|HookToken)\(event|hasKeyHeader\(event/.test(readFileSync(f, 'utf8')))
   assert.deepEqual(open, [])
 })
 

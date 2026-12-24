@@ -108,5 +108,5 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | | |
 |---|---|
 | Written with | docs-keeper 1.2.1 |
-| Checked against commit | 3cc476e (2026-12-24) |
+| Checked against commit | b807dd3 (2026-12-25) |
 | Uncommitted changes included | yes |

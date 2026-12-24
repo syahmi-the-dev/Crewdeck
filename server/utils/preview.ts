@@ -6,7 +6,7 @@
 // dashboard's API (Origin "null", Sec-Fetch-Site cross-site) or read its storage. Chrome won't show a PDF under a
 // sandbox; its viewer runs apart from the page anyway.
 import { randomBytes } from 'node:crypto'
-import { statSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 
 const tokens = new Map<string, string>() // token → folder
@@ -47,6 +47,10 @@ export function previewFile(token: string, rest: string): string | null {
   const file = resolve(root, rest)
   if (file !== root && !file.toLowerCase().startsWith(root.toLowerCase().replace(/[\\/]*$/, sep))) return null
   if (linksToNetwork(file)) return null
+  // A link in the folder may lead out of it.
+  try {
+    if (relative(realpathSync(root), realpathSync(file)).split(sep)[0] === '..' || isAbsolute(relative(realpathSync(root), realpathSync(file)))) return null
+  } catch {}
   try {
     return statSync(file).isDirectory() ? resolve(file, 'index.html') : file
   } catch {

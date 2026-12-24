@@ -13,7 +13,11 @@ interface Seen { status: string, since: number, approvalId: string | null, lastA
 const seen = new Map<string, Seen>()
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]!))
-const sessionUrl = (id: string) => `http://localhost:${process.env.PORT || 4317}/?session=${encodeURIComponent(id)}`
+// The alert opens the default browser, which may not know the dashboard yet: a ticket signs it in (once, for a day).
+function sessionUrl(id: string) {
+  const ticket = newTicket(86_400_000)
+  return `http://localhost:${process.env.PORT || 4317}/?session=${encodeURIComponent(id)}${ticket ? `&ticket=${ticket}` : ''}`
+}
 
 function heading(v: SessionView): string {
   if (v.status === 'needs_approval') return v.openApproval?.toolName === 'AskUserQuestion' ? 'Question' : 'Needs approval'
