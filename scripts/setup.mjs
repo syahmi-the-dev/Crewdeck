@@ -2,7 +2,9 @@
 // Install, update and uninstall on Windows and macOS. The .cmd (Windows) and .command (macOS) files in the main folder
 // run this; they only make sure Node.js is there first.
 //   node scripts/setup.mjs install     packages, the Claude Code hook, the build, shortcuts. Safe to run again.
-//   node scripts/setup.mjs update      git pull, then install
+//   node scripts/setup.mjs update      git pull, then install. --in-app=<commit> is the dashboard's Update button
+//                                      (server/utils/update.ts): goes to that commit while the app runs, builds into
+//                                      .output-next, and puts the old version back when a step fails
 //   node scripts/setup.mjs uninstall   hook and shortcuts; asks before deleting the history
 //   node scripts/setup.mjs check-node  exit code 0 when this Node.js version can run Crewdeck
 // Options: --no-shortcut; the others go to hooks/install.mjs (--stop, --no-stop).
@@ -24,6 +26,10 @@ const stop = (msg) => { console.error(`\n${msg}`); process.exit(1) }
 const step = msg => console.log(`\n== ${msg}`)
 /** Run a program with its output shown; true when it worked. `shell` only for fixed command lines (npm, npx on Windows). */
 const run = (cmd, args = [], opts = {}) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts }).status === 0
+/** What git printed, or null when it failed. */
+const git = (...args) => { const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null }
+const option = name => rest.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const installPackages = () => run('npm ci --no-audit --no-fund', [], { shell: true })
 
 function ask(question) {
   if (!process.stdin.isTTY) return Promise.resolve('')
@@ -80,6 +86,9 @@ async function checkClosed() {
     running = health?.name === 'Crewdeck'
   }
   if (running) stop(`Crewdeck is running. Close it first (${mac ? 'Cmd+Q in its window' : 'close its window'}), then run this again.`)
+}
+function sameFile(a, b) {
+  try { return readFileSync(a).equals(readFileSync(b)) } catch { return false }
 }
 function envValue(name) {
   try { return new RegExp(`^${name}=(.*)$`, 'm').exec(readFileSync(join(root, '.env'), 'utf8'))?.[1].trim() } catch {}
@@ -153,16 +162,27 @@ function removeMacApp() {
 async function install() {
   checkNode()
   if (root.includes("'")) stop(`The build cannot run in a folder with an apostrophe (') in its path:\n  ${root}\nMove or rename the folder, then run this again.`) // Nuxt writes the path unescaped into its own code
-  await checkClaude()
-  await checkClosed()
+  // An update from the dashboard: the app is running, so the build goes beside it, and only what changed since `from` is done.
+  const from = option('from')
+  const changed = (...paths) => !from || git('diff', '--quiet', from, 'HEAD', '--', ...paths) === null
+  if (!from) {
+    await checkClaude()
+    await checkClosed()
+  }
   step('1/4 Packages')
-  if (!run('npm ci --no-audit --no-fund', [], { shell: true })) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
-  step('2/4 Claude Code hook')
-  // Exit code 2: the hook belongs to another copy of Crewdeck, and this one runs without its own.
-  const hook = spawnSync(process.execPath, [join(root, 'hooks', 'install.mjs'), ...rest.filter(a => a !== '--no-shortcut')], { cwd: root, stdio: 'inherit' })
-  if (hook.status !== 0 && hook.status !== 2) stop('The hook was not installed: see the message above.')
-  step('3/4 Build (about a minute)')
-  if (!run('npx nuxt build', [], { shell: true })) stop('The build failed: see the message above.')
+  if (!changed('package.json', 'package-lock.json') && existsSync(join(root, 'node_modules'))) console.log('No change.')
+  else if (!installPackages()) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
+  step('2/4 Build (about a minute)')
+  if (!run('npx nuxt build', [], { shell: true, env: from ? { ...process.env, OBSERVER_BUILD_DIR: '.output-next' } : process.env })) stop('The build failed: see the message above.')
+  step('3/4 Claude Code hook')
+  // The installed copy is compared too: an update that was cut short may have left an old one.
+  if (!changed('hooks') && sameFile(join(root, 'hooks', 'hook.mjs'), join(homedir(), '.the-observer', 'hook.mjs'))) console.log('No change.')
+  else {
+    // Exit code 2: the hook belongs to another copy of Crewdeck, and this one runs without its own.
+    const hook = spawnSync(process.execPath, [join(root, 'hooks', 'install.mjs'), ...rest.filter(a => a !== '--no-shortcut')], { cwd: root, stdio: 'inherit' })
+    if (hook.status !== 0 && hook.status !== 2) stop('The hook was not installed: see the message above.')
+  }
+  if (from) return console.log('\nDone.') // the shortcuts point at this folder already
   step('4/4 Shortcuts')
   if (rest.includes('--no-shortcut')) console.log('Skipped (--no-shortcut).')
   else if (win) { if (!powershell(WIN_ADD)) console.log('The shortcuts were not made. Everything else is ready: use start.cmd.') } else if (mac) addMacApp()
@@ -171,15 +191,26 @@ async function install() {
 }
 
 async function update() {
-  const git = (...args) => { const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null }
   const top = git('rev-parse', '--show-toplevel')
   if (!top || realpathSync(top) !== realpathSync(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
   if (!git('rev-parse', '--abbrev-ref', '@{u}')) stop('This copy has no online version to update from (its Git branch follows none).')
-  await checkClosed()
+  const target = option('in-app')
+  if (target !== undefined && !/^[0-9a-f]{40,64}$/.test(target)) stop('--in-app needs a full commit hash.')
+  if (!target) await checkClosed()
+  const before = git('rev-parse', 'HEAD')
   step('Getting the newest version')
-  if (!run('git', ['pull', '--ff-only'])) stop('The newest version was not fetched: see the message above. Nothing was changed.')
+  if (!run('git', target ? ['merge', '--ff-only', target] : ['pull', '--ff-only'])) stop('The newest version was not fetched: see the message above. Nothing was changed.')
   // A new process: this file may just have been replaced.
-  process.exit(spawnSync(process.execPath, [join(root, 'scripts', 'setup.mjs'), 'install', ...rest], { cwd: root, stdio: 'inherit' }).status ?? 1)
+  const { status } = spawnSync(process.execPath, [join(root, 'scripts', 'setup.mjs'), 'install', ...rest, ...(target ? [`--from=${before}`] : [])], { cwd: root, stdio: 'inherit' })
+  if (target && status !== 0) {
+    step('Putting the old version back')
+    const packages = git('diff', '--quiet', before, 'HEAD', '--', 'package.json', 'package-lock.json') === null
+    // --keep: never touches a file you changed meanwhile.
+    if (!run('git', ['reset', '--keep', before])) stop(`The old version was not put back: see the message above. In a terminal in this folder: git reset --keep ${before}`)
+    if (packages && !installPackages()) stop('The old packages were not installed. Crewdeck tries again when it starts.')
+    console.log('The update did not work, so the version you had is back.')
+  }
+  process.exit(status ?? 1)
 }
 
 async function uninstall() {

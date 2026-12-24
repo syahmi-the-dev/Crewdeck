@@ -236,6 +236,13 @@ const section = ref('general')
               </div>
               <USwitch v-model="form.showDiffs" size="sm" aria-label="Show code changes" />
             </div>
+            <div class="flex items-start gap-4">
+              <div class="flex-1 min-w-0">
+                <div class="text-highlighted">Check for updates</div>
+                <div class="text-xs text-muted">At start and once a day, Git asks the repository Crewdeck came from (GitHub) for newer changes. Nothing about your sessions is sent. Installing always takes a click: General → Updates.</div>
+              </div>
+              <USwitch v-model="form.checkUpdates" size="sm" aria-label="Check for updates" />
+            </div>
           </div>
 
           <!-- Cost -->

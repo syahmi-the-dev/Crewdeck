@@ -7,7 +7,7 @@ Sources: [hook.mjs](../../hooks/hook.mjs) (current `VERSION = 12`, Claude Code o
 | File (`.cmd` on Windows, `.command` on macOS) | Runs |
 |---|---|
 | `install` | Checks Node.js (offers winget or Homebrew), then `node scripts/setup.mjs install` |
-| `update` | `node scripts/setup.mjs update`: `git pull --ff-only`, then `install` in a new process |
+| `update` | `node scripts/setup.mjs update`: `git pull --ff-only`, then `install` in a new process. With `--in-app=<commit>` (the dashboard's Update button): goes to that commit while the app runs, does only what changed, builds into `.output-next`, and puts the old version back when a step fails |
 | `uninstall` | `node scripts/setup.mjs uninstall`: hook, this folder's shortcuts, and the history when you type `delete` |
 | `start` | `node scripts/desk.mjs` |
 

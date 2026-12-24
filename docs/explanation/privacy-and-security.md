@@ -15,6 +15,15 @@ One user, one machine, no login. The attackers we care about are:
 
 Other people on the network can't reach the port: the server listens on `127.0.0.1` only.
 
+## What goes out
+
+Crewdeck itself makes one kind of request to the internet: `git fetch` in its own folder, 10 s after the start and once a
+day, to see whether there is a newer version. The host of the repository sees what it sees of any `git fetch` (the IP
+address, and the account if Git is signed in); nothing about sessions is in it. Settings → Data → Check for updates turns
+it off. An update is installed only on a click, because it runs new code on this machine, and also downloads packages from
+the npm registry ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). Claude Code makes its
+own requests, as it does without Crewdeck.
+
 ## Guards on the API
 
 | Guard | Check | Why |
@@ -24,7 +33,7 @@ Other people on the network can't reach the port: the server listens on `127.0.0
 | `requireDashboardRead` | loopback `Host`, `Sec-Fetch-Site` same-origin or none | attachments are files on this machine; no other site may embed or fetch them |
 
 Every endpoint that changes what Claude does or touches the machine uses `requireDashboardOrigin`: approve, reply,
-stop, pause, attachments, limits refresh, every Desk chat action (start, send, interrupt, model / effort / mode,
+stop, pause, attachments, limits refresh, rebuild and update, every Desk chat action (start, send, interrupt, model / effort / mode,
 `/btw`, close), the folder dialog, adding and hiding projects, saving a file, opening a session in the IDE or a
 terminal, and the test notification. Endpoints that only read local
 data (files, the code panel's reads, Desk model and command lists, a session's detail) use `requireDashboardRead`.

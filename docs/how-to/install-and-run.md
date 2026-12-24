@@ -51,7 +51,7 @@ The files end in `.cmd` on Windows and `.command` on macOS; the steps name the W
 |---|---|
 | Deploy a code change | Settings → General → **Rebuild and restart**: builds beside the running app, then restarts the server (about 2 s offline); New Chats keep running. A change to `scripts/deskHost.mjs` or `scripts/desk.mjs` needs a full restart: close the window and run `start.cmd` again (it rebuilds when the source changed). |
 | Update the installed hook (after `hooks/` changed) | `node hooks/install.mjs` |
-| Get the newest version | `update.cmd`: `git pull --ff-only`, then the install steps. Close Crewdeck first. |
+| Get the newest version | **Update** in the navbar (shown when there is one) or Settings → General → Updates: the running app stays up until the new build is ready ([ADR 0033](../explanation/decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). If Crewdeck does not start: `update.cmd` (`git pull --ff-only`, then the install steps; close Crewdeck first). |
 | Move the folder | Run `install.cmd` again (it is safe to repeat) |
 | Wipe all recorded data | Close the window, then delete `observer.db` in `%LOCALAPPDATA%\the-observer\data` |
 | Uninstall | `uninstall.cmd`: removes the hook and the shortcuts of this folder; deletes the history only when you type `delete`. Only the hook: `node hooks/install.mjs --uninstall` |

@@ -147,6 +147,7 @@ function dragInspector(e: PointerEvent) {
         <NewChatButton />
         <UsageLimits />
         <PauseAllButton />
+        <UpdateButton />
         <UButton icon="i-lucide-settings-2" size="sm" color="neutral" variant="outline" aria-label="Settings" title="Settings" @click="settingsOpen = true" />
       </div>
     </header>

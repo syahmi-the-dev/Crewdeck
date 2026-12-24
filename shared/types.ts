@@ -230,6 +230,8 @@ export interface ObserverSettings {
   reminderMinutes: number
   /** Code panel → Git: how many of the current branch's newest commits to list. */
   gitCommits: number
+  /** Ask the online repository once a day whether there is a newer Crewdeck. */
+  checkUpdates: boolean
   /** USD per million tokens by model family (matched against the model id), used only for the optional API-equivalent estimate. */
   pricing: Record<string, ModelPrice>
 }
@@ -291,6 +293,33 @@ export interface GalleryItem {
   size: number | null
 }
 
+/** Crewdeck's own newer version, from `git fetch` in its folder (server/utils/update.ts). `target` = the commit to go to. */
+export interface AppUpdate {
+  checkedAt: number | null
+  /** Newest first, at most 50. */
+  commits: { short: string, date: number, subject: string }[]
+  target: string | null
+  /** Why this copy can't update itself. */
+  blocked: string | null
+  /** Why the last check failed. */
+  error: string | null
+}
+/** GET /api/server/restart. `relaunch`: the launcher or chat host changed since it started, so only closing and opening
+ *  Crewdeck loads it. */
+export interface ServerState {
+  available: boolean
+  /** When this server process started: another value means a restart, perhaps with a new build. */
+  startedAt: number
+  hostChats: boolean
+  relaunch: boolean
+  kind: 'rebuild' | 'update'
+  state: 'idle' | 'building' | 'restarting' | 'failed'
+  since: number
+  error: string | null
+  log: string
+  update: AppUpdate
+}
+
 export function totalTokens(t: TokenTotals | null | undefined): number {
   if (!t) return 0
   return t.input + t.output + t.cacheRead + t.cacheWrite
@@ -311,6 +340,7 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   alertYourTurn: false,
   reminderMinutes: 10,
   gitCommits: 30,
+  checkUpdates: true,
   // API list prices of the newest model in each family (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-14):
   // Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 (prompts up to 100K tokens). Older versions in a family cost more.
   pricing: {

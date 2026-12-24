@@ -19,6 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const say = msg => console.log(`[desk] ${msg}`)
 const mac = process.platform === 'darwin'
+const startedAt = Date.now() // the server compares it with this file's change time: a newer one needs a full restart
 
 // .env is written by hooks/install.mjs: the hook token (and port) the server must share with the hook.
 const env = { ...process.env }
@@ -101,6 +102,15 @@ const sourceAt = Math.max(...['app', 'server', 'shared', 'public', 'nuxt.config.
 const stale = existsSync(built) && sourceAt > statSync(built).mtimeMs
 if (args.includes('--build') || !existsSync(built) || stale) {
   say(stale ? 'The code changed since the last build: building (about a minute)…' : 'Building (about a minute)…')
+  // npm writes the second file last: missing or older means an install was cut short (window closed during an update).
+  const at = f => existsSync(join(root, f)) ? statSync(join(root, f)).mtimeMs : 0
+  if (at('package-lock.json') > at('node_modules/.package-lock.json') + 60_000) {
+    say('Installing the packages first…')
+    if (spawnSync('npm ci --no-audit --no-fund', { cwd: root, shell: true, stdio: 'inherit' }).status !== 0) {
+      say('The packages were not installed: see the message above. Check the internet connection, then start again.')
+      process.exit(1)
+    }
+  }
   const b = spawnSync('npx nuxt build', { cwd: root, shell: true, stdio: 'inherit' })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
@@ -115,7 +125,7 @@ for (let i = 0; i < 40; i++) {
   try { if ((await fetch(`http://127.0.0.1:${HOST_PORT}/health`, { headers: { 'x-desk-token': token } })).ok) break } catch {}
   await new Promise(r => setTimeout(r, 250))
 }
-Object.assign(env, { OBSERVER_DESK_HOST: `http://127.0.0.1:${HOST_PORT}`, OBSERVER_DESK_HOST_TOKEN: token, OBSERVER_LAUNCHER: '1' })
+Object.assign(env, { OBSERVER_DESK_HOST: `http://127.0.0.1:${HOST_PORT}`, OBSERVER_DESK_HOST_TOKEN: token, OBSERVER_LAUNCHER: String(startedAt) })
 
 const killTree = (p) => {
   if (!p || p.exitCode != null) return

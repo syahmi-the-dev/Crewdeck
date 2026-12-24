@@ -306,7 +306,8 @@ server/
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
-scripts/setup.mjs        install / update / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
+  utils/update.ts        Crewdeck's own updates: check (git fetch) and what blocks one; restart.ts runs it and "Rebuild and restart" (ADR 0033)
+scripts/setup.mjs        install / update (also --in-app) / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
 scripts/deskHost.mjs     chat host: owns New Chats' claude processes (server/utils/deskHost.ts is its client)
 scripts/importOld.mjs    one-off: history from the retired Docker version's observer.db (dry run; --apply backs up, adds only)
 scripts/replay.mjs       simulated sessions for testing

@@ -140,13 +140,16 @@ something does not work, please open an issue with what you saw (the log is `~/L
 5. **Start a new chat** with **New chat** in the navbar (Ctrl+Shift+O, on a Mac ⌘⇧O): pick a folder, write the first message, choose
    model, effort and permission mode.
 
-The files below end in `.cmd` on Windows and `.command` on macOS; double-click them. Close Crewdeck before updating or
-uninstalling.
+When there is a newer version, **Update** shows in the navbar: it lists the changes and installs them while Crewdeck
+keeps running.
+
+The files below end in `.cmd` on Windows and `.command` on macOS; double-click them. Close Crewdeck before you run
+`update` or `uninstall`.
 
 | Task | How |
 |---|---|
 | Start | `start` (`start.cmd --no-window` runs only the server and prints the URL) |
-| Update to the newest version | `update`: gets the code, then does what `install` does. History and settings stay. |
+| Update when Crewdeck does not start | `update`: gets the code, then does what `install` does. History and settings stay. |
 | Wipe all recorded data | Close the window, then delete `observer.db` in `%LOCALAPPDATA%\the-observer\data` (macOS: `~/Library/Application Support/the-observer/data`) |
 | Uninstall | `uninstall`: removes the hook and the shortcuts and asks whether to delete your history. Then delete the folder. |
 
@@ -179,7 +182,9 @@ ones: approve from the browser, and Stop/Pause.)
 
 ## Privacy
 
-Everything stays on this machine; the server listens on `127.0.0.1` only. Secrets (API keys, tokens, passwords,
+Your sessions stay on this machine; the server listens on `127.0.0.1` only. Crewdeck itself goes online for one thing:
+once a day Git asks this repository whether there is a newer version (Settings → Data → Check for updates turns it off).
+Secrets (API keys, tokens, passwords,
 private keys, credentials in URLs) are masked before anything is stored. File contents from Claude's edits are never
 stored (only their size; diffs shown in the conversation are read from Claude's transcript on demand, masked), and
 prompt storage can be turned off. Endpoints that act on

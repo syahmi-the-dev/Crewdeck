@@ -40,6 +40,7 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.alertYourTurn = next.alertYourTurn === true
   next.reminderMinutes = Math.max(0, Math.min(240, Math.round(Number(next.reminderMinutes) || 0)))
   next.gitCommits = Math.max(5, Math.min(500, Math.round(Number(next.gitCommits) || 30)))
+  next.checkUpdates = next.checkUpdates !== false
   // Terminal sessions may not show their prompt while the hook waits: keep this short.
   next.remoteApprovalSeconds = Math.max(10, Math.min(300, Number(next.remoteApprovalSeconds) || 60))
   useDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')

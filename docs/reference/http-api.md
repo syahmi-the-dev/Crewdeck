@@ -50,6 +50,8 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `POST /api/desk/:id/close` | origin | End a Desk chat's Claude Code process. |
 | `POST /api/gallery/open` | origin | `{path, reveal?}`: opens a document (Office types, CSV, RTF, PDF) or 3D file (.blend, .fbx, .glb, .gltf) in its app through `explorer.exe` (macOS: `open`), or with `reveal` shows any file selected in Explorer. Other types are refused (400): opening them this way could run them. |
 | `POST /api/server/restart` | origin | Settings → Rebuild and restart: builds into `.output-next`, then the server exits with code 75 and the launcher swaps the build in and starts it again. 409 when not started by the launcher. Returns the state below. |
+| `POST /api/server/update` | origin | Settings → Updates → Update: installs the version the last check found (`setup.mjs update --in-app`), then restarts like the row above. 409 when not started by the launcher, when there is no newer version, or when the folder can't update itself (the message says why). Returns the state below. |
+| `POST /api/server/update-check` | origin | Check now: `git fetch` in Crewdeck's folder. Returns the state below. |
 | `POST /api/desk/:id/btw` | origin | `/btw`: `{question}` (up to 4000 characters) → `{id}`; a side question answered from the chat's context without interrupting it (answer arrives in `desk.btw`). |
 | `DELETE /api/desk/:id/btw` | origin | Dismiss a `/btw` answer (`?btw=<id>`), or all. |
 | `GET /api/desk/:id/mcp` | read | A running Desk chat's MCP servers, from its own Claude Code (`mcp_status`) → `[{name, status, scope, transport, tools, target, error}]`. `status`: `connected`, `pending`, `needs-auth`, `failed`, `disabled`. `target` is the command line or URL, masked. 409 when the chat is not running; 504 when Claude Code does not answer in 15 s. |
@@ -97,7 +99,7 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `GET /api/limits` | none | Latest plan usage reading, or null. |
 | `GET /api/settings` | none | Current settings. |
 | `GET /api/health` | none | Health check. |
-| `GET /api/server/restart` | none | `{available, hostChats, state: idle/building/restarting/failed, since, error, log}` (the build output's last 4 000 characters). |
+| `GET /api/server/restart` | none | `{available, startedAt, hostChats, relaunch, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
 
 ## Dashboard state changes
 

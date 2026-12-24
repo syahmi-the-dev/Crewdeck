@@ -59,7 +59,7 @@ New here? Do the tutorial, then read [architecture.md](explanation/architecture.
 | [Privacy and security](explanation/privacy-and-security.md) | What is stored, what is not, and who may call what |
 | [Lessons learned](explanation/lessons-learned.md) | Traps already hit, and what each taught |
 | [History](explanation/history.md) | How the project grew, what is verified, what is not built |
-| [Decision records](explanation/decisions/README.md) | Why each major choice was made (31 records) |
+| [Decision records](explanation/decisions/README.md) | Why each major choice was made (33 records) |
 
 ## Other sources
 
@@ -92,7 +92,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/**`, `nuxt.config.ts`, `public/**` | how-to/change-the-ui.md, tutorials (if a screen the tutorial shows changed) |
 | `app/composables/useTriage.ts`, `app/components/TriageHelp.vue` | how-to/change-the-ui.md (keyboard keys), explanation/architecture.md |
 | `app/app.vue`, `app/utils/format.ts` (`waitingFor`) | reference/status-model.md (title count, waiting time) |
-| `scripts/**` (`desk.mjs`, `reducer.test.mjs`, `desk.test.mjs`, `deskStart.test.mjs`, `deskHost.test.mjs`, `stopPause.test.mjs`), `server/utils/restart.ts`, `server/api/server/**`, `start`, `install`, `update` and `uninstall` (`.cmd`, `.command`), `scripts/setup.mjs`, `scripts/paths.mjs`, `package.json` | how-to/test-a-change.md, how-to/install-and-run.md; `stopPause.test.mjs` results also explanation/history.md (Verified) and explanation/remote-control.md |
+| `scripts/**` (`desk.mjs`, `reducer.test.mjs`, `desk.test.mjs`, `deskStart.test.mjs`, `deskHost.test.mjs`, `stopPause.test.mjs`), `update.test.mjs`, `server/utils/restart.ts`, `server/utils/update.ts`, `server/api/server/**`, `UpdateButton.vue`, `ServerRestart.vue`, `start`, `install`, `update` and `uninstall` (`.cmd`, `.command`), `scripts/setup.mjs`, `scripts/paths.mjs`, `package.json` | how-to/test-a-change.md, how-to/install-and-run.md, explanation/decisions/0032 and 0033; `stopPause.test.mjs` results also explanation/history.md (Verified) and explanation/remote-control.md |
 | `app/components/ModelView.vue`, `previewKind` in `shared/types.ts` | reference/implementation-notes.md, explanation/decisions/0025 |
 | `app/components/SessionInspector.vue` (message box), `ModelMenu.vue`, `ContextGauge.vue`, `ChatLine.vue`, `ToolGroup.vue` | reference/implementation-notes.md (§4c), explanation/decisions/0026 |
 | `scripts/nextStepMcp.mjs`, `NextStepCard.vue`, `AnsweredQuestions.vue` | reference/implementation-notes.md (§4c, §6), explanation/decisions/0027 |
@@ -108,5 +108,5 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | | |
 |---|---|
 | Written with | docs-keeper 1.2.1 |
-| Checked against commit | 8094350 (2026-12-24) |
-| Uncommitted changes included | no |
+| Checked against commit | 3cc476e (2026-12-24) |
+| Uncommitted changes included | yes |

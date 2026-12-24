@@ -141,7 +141,7 @@ server/
   utils/db.ts            schema (CREATE IF NOT EXISTS)   utils/mask.ts    secret masking
   utils/desk.ts          New Chat driver                 utils/deskHost.ts  client of the chat host
   utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
-  utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, …
+  utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, update, …
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
@@ -161,6 +161,7 @@ npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
 npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes)
+npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskHost.test.mjs   # New Chat survives a server restart (host :4322, server :4323; Haiku, cents)
@@ -181,7 +182,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 
 ## 9. Conventions and rules
 
-- Privacy: everything stays local; port bound to 127.0.0.1. Mask every stored string through
+- Privacy: everything stays local; port bound to 127.0.0.1. Only request out: the update check (`git fetch`, setting `checkUpdates`, ADR 0033). Mask every stored string through
   `server/utils/mask.ts`. Never store file contents (Write/Edit content → size only). Prompt
   storage can be turned off. Attachments are read on demand, never copied into the DB: `/api/files` (`requireDashboardRead`)
   answers only a loopback Host and the dashboard's own page (`Sec-Fetch-Site`), takes only `<root>/<folder>/<name>`, and

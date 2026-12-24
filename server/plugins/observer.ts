@@ -140,5 +140,7 @@ export default defineNitroPlugin((nitroApp) => {
   setInterval(safe(usageSweep, 'usage sweep'), 30_000)
   setTimeout(safe(retention, 'retention'), 5_000)
   setInterval(safe(retention, 'retention'), 6 * 3600_000)
+  setTimeout(safe(autoCheckUpdate, 'update check'), 10_000)
+  setInterval(safe(autoCheckUpdate, 'update check'), 3600_000) // asks once a day; hourly, so a PC that slept catches up
   console.log(`[observer] ready · data in ${dataDir()}`)
 })

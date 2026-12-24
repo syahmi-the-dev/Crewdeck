@@ -102,6 +102,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-24 | committed | The **flat Crew robots are removed** with their setting ([ADR 0031](decisions/0031-only-the-3d-crew-robots.md)): only the 3D ones stay. |
 | 2026-12-24 | committed | Thinking, Running and Completed no longer look alike: yellow-green, blue-green and dark green. |
 | 2026-12-24 | committed | Renamed from "The Observer" to **Crewdeck**, with a new logo (a robot on a deck). Folders and settings keep their internal names (`~/.the-observer`, `OBSERVER_*`). |
+| 2026-12-24 | committed | **Update button** ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)): Crewdeck looks for a newer version once a day (can be turned off) and installs it on a click while it keeps running; a failed step puts the old version back. |
 
 ## Verified, and not yet verified
 

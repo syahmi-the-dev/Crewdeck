@@ -1,4 +1,4 @@
-import type { ActivityEvent, LiveSnapshot, SessionView } from '#shared/types'
+import type { ActivityEvent, LiveSnapshot, ServerState, SessionView } from '#shared/types'
 
 export interface LiveState {
   sessions: Record<string, SessionView>
@@ -66,6 +66,11 @@ export function useActiveSession() {
 
 export function useInspectorDocked() {
   return useState<boolean>('inspector-docked', () => false)
+}
+
+/** The server's own state (rebuild or update in progress, a newer Crewdeck online), kept fresh by UpdateButton.vue. */
+export function useServerState() {
+  return useState<ServerState | null>('server-state', () => null)
 }
 
 /** Settings open as a modal from the navbar on every page. */

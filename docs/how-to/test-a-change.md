@@ -100,6 +100,13 @@ the wait starts and answers. That last step uses one Haiku turn and costs about 
 1. Build beside the live dashboard (section above).
 2. Run `OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskStart.test.mjs`. It ends with `deskStart.test: ok`.
 
+## Test the Update button
+
+[scripts/update.test.mjs](../../scripts/update.test.mjs) (`npm run test:update`, about 15 s, no network) clones a small
+stand-in repository in a temp folder and updates it: a good version, new packages, a build that fails (old code and
+packages come back), and the cases that block an update. Run it after a change to `scripts/setup.mjs` or
+`server/utils/update.ts`. It does not cover the restart itself.
+
 ## Test that New Chats outlive a server restart
 
 [scripts/deskHost.test.mjs](../../scripts/deskHost.test.mjs) runs its own chat host on :4322 and server on :4323. A

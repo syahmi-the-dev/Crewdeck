@@ -20,6 +20,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `alertYourTurn` | `false` | boolean | Also notify when a turn finishes (Your turn). Only with `windowsAlerts`. |
 | `gitCommits` | `30` | 5–500 (rounded) | Code panel → Git lists this many of the current branch's newest commits (Settings → Status timers). |
 | `reminderMinutes` | `10` | 0–240 (rounded) | Notify again every this many minutes while a session still waits in Needs approval, Failed or Your turn, at most 3 times per wait. `0` = no reminders. Only with `windowsAlerts`. Your turn is reminded only with `alertYourTurn`. |
+| `checkUpdates` | `true` | boolean | Look for a newer Crewdeck 10 s after the start and once a day (`git fetch`). Off: only **Check now** looks (Settings → Data). |
 | `pricing` | see below | per family | Prices in USD per million tokens, for the cost estimate. |
 
 ## Default prices

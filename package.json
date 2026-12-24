@@ -11,6 +11,7 @@
     "postinstall": "nuxt prepare",
     "observer:install": "node hooks/install.mjs",
     "replay": "node scripts/replay.mjs",
+    "test:update": "node scripts/update.test.mjs",
     "test": "node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs"
   },
   "dependencies": {
