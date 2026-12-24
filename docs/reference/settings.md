@@ -46,7 +46,7 @@ A saved family without `cacheRead` (saved before cache prices existed) is replac
 - Plan usage limits are stored in the `settings` table under the key `limits`, but are readings, not settings.
   So is `context_window`: the context window and auto-compact point a New Chat last got from Claude Code
   (`get_context_usage`), used for the gauge of sessions that only have their transcript.
-- Browser-local (localStorage, Settings → General): theme, colours (`observer:colors`, Settings → Colours), tips above the message box (`observer:tips`: `off` = none), notifications (`observer:notify`), Chat look
+- Browser-local (localStorage, Settings → General): language (`observer:language`: `en` default, `id`, `ms`, `zh-CN`; a change loads the page again), theme, colours (`observer:colors`, Settings → Colours), tips above the message box (`observer:tips`: `off` = none), notifications (`observer:notify`), Chat look
   (`observer:bubbles`: on = like Claude Desktop, the default; `off` = like the Claude Code terminal) and Claude's thinking (`observer:thinking`: `all` default,
   `reply` = only thinking whose next line is a reply to you, `none`). Display only; no effect on tokens.
   Browser notifications need a dashboard window open; the Windows notifications above (`windowsAlerts`) come from the

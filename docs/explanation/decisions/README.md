@@ -43,3 +43,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0035](0035-an-approval-covers-what-was-shown.md) | An approval covers what was shown | Accepted | 2026-12-25 |
 | [0036](0036-own-colours-as-a-style-sheet-over-the-defaults.md) | The user's colours are a small style sheet over the defaults | Accepted | 2026-12-25 |
 | [0037](0037-crew-themes-are-data-from-github.md) | Crew themes are data from other people's repositories, checked before they are installed | Accepted | 2026-12-25 |
+| [0038](0038-languages-with-the-english-text-as-the-key.md) | Languages: the English text is the key, one JSON file per language, no package | Accepted | 2026-12-25 |

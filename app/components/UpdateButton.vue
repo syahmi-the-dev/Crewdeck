@@ -30,11 +30,11 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 watch(busy, (v) => { if (v) { if (timer) clearTimeout(timer); timer = setTimeout(poll, 1500) } })
 
 const show = computed(() => {
-  if (newBuild.value) return { label: 'Reload', title: 'Crewdeck was restarted with a new build: reload this page', click: () => location.reload() }
+  if (newBuild.value) return { label: tr('Reload'), title: tr('Crewdeck was restarted with a new build: reload this page'), click: () => location.reload() }
   const open = () => { settingsOpen.value = true }
-  if (busy.value) return { label: r.value!.kind === 'update' ? 'Updating…' : 'Rebuilding…', title: 'Show the progress', click: open }
-  if (r.value?.update.commits.length && !r.value.update.blocked) return { label: 'Update', title: 'A newer Crewdeck is available: see what changed', click: open }
-  if (r.value?.available && r.value.relaunch) return { label: 'Reopen to finish', title: 'Close Crewdeck and open it again to finish the update', click: open }
+  if (busy.value) return { label: r.value!.kind === 'update' ? tr('Updating…') : tr('Rebuilding…'), title: tr('Show the progress'), click: open }
+  if (r.value?.update.commits.length && !r.value.update.blocked) return { label: tr('Update'), title: tr('A newer Crewdeck is available: see what changed'), click: open }
+  if (r.value?.available && r.value.relaunch) return { label: tr('Reopen to finish'), title: tr('Close Crewdeck and open it again to finish the update'), click: open }
   return null
 })
 </script>

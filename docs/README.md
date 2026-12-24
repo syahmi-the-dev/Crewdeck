@@ -35,6 +35,7 @@ New here? Do the tutorial, then read [architecture.md](explanation/architecture.
 | [Add a database column](how-to/add-a-database-column.md) | Store something new without migration files |
 | [Change the UI](how-to/change-the-ui.md) | UI rules, icons, Crew robots, packages |
 | [Make a Crew theme](how-to/make-a-crew-theme.md) | Your own 3D character in place of the robots: repository name, files, checks, the theme list |
+| [Translate Crewdeck](how-to/translate-crewdeck.md) | Correct a translation, translate new texts, add a language |
 | [Add a Desk control request](how-to/add-a-desk-control-request.md) | Make a New Chat do something new over Claude Code's stdio control protocol |
 | [Add an IDE to "Open in IDE"](how-to/add-an-ide-launcher.md) | Make the session panel open another IDE than the Antigravity IDE |
 | [Update the docs](how-to/update-the-docs.md) | Keep these docs true, with or without the docs-keeper skill |
@@ -98,6 +99,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/components/SessionInspector.vue` (message box), `ModelMenu.vue`, `ContextGauge.vue`, `ChatLine.vue`, `ToolGroup.vue` | reference/implementation-notes.md (§4c), explanation/decisions/0026 |
 | `scripts/nextStepMcp.mjs`, `NextStepCard.vue`, `AnsweredQuestions.vue` | reference/implementation-notes.md (§4c, §6), explanation/decisions/0027 |
 | `shared/crewTheme.ts`, `server/utils/crewThemes.ts`, `app/lib/crewPuppet.ts`, `crew-themes.json` | how-to/make-a-crew-theme.md, explanation/decisions/0037 |
+| `app/utils/i18n.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
 | `app/lib/robot.ts`, `robotMoves.ts`, `CrewBot.vue` | how-to/change-the-ui.md, reference/implementation-notes.md (§6), explanation/decisions/0028 to 0031 |
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
 | `LICENSE` | none (README.md links it) |

@@ -156,8 +156,8 @@ const hotkeys = useHotkeys()
 </script>
 
 <template>
-  <UButton icon="i-lucide-square-pen" size="sm" color="primary" :title="`New chat (${formatCombo(hotkeys.newChat)})`" @click="open = true">New chat</UButton>
-  <UModal v-model:open="open" title="New chat" description="Claude Code starts in this folder, with your normal login, settings, hooks and skills." :ui="{ content: 'sm:max-w-2xl' }">
+  <UButton icon="i-lucide-square-pen" size="sm" color="primary" :title="`${tr('New chat')} (${formatCombo(hotkeys.newChat)})`" @click="open = true">{{ tr('New chat') }}</UButton>
+  <UModal v-model:open="open" :title="tr('New chat')" description="Claude Code starts in this folder, with your normal login, settings, hooks and skills." :ui="{ content: 'sm:max-w-2xl' }">
     <template #body>
       <form class="relative flex flex-col gap-4" @submit.prevent="start" @paste="onPaste" v-on="drop.on">
         <div v-if="drop.over" class="pointer-events-none absolute inset-1 z-30 grid place-items-center rounded-md border-2 border-dashed border-[var(--obs-accent)] bg-[var(--ui-bg)]/85 text-sm font-medium text-highlighted">Drop files to attach them</div>

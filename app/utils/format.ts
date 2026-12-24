@@ -1,3 +1,5 @@
+import { dateLocale, tr } from './i18n.ts'
+
 export function formatTokens(n: number | null | undefined): string {
   const v = Number(n) || 0
   if (v < 1000) return String(v)
@@ -9,7 +11,7 @@ export function formatTokens(n: number | null | undefined): string {
 }
 
 export function formatNumber(n: number | null | undefined): string {
-  return (Number(n) || 0).toLocaleString()
+  return (Number(n) || 0).toLocaleString(dateLocale())
 }
 
 export function formatDuration(ms: number | null | undefined): string {
@@ -35,18 +37,18 @@ export function waitingFor(s: { status: string, statusSince: number }, now = Dat
 export function formatAgo(ts: number | null | undefined, now = Date.now()): string {
   if (!ts) return '—'
   const s = Math.max(0, Math.round((now - ts) / 1000))
-  if (s < 5) return 'just now'
-  if (s < 60) return `${s}s ago`
+  if (s < 5) return tr('just now')
+  if (s < 60) return tr('{n}s ago', { n: s })
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ago`
+  if (m < 60) return tr('{n}m ago', { n: m })
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  return `${Math.floor(h / 24)}d ago`
+  if (h < 24) return tr('{n}h ago', { n: h })
+  return tr('{n}d ago', { n: Math.floor(h / 24) })
 }
 
 export function formatClock(ts: number | null | undefined, withSeconds = false): string {
   if (!ts) return '—'
-  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) })
+  return new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) })
 }
 
 export function formatDateTime(ts: number | null | undefined): string {
@@ -55,8 +57,8 @@ export function formatDateTime(ts: number | null | undefined): string {
   const today = new Date()
   const sameDay = d.toDateString() === today.toDateString()
   return sameDay
-    ? `Today ${formatClock(ts)}`
-    : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? tr('Today {time}', { time: formatClock(ts) })
+    : d.toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 export function shortId(id: string | null | undefined): string {

@@ -40,11 +40,11 @@ watch(active, (id) => {
 })
 
 const nav = computed(() => [
-  { to: '/', label: 'Live' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/history', label: 'History' },
-  { to: '/analytics', label: 'Analytics' },
-  { to: '/approvals', label: 'Approvals', badge: live.value.openApprovals || null }
+  { to: '/', label: tr('Live') },
+  { to: '/projects', label: tr('Projects') },
+  { to: '/history', label: tr('History') },
+  { to: '/analytics', label: tr('Analytics') },
+  { to: '/approvals', label: tr('Approvals'), badge: live.value.openApprovals || null }
 ])
 const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to) || (to === '/projects' && route.path.startsWith('/project')))
 
@@ -69,7 +69,7 @@ const searchInput = useTemplateRef<{ inputRef: HTMLInputElement }>('searchInput'
 defineShortcuts({ meta_k: () => searchInput.value?.inputRef?.focus(), ctrl_k: () => searchInput.value?.inputRef?.focus() })
 const isMac = computed(() => import.meta.client && /Mac/i.test(navigator.platform))
 
-const lastEventLabel = computed(() => (live.value.lastEventAt ? formatAgo(live.value.lastEventAt, now.value) : 'no events yet'))
+const lastEventLabel = computed(() => (live.value.lastEventAt ? formatAgo(live.value.lastEventAt, now.value) : tr('no events yet')))
 
 const inspectorOpen = computed({
   get: () => !!inspected.value && !docked.value,
@@ -107,12 +107,12 @@ function dragInspector(e: PointerEvent) {
 <template>
   <div class="min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 h-12 shrink-0 flex items-center gap-3 sm:gap-5 px-4 border-b obs-border bg-[var(--obs-surface)]">
-      <NuxtLink to="/" class="flex items-center gap-2 shrink-0" aria-label="Crewdeck home">
+      <NuxtLink to="/" class="flex items-center gap-2 shrink-0" :aria-label="tr('Crewdeck home')">
         <svg viewBox="0 0 32 32" class="size-5" aria-hidden="true"><rect x="7" y="9.5" width="18" height="11.5" rx="4.5" fill="none" class="stroke-[var(--obs-accent-mid)]" stroke-width="2.2"/><path d="M16 9.5V6.2" fill="none" class="stroke-[var(--obs-accent-mid)]" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="5" r="1.7" class="fill-[var(--obs-accent-mid)]"/><circle cx="12.4" cy="15.2" r="1.8" class="fill-[var(--obs-accent-mid)]"/><circle cx="19.6" cy="15.2" r="1.8" class="fill-[var(--obs-accent-mid)]"/><path d="M4.5 23.8h23l-2.6 4.2H7.1z" class="fill-[var(--obs-accent-mid)]"/></svg>
         <span class="hidden sm:block text-[13px] font-semibold tracking-tight text-highlighted">Crewdeck</span>
       </NuxtLink>
 
-      <nav class="flex items-center gap-0.5 min-w-0 overflow-x-auto" aria-label="Main">
+      <nav class="flex items-center gap-0.5 min-w-0 overflow-x-auto" :aria-label="tr('Main')">
         <NuxtLink
           v-for="item in nav"
           :key="item.to"
@@ -132,25 +132,25 @@ function dragInspector(e: PointerEvent) {
           v-model="search"
           icon="i-lucide-search"
           size="sm"
-          :placeholder="route.path === '/history' ? 'Search sessions and conversations' : 'Search sessions'"
+          :placeholder="route.path === '/history' ? tr('Search sessions and conversations') : tr('Search sessions')"
           class="hidden md:block w-64"
-          aria-label="Search sessions"
+          :aria-label="tr('Search sessions')"
           @keydown.enter="submitSearch"
         >
           <template #trailing>
             <UKbd v-if="!search" :value="isMac ? 'meta' : 'ctrl'" size="sm" /><UKbd v-if="!search" value="K" size="sm" />
           </template>
         </UInput>
-        <span class="flex items-center gap-1.5 text-xs text-muted" :title="live.connected ? `Live stream connected · last event ${lastEventLabel}` : 'Reconnecting to Crewdeck'">
+        <span class="flex items-center gap-1.5 text-xs text-muted" :title="live.connected ? tr('Live stream connected · last event {ago}', { ago: lastEventLabel }) : tr('Reconnecting to Crewdeck')">
           <span class="obs-dot" :class="live.connected ? 'bg-[var(--obs-accent-mid)] obs-pulse' : 'bg-orange-500'" aria-hidden="true" />
-          <span class="hidden sm:inline">{{ live.connected ? 'Live' : 'Reconnecting…' }}</span>
+          <span class="hidden sm:inline">{{ live.connected ? tr('Live') : tr('Reconnecting…') }}</span>
         </span>
         <NewChatButton />
         <UsageLimits />
         <PauseAllButton />
         <UpdateButton />
-        <UButton icon="i-lucide-bot" size="sm" color="neutral" variant="outline" aria-label="Crew theme" title="Crew theme: who acts for your agents" @click="crewOpen = true" />
-        <UButton icon="i-lucide-settings-2" size="sm" color="neutral" variant="outline" aria-label="Settings" title="Settings" @click="settingsOpen = true" />
+        <UButton icon="i-lucide-bot" size="sm" color="neutral" variant="outline" :aria-label="tr('Crew theme')" :title="tr('Crew theme: who acts for your agents')" @click="crewOpen = true" />
+        <UButton icon="i-lucide-settings-2" size="sm" color="neutral" variant="outline" :aria-label="tr('Settings')" :title="tr('Settings')" @click="settingsOpen = true" />
       </div>
     </header>
 
@@ -164,19 +164,19 @@ function dragInspector(e: PointerEvent) {
       side="right"
       :modal="false"
       :content="inspectorContent"
-      title="Agent inspector"
-      description="Details of the selected Claude Code session"
+      :title="tr('Agent inspector')"
+      :description="tr('Details of the selected Claude Code session')"
       :ui="{ content: 'z-40 w-full sm:max-w-[min(var(--obs-inspector-w,920px),100vw)] bg-[var(--ui-bg)]' }"
     >
       <template #content>
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize the session panel"
+          :aria-label="tr('Resize the session panel')"
           :aria-valuenow="inspectorWidth"
           :aria-valuemin="INSPECTOR_MIN"
           tabindex="0"
-          title="Drag to resize"
+          :title="tr('Drag to resize')"
           class="hidden sm:block absolute inset-y-0 left-0 z-10 w-2 cursor-col-resize touch-none select-none outline-none hover:bg-[var(--obs-accent)]/40 focus-visible:bg-[var(--obs-accent)]/60"
           @pointerdown="dragInspector"
           @mousedown.prevent
@@ -189,15 +189,15 @@ function dragInspector(e: PointerEvent) {
 
     <UModal
       v-model:open="settingsOpen"
-      title="Settings"
-      description="Preferences for Crewdeck"
+      :title="tr('Settings')"
+      :description="tr('Preferences for Crewdeck')"
       :ui="{ content: 'w-full sm:max-w-[860px] bg-[var(--obs-surface)]' }"
     >
       <template #content>
         <SettingsPanel closable @close="settingsOpen = false" />
       </template>
     </UModal>
-    <UModal v-model:open="crewOpen" title="Crew theme" description="The characters that act for your agents" :ui="{ content: 'w-full sm:max-w-[720px] bg-[var(--obs-surface)]', body: 'text-[13px] sm:min-h-[400px]' }">
+    <UModal v-model:open="crewOpen" :title="tr('Crew theme')" :description="tr('The characters that act for your agents')" :ui="{ content: 'w-full sm:max-w-[720px] bg-[var(--obs-surface)]', body: 'text-[13px] sm:min-h-[400px]' }">
       <template #body><CrewThemeSettings /></template>
     </UModal>
     <FolderAccessDialog />

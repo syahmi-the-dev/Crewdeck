@@ -25,7 +25,7 @@ const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== JSON
 async function save() {
   await $fetch('/api/settings', { method: 'PUT', body: form.value })
   await refresh()
-  toast.add({ title: 'Settings saved', icon: 'i-lucide-check', duration: 1800 })
+  toast.add({ title: tr('Settings saved'), icon: 'i-lucide-check', duration: 1800 })
 }
 function discard() {
   if (settings.value) form.value = JSON.parse(JSON.stringify(settings.value))
@@ -36,15 +36,15 @@ const chatBubbles = useChatBubbles()
 const chatTips = useChatTips()
 const thinkingMode = useThinkingMode()
 const THINKING_ITEMS = [
-  { label: 'Show all thinking', value: 'all' },
-  { label: 'Only thinking before a reply to you', value: 'reply' },
-  { label: 'Hide all thinking', value: 'none' }
+  { label: tr('Show all thinking'), value: 'all' },
+  { label: tr('Only thinking before a reply to you'), value: 'reply' },
+  { label: tr('Hide all thinking'), value: 'none' }
 ]
 const notifyOn = ref(import.meta.client ? localStorage.getItem('observer:notify') !== 'off' : true)
 watch(notifyOn, v => localStorage.setItem('observer:notify', v ? 'on' : 'off'))
 async function openInBrowser() {
   try { await $fetch('/api/open-browser', { method: 'POST' }) } catch (e: any) {
-    useToast().add({ title: 'Could not open the browser', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
+    useToast().add({ title: tr('Could not open the browser'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
   }
 }
 async function testAlert() {
@@ -59,18 +59,18 @@ async function askNotify() {
   if (typeof Notification === 'undefined') return
   notifyPermission.value = await Notification.requestPermission()
 }
-const themes = [{ value: 'light', label: 'Light', icon: 'i-lucide-sun' }, { value: 'dark', label: 'Dark', icon: 'i-lucide-moon' }, { value: 'system', label: 'System', icon: 'i-lucide-monitor' }]
+const themes = [{ value: 'light', label: tr('Light'), icon: 'i-lucide-sun' }, { value: 'dark', label: tr('Dark'), icon: 'i-lucide-moon' }, { value: 'system', label: tr('System'), icon: 'i-lucide-monitor' }]
 
 const sections = [
-  { value: 'general', label: 'General' },
-  { value: 'colors', label: 'Colours' },
-  { value: 'shortcuts', label: 'Shortcuts' },
-  { value: 'alerts', label: 'Alerts' },
-  { value: 'remote', label: 'Remote control' },
-  { value: 'timers', label: 'Status timers' },
-  { value: 'data', label: 'Data' },
-  { value: 'cost', label: 'Cost estimate' },
-  { value: 'connection', label: 'Connection' },
+  { value: 'general', label: tr('General') },
+  { value: 'colors', label: tr('Colours') },
+  { value: 'shortcuts', label: tr('Shortcuts') },
+  { value: 'alerts', label: tr('Alerts') },
+  { value: 'remote', label: tr('Remote control') },
+  { value: 'timers', label: tr('Status timers') },
+  { value: 'data', label: tr('Data') },
+  { value: 'cost', label: tr('Cost estimate') },
+  { value: 'connection', label: tr('Connection') },
   { value: 'claude', label: 'Claude Code' }
 ]
 const section = ref('general')
@@ -79,12 +79,12 @@ const section = ref('general')
 <template>
   <div class="flex flex-col min-h-0 h-[min(720px,90vh)]">
     <div class="flex items-center gap-2 h-12 pl-4 pr-2 border-b obs-border shrink-0">
-      <h2 class="text-sm font-semibold text-highlighted">Settings</h2>
-      <UButton v-if="closable" class="ml-auto" color="neutral" variant="ghost" size="sm" icon="i-lucide-x" aria-label="Close settings" @click="$emit('close')" />
+      <h2 class="text-sm font-semibold text-highlighted">{{ tr('Settings') }}</h2>
+      <UButton v-if="closable" class="ml-auto" color="neutral" variant="ghost" size="sm" icon="i-lucide-x" :aria-label="tr('Close settings')" @click="$emit('close')" />
     </div>
 
     <div class="flex-1 min-h-0 flex flex-col sm:flex-row">
-      <div class="sm:w-48 shrink-0 flex sm:flex-col gap-0.5 p-2 border-b sm:border-b-0 sm:border-r obs-border overflow-x-auto" role="tablist" aria-label="Settings sections">
+      <div class="sm:w-48 shrink-0 flex sm:flex-col gap-0.5 p-2 border-b sm:border-b-0 sm:border-r obs-border overflow-x-auto" role="tablist" :aria-label="tr('Settings sections')">
         <button
           v-for="t in sections" :key="t.value" type="button" role="tab" :aria-selected="section === t.value"
           class="h-[30px] px-2.5 rounded-md text-[13px] text-left whitespace-nowrap cursor-pointer"
@@ -97,39 +97,43 @@ const section = ref('general')
         <!-- General: belongs to this browser, saved at once -->
         <div v-if="section === 'general'" class="space-y-5">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="w-44 text-highlighted">Theme</span>
-            <div class="obs-seg" role="radiogroup" aria-label="Theme">
+            <span class="w-44 text-highlighted">{{ tr('Language') }}</span>
+            <USelect :model-value="language()" :items="LANGUAGES.map(l => ({ label: l.name, value: l.code }))" size="sm" class="w-64" :aria-label="tr('Language')" @update:model-value="v => chooseLanguage(String(v))" />
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="w-44 text-highlighted">{{ tr('Theme') }}</span>
+            <div class="obs-seg" role="radiogroup" :aria-label="tr('Theme')">
               <button v-for="t in themes" :key="t.value" type="button" role="radio" :aria-checked="colorMode.preference === t.value" class="cursor-pointer" @click="colorMode.preference = t.value"><UIcon :name="t.icon" class="size-3.5" />{{ t.label }}</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <span class="w-44 text-highlighted">Browser notifications</span>
-            <USwitch v-if="notifyPermission === 'granted'" v-model="notifyOn" size="sm" label="On Needs approval and Failed" />
-            <UButton v-else-if="notifyPermission === 'default'" size="sm" color="neutral" variant="outline" icon="i-lucide-bell" @click="askNotify">Allow notifications</UButton>
-            <span v-else class="text-muted">{{ notifyPermission === 'denied' ? 'Blocked in this browser. Allow them in the site settings for localhost.' : 'Not supported in this browser.' }}</span>
+            <span class="w-44 text-highlighted">{{ tr('Browser notifications') }}</span>
+            <USwitch v-if="notifyPermission === 'granted'" v-model="notifyOn" size="sm" :label="tr('On Needs approval and Failed')" />
+            <UButton v-else-if="notifyPermission === 'default'" size="sm" color="neutral" variant="outline" icon="i-lucide-bell" @click="askNotify">{{ tr('Allow notifications') }}</UButton>
+            <span v-else class="text-muted">{{ notifyPermission === 'denied' ? tr('Blocked in this browser. Allow them in the site settings for localhost.') : tr('Not supported in this browser.') }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <span class="w-44 text-highlighted">Chat look</span>
-            <USwitch v-model="chatBubbles" size="sm" label="Like Claude Desktop (off: like the Claude Code terminal)" />
+            <span class="w-44 text-highlighted">{{ tr('Chat look') }}</span>
+            <USwitch v-model="chatBubbles" size="sm" :label="tr('Like Claude Desktop (off: like the Claude Code terminal)')" />
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <span class="w-44 text-highlighted">Claude's thinking</span>
-            <USelect v-model="thinkingMode" :items="THINKING_ITEMS" size="sm" class="w-64" aria-label="Claude's thinking" />
-            <span class="text-xs text-dimmed">Display only: Claude thinks (and is billed) the same either way.</span>
+            <span class="w-44 text-highlighted">{{ tr("Claude's thinking") }}</span>
+            <USelect v-model="thinkingMode" :items="THINKING_ITEMS" size="sm" class="w-64" :aria-label="tr('Claude\'s thinking')" />
+            <span class="text-xs text-dimmed">{{ tr('Display only: Claude thinks (and is billed) the same either way.') }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <span class="w-44 text-highlighted">Tips</span>
-            <USwitch v-model="chatTips" size="sm" label="Show commands worth knowing above the message box" />
+            <span class="w-44 text-highlighted">{{ tr('Tips') }}</span>
+            <USwitch v-model="chatTips" size="sm" :label="tr('Show commands worth knowing above the message box')" />
           </div>
           <ServerRestart />
           <div class="flex flex-wrap items-start gap-3">
-            <span class="w-44 text-highlighted pt-1">Another browser</span>
+            <span class="w-44 text-highlighted pt-1">{{ tr('Another browser') }}</span>
             <div class="flex-1 min-w-0 space-y-1.5">
-              <div><UButton size="sm" color="neutral" variant="outline" icon="i-lucide-external-link" @click="openInBrowser">Open in my browser</UButton></div>
-              <p class="text-xs text-dimmed">Crewdeck only answers a browser it has signed in. This opens it in your default browser and signs that one in for 30 days.</p>
+              <div><UButton size="sm" color="neutral" variant="outline" icon="i-lucide-external-link" @click="openInBrowser">{{ tr('Open in my browser') }}</UButton></div>
+              <p class="text-xs text-dimmed">{{ tr('Crewdeck only answers a browser it has signed in. This opens it in your default browser and signs that one in for 30 days.') }}</p>
             </div>
           </div>
-          <p class="text-xs text-dimmed">Theme, notifications, chat look, thinking and tips belong to this browser and apply at once. Everything else is saved in Crewdeck's database.</p>
+          <p class="text-xs text-dimmed">{{ tr("Language, theme, notifications, chat look, thinking and tips belong to this browser and apply at once. Everything else is saved in Crewdeck's database.") }}</p>
         </div>
 
         <!-- Colours: this browser, saved at once -->
@@ -310,12 +314,12 @@ const section = ref('general')
     <div class="flex items-center gap-2 px-4 py-2.5 border-t obs-border shrink-0">
       <!-- A link, not Ko-fi's widget script: no outside code may run on this page, it can approve Claude's actions. -->
       <a href="https://ko-fi.com/G2X12D1B8W" target="_blank" rel="noopener noreferrer" class="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#72a4f2] px-2.5 text-xs font-medium text-stone-950 hover:brightness-110">
-        <UIcon name="i-lucide-coffee" class="size-3.5" />Support me on Ko-fi
+        <UIcon name="i-lucide-coffee" class="size-3.5" />{{ tr('Support me on Ko-fi') }}
       </a>
-      <span v-if="dirty" class="flex items-center gap-1.5 text-xs text-muted"><span class="size-1.5 rounded-[1px] bg-amber-500" />Unsaved changes</span>
+      <span v-if="dirty" class="flex items-center gap-1.5 text-xs text-muted"><span class="size-1.5 rounded-[1px] bg-amber-500" />{{ tr('Unsaved changes') }}</span>
       <div class="ml-auto flex gap-2">
-        <UButton v-if="dirty" size="sm" color="neutral" variant="outline" @click="discard">Discard</UButton>
-        <UButton size="sm" :disabled="!dirty" icon="i-lucide-save" @click="save">Save changes</UButton>
+        <UButton v-if="dirty" size="sm" color="neutral" variant="outline" @click="discard">{{ tr('Discard') }}</UButton>
+        <UButton size="sm" :disabled="!dirty" icon="i-lucide-save" @click="save">{{ tr('Save changes') }}</UButton>
       </div>
     </div>
   </div>

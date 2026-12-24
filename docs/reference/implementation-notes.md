@@ -306,6 +306,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/BarChart.vue           hand-built SVG bars (no chart library)
   plugins/live.client.ts            snapshot + EventSource, browser notifications
   plugins/external-links.client.ts  external http(s) link clicks → POST /api/open-url → default browser (the window's own Edge profile is signed in nowhere)
+  utils/i18n.ts, locales/*.json   languages: `tr()`, `trn()`, one file per language (ADR 0038, how-to/translate-crewdeck.md)
   utils/status.ts, utils/format.ts
 server/
   api/events.post.ts     hook ingest (token checked)       api/stream.get.ts  SSE

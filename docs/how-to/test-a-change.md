@@ -7,7 +7,7 @@ permission prompts while testing: use a throwaway server.
 
 1. Build: `npx nuxt build` must succeed. If it fails with `EPERM ... unlink` while the live dashboard runs, build into
    another folder instead (see [Build beside the live dashboard](#build-beside-the-live-dashboard)).
-2. `npm test`, about 5 s, no server and no Claude calls. It runs `scripts/format.test.mjs` (the words for a run of tool calls), `scripts/robotMoves.test.mjs` (the 3D robots' moves), `scripts/crewTheme.test.mjs` (which Crew themes are refused, and the theme list's names), `scripts/chatText.test.mjs` (JSON laid out in the chat, the tips), `scripts/stableOrder.test.mjs` (board ordering
+2. `npm test`, about 5 s, no server and no Claude calls. It runs `scripts/i18n.mjs` (texts in the code against the language files), `scripts/format.test.mjs` (the words for a run of tool calls), `scripts/robotMoves.test.mjs` (the 3D robots' moves), `scripts/crewTheme.test.mjs` (which Crew themes are refused, and the theme list's names), `scripts/chatText.test.mjs` (JSON laid out in the chat, the tips), `scripts/stableOrder.test.mjs` (board ordering
    rules) and `scripts/reducer.test.mjs`, which sends real hook payloads through the adapter and the reducer into a
    throwaway SQLite file and checks the statuses, subagents, tasks, approvals, masking, merged plan usage limits and files sent with a message. The timers are not
    covered there: step 3 checks them. When you change what an event does, add or update a case in

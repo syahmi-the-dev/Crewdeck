@@ -31,50 +31,50 @@ const updateLine = computed(() => {
   const u = r.value?.update
   if (!u) return ''
   const n = u.commits.length
-  if (n) return `${n === 50 ? '50 or more' : n} new ${n === 1 ? 'change' : 'changes'}`
+  if (n) return n === 50 ? tr('50 or more new changes') : trn(n, '{n} new change', '{n} new changes')
   if (u.blocked || u.error) return ''
-  return u.checkedAt ? `Up to date · checked ${formatAgo(u.checkedAt, now.value)}` : 'Not checked yet'
+  return u.checkedAt ? tr('Up to date · checked {ago}', { ago: formatAgo(u.checkedAt, now.value) }) : tr('Not checked yet')
 })
 </script>
 
 <template>
   <template v-if="r?.available">
     <div class="flex flex-wrap items-start gap-3">
-      <span class="w-44 text-highlighted pt-1">Updates</span>
+      <span class="w-44 text-highlighted pt-1">{{ tr('Updates') }}</span>
       <div class="flex-1 min-w-0 space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <UButton v-if="r.update.commits.length && !r.update.blocked" size="sm" icon="i-lucide-download" :loading="busy && r.kind === 'update'" :disabled="busy" @click="start('update')">Update</UButton>
-          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-search" :loading="checking" :disabled="busy || checking" @click="check">Check now</UButton>
+          <UButton v-if="r.update.commits.length && !r.update.blocked" size="sm" icon="i-lucide-download" :loading="busy && r.kind === 'update'" :disabled="busy" @click="start('update')">{{ tr('Update') }}</UButton>
+          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-search" :loading="checking" :disabled="busy || checking" @click="check">{{ tr('Check now') }}</UButton>
         </div>
         <p v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</p>
-        <p v-if="r.relaunch && !busy" class="text-xs text-warning">Close Crewdeck and open it again to load its new launcher. That ends running New Chats.</p>
+        <p v-if="r.relaunch && !busy" class="text-xs text-warning">{{ tr('Close Crewdeck and open it again to load its new launcher. That ends running New Chats.') }}</p>
         <p v-if="r.update.blocked" class="text-xs text-warning">{{ r.update.blocked }}</p>
         <p v-if="r.update.error" class="text-xs text-error">{{ r.update.error }}</p>
-        <ul v-if="r.update.commits.length" class="max-h-40 overflow-auto rounded-md bg-elevated p-2 text-xs space-y-1" tabindex="0" aria-label="New changes">
+        <ul v-if="r.update.commits.length" class="max-h-40 overflow-auto rounded-md bg-elevated p-2 text-xs space-y-1" tabindex="0" :aria-label="tr('New changes')">
           <li v-for="c in r.update.commits" :key="c.short" class="break-words" :title="`${c.short} · ${formatDateTime(c.date)}`">{{ c.subject }}</li>
         </ul>
-        <p class="text-xs text-dimmed">Update gets the new version and builds it while this one keeps running, then restarts (about 2 s offline). If a step fails, the old version stays.</p>
+        <p class="text-xs text-dimmed">{{ tr('Update gets the new version and builds it while this one keeps running, then restarts (about 2 s offline). If a step fails, the old version stays.') }}</p>
       </div>
     </div>
     <div class="flex flex-wrap items-start gap-3">
-      <span class="w-44 text-highlighted pt-1">Server</span>
+      <span class="w-44 text-highlighted pt-1">{{ tr('Server') }}</span>
       <div class="flex-1 min-w-0 space-y-1.5">
         <div>
-          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="busy && r.kind === 'rebuild'" :disabled="busy" @click="start('rebuild')">Rebuild and restart</UButton>
+          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="busy && r.kind === 'rebuild'" :disabled="busy" @click="start('rebuild')">{{ tr('Rebuild and restart') }}</UButton>
         </div>
         <p class="text-xs text-dimmed">
-          For a code change of your own: builds beside the running app, then swaps it in (about 2 s offline).
-          <template v-if="r.hostChats">New Chats keep running.</template>
-          <template v-else>New Chats started here end with the restart.</template>
+          {{ tr('For a code change of your own: builds beside the running app, then swaps it in (about 2 s offline).') }}
+          <template v-if="r.hostChats">{{ tr('New Chats keep running.') }}</template>
+          <template v-else>{{ tr('New Chats started here end with the restart.') }}</template>
         </p>
       </div>
     </div>
     <div v-if="r.state !== 'idle'" class="space-y-1.5" role="status">
-      <p v-if="r.state === 'building'" class="text-xs text-muted">{{ r.kind === 'update' ? 'Updating' : 'Building' }} beside the running app… {{ Math.max(0, Math.round((now - r.since) / 1000)) }} s ({{ r.kind === 'update' ? 'one to a few minutes' : 'about a minute' }})</p>
-      <p v-else-if="r.state === 'restarting'" class="text-xs text-muted">Restarting · this page reloads when it is back</p>
+      <p v-if="r.state === 'building'" class="text-xs text-muted">{{ r.kind === 'update' ? tr('Updating beside the running app… {n} s (one to a few minutes)', { n: Math.max(0, Math.round((now - r.since) / 1000)) }) : tr('Building beside the running app… {n} s (about a minute)', { n: Math.max(0, Math.round((now - r.since) / 1000)) }) }}</p>
+      <p v-else-if="r.state === 'restarting'" class="text-xs text-muted">{{ tr('Restarting · this page reloads when it is back') }}</p>
       <p v-else class="text-xs text-error">{{ r.error }}</p>
       <template v-if="r.state === 'failed' && r.log">
-        <button type="button" class="text-xs underline text-muted hover:text-highlighted cursor-pointer" @click="showLog = !showLog">{{ showLog ? 'Hide' : 'Show' }} the output</button>
+        <button type="button" class="text-xs underline text-muted hover:text-highlighted cursor-pointer" @click="showLog = !showLog">{{ showLog ? tr('Hide the output') : tr('Show the output') }}</button>
         <pre v-if="showLog" class="max-h-48 overflow-auto rounded-md bg-elevated p-2 text-[11px] whitespace-pre-wrap">{{ r.log }}</pre>
       </template>
     </div>

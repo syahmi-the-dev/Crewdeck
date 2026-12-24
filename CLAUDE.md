@@ -160,7 +160,7 @@ start.cmd                         # host, see README: build if needed, run on ht
 npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
-npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours) + crewTheme.test.mjs (what is a good Crew theme) + chatText.test.mjs (JSON in the chat, tips)
+npm test                                                             # ~5 s, no server: i18n.mjs (texts against the language files) + stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours) + crewTheme.test.mjs (what is a good Crew theme) + chatText.test.mjs (JSON in the chat, tips)
 npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319
@@ -199,6 +199,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 - What others wrote runs nothing (docs/explanation/privacy-and-security.md): text to HTML only through `Markdown.vue`; `git` only
   through `git()` in `server/utils/git.ts`; Claude Code only by `claudeExe()`, no shell; programs get `childEnv()`; a path from
   outside goes through `codePath()` before it is touched. An inline script or an outside address on the page is blocked by its CSP.
+- Every text on screen goes through `tr()`/`trn()` with the text written out (ADR 0038, docs/how-to/translate-crewdeck.md); outside a component as a getter. After new texts: `node scripts/i18n.mjs --write`, then translate them in `app/locales/`.
 - Crew themes (ADR 0037) are data only, never code: whatever a theme brings goes through `checkCrewTheme()` (`shared/crewTheme.ts`) before it is kept.
 - An approval carries the hash of the whole request as shown (`approvalInput.ts`, ADR 0035). Never approve from the masked copy.
 - The hook must never block or break Claude: async, short timeout, spool on failure, `exit 0`.

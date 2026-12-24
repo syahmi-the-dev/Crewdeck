@@ -50,9 +50,9 @@ async function refresh() {
 // A window past its reset time no longer applies (Claude Code drops it too).
 const current = (w: LimitWindow | null | undefined) => (w && w.resetsAt > now.value ? w : null)
 const rows = computed(() => [
-  { label: 'Current session', hint: '5-hour window', w: current(limits.value?.fiveHour) },
-  { label: 'This week', hint: 'all models', w: current(limits.value?.sevenDay) },
-  ...(limits.value?.models ?? []).map(m => ({ label: m.name, hint: 'this week', w: current(m) }))
+  { label: tr('Current session'), hint: tr('5-hour window'), w: current(limits.value?.fiveHour) },
+  { label: tr('This week'), hint: tr('all models'), w: current(limits.value?.sevenDay) },
+  ...(limits.value?.models ?? []).map(m => ({ label: m.name, hint: tr('this week'), w: current(m) }))
 ])
 const hasReading = computed(() => rows.value.some(r => r.w))
 const headline = computed(() => rows.value[0]!.w)
@@ -68,37 +68,37 @@ const bar = (p: number) => (p >= 90 ? 'bg-red-500' : p >= 75 ? 'bg-amber-400' : 
       variant="outline"
       class="tnum"
       :label="headline ? `${Math.round(headline.usedPct)}%` : undefined"
-      :aria-label="headline ? `Plan usage limits: ${Math.round(headline.usedPct)}% of the 5-hour window used` : 'Plan usage limits'"
-      title="Plan usage limits"
+      :aria-label="headline ? tr('Plan usage limits: {n}% of the 5-hour window used', { n: Math.round(headline.usedPct) }) : tr('Plan usage limits')"
+      :title="tr('Plan usage limits')"
     />
     <template #content>
       <div class="w-76 p-3 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[13px] font-semibold text-highlighted">Plan usage limits</p>
-          <UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost" :loading="loading || waiting" aria-label="Refresh" title="Fetch a fresh reading from Claude Code" @click="refresh" />
+          <p class="text-[13px] font-semibold text-highlighted">{{ tr('Plan usage limits') }}</p>
+          <UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost" :loading="loading || waiting" :aria-label="tr('Refresh')" :title="tr('Fetch a fresh reading from Claude Code')" @click="refresh" />
         </div>
         <template v-if="hasReading">
           <div v-for="r in rows" :key="r.label" class="space-y-1">
             <div class="flex items-baseline justify-between gap-2 text-xs">
               <span class="font-medium text-highlighted">{{ r.label }} <span class="font-normal text-muted">{{ r.hint }}</span></span>
-              <span v-if="r.w" class="tnum text-highlighted">{{ Math.round(r.w.usedPct) }}% used</span>
+              <span v-if="r.w" class="tnum text-highlighted">{{ tr('{n}% used', { n: Math.round(r.w.usedPct) }) }}</span>
             </div>
             <template v-if="r.w">
               <div class="h-1.5 rounded-sm bg-elevated overflow-hidden" role="progressbar" :aria-label="r.label" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(r.w.usedPct)">
                 <div class="h-full" :class="bar(r.w.usedPct)" :style="{ width: `${Math.min(100, r.w.usedPct)}%` }" />
               </div>
-              <p class="text-[11px] text-muted tnum">Resets in {{ formatDuration(r.w.resetsAt - now) }} · {{ formatDateTime(r.w.resetsAt) }}</p>
+              <p class="text-[11px] text-muted tnum">{{ tr('Resets in {time}', { time: formatDuration(r.w.resetsAt - now) }) }} · {{ formatDateTime(r.w.resetsAt) }}</p>
             </template>
-            <p v-else class="text-[11px] text-muted">No reading</p>
+            <p v-else class="text-[11px] text-muted">{{ tr('No reading') }}</p>
           </div>
-          <p class="text-[11px] text-muted">As of {{ formatAgo(limits!.at, now) }}. Updated after Claude Code turns, in any session; no tokens used.</p>
+          <p class="text-[11px] text-muted">{{ tr('As of {ago}. Updated after Claude Code turns, in any session; no tokens used.', { ago: formatAgo(limits!.at, now) }) }}</p>
         </template>
-        <p v-if="waiting" class="text-[11px] text-muted">Asking Claude Code for a fresh reading. It is fetched at the next event of any Claude Code session.</p>
-        <p v-else-if="noAnswer" class="text-[11px] text-muted">No new reading yet: no Claude Code session sent an event. It arrives with the next one.</p>
-        <p v-else-if="failed" class="text-xs text-muted">Could not reach Crewdeck.</p>
+        <p v-if="waiting" class="text-[11px] text-muted">{{ tr('Asking Claude Code for a fresh reading. It is fetched at the next event of any Claude Code session.') }}</p>
+        <p v-else-if="noAnswer" class="text-[11px] text-muted">{{ tr('No new reading yet: no Claude Code session sent an event. It arrives with the next one.') }}</p>
+        <p v-else-if="failed" class="text-xs text-muted">{{ tr('Could not reach Crewdeck.') }}</p>
         <p v-else-if="!hasReading" class="text-xs text-muted">
-          No reading yet. It arrives after the next Claude Code turn, or press Refresh. Needs the hook from
-          <code class="text-highlighted">node hooks/install.mjs</code>.
+          {{ tr('No reading yet. It arrives after the next Claude Code turn, or press Refresh. Needs the hook:') }}
+          <code class="text-highlighted">node hooks/install.mjs</code>
         </p>
       </div>
     </template>

@@ -13,14 +13,14 @@ const told = computed(() => working.value.filter(s => s.pause === 'told'))
 const undo = computed(() => !pausable.value.length && requested.value.length > 0)
 const targets = computed(() => (undo.value ? requested.value : pausable.value))
 const title = computed(() => undo.value
-  ? 'Undo Pause for the sessions whose main agent has not been told yet'
+  ? tr('Undo Pause for the sessions whose main agent has not been told yet')
   : pausable.value.length
-    ? 'Every working session is told to pause: each agent finishes the step it is on, reports and ends its turn. Send a prompt or reply to continue one.'
+    ? tr('Every working session is told to pause: each agent finishes the step it is on, reports and ends its turn. Send a prompt or reply to continue one.')
     : told.value.length
-      ? `${told.value.length} session${told.value.length > 1 ? 's were' : ' was'} told to pause and ${told.value.length > 1 ? 'are' : 'is'} wrapping up`
+      ? trn(told.value.length, '{n} session was told to pause and is wrapping up', '{n} sessions were told to pause and are wrapping up')
       : working.value.length
-        ? "Working sessions can't be paused from here: their hook does not wait for answers (node hooks/install.mjs --stop)"
-        : 'No session is working')
+        ? tr("Working sessions can't be paused from here: their hook does not wait for answers (node hooks/install.mjs --stop)")
+        : tr('No session is working'))
 
 async function run() {
   busy.value = true
@@ -37,10 +37,10 @@ async function run() {
     @click="run"
   >
     <span class="hidden lg:inline tnum">
-      <template v-if="undo">Undo pause ({{ targets.length }})</template>
-      <template v-else-if="targets.length">Pause all ({{ targets.length }})</template>
-      <template v-else-if="told.length">Pausing ({{ told.length }})</template>
-      <template v-else>Pause all</template>
+      <template v-if="undo">{{ tr('Undo pause') }} ({{ targets.length }})</template>
+      <template v-else-if="targets.length">{{ tr('Pause all') }} ({{ targets.length }})</template>
+      <template v-else-if="told.length">{{ tr('Pausing') }} ({{ told.length }})</template>
+      <template v-else>{{ tr('Pause all') }}</template>
     </span>
   </UButton>
 </template>
