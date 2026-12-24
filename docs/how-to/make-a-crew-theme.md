@@ -84,7 +84,7 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 
 ## 5. Share it
 
-Push it to GitHub. Anyone can now install it with its address. To put it in the theme list, open a pull request that adds an
+Push it to GitHub. The theme window shows the most starred themes first. Anyone can now install it with its address. To put it in the theme list, open a pull request that adds an
 entry to [crew-themes.json](../../crew-themes.json):
 
 ```json

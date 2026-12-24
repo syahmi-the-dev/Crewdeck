@@ -93,7 +93,7 @@ const cards = computed(() => props.sessions.map((s) => {
         :aria-label="`${tr('{name} session, {status}.', { name: c.s.projectName, status: c.meta.label })}${c.s.id === highlightId ? ` ${tr('Keyboard highlight.')}` : ''} ${tr('Open details.')}`"
         @click="open(c.s.id)"
       >
-        <span class="block size-full" :class="c.meta.fill"><CrewBot kind="captain" :state="c.s.status" /></span>
+        <span class="block size-full" :class="c.meta.fill"><CrewBot kind="captain" :state="c.s.status" :who="c.s.id" /></span>
       </button>
 
       <!-- Inset focus ring: the browser's default ring sits outside the button and paints over the card outline. -->
@@ -123,7 +123,7 @@ const cards = computed(() => props.sessions.map((s) => {
             @click="open(c.s.id, 'overview', a.id)"
           >
             <span class="size-16 rounded-full border-[3px] overflow-hidden transition-colors duration-500 group-hover:brightness-95" :class="[agentMeta(a).ring, agentMeta(a).fill]">
-              <CrewBot kind="bolt" :state="boltState(a)" :color="headColor(a.type)" />
+              <CrewBot kind="bolt" :state="boltState(a)" :who="a.id" :color="headColor(a.type)" />
             </span>
             <span class="max-w-full truncate text-[11px] font-medium text-toned">{{ titleCase(a.type) }}</span>
           </button>

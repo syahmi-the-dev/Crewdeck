@@ -30,6 +30,9 @@ it off. An update is installed only on a click, because it runs new code on this
 the npm registry ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). Claude Code makes its
 own requests, as it does without Crewdeck.
 
+Opening the Crew theme window asks GitHub (`api.github.com`, at most once in 10 minutes) for the stars of the listed and installed
+themes. GitHub sees the IP address and the names of those themes.
+
 A click on Install or Update of a Crew theme (the robot button in the top bar) downloads that theme from GitHub (`api.github.com` and
 `raw.githubusercontent.com`). GitHub sees the IP address and which theme; nothing is sent about you or your sessions. A theme is
 data, checked before it is kept, and nothing in it can run ([ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)).

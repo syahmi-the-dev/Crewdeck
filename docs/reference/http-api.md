@@ -102,8 +102,9 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `GET /api/analytics` | read | Analytics page (`?days=&tzOffset=`): per day, `byProject`, `byModel`, `byAgentType`, `tools`, plus `byWeek` (`{weeks: [Monday ms], projects: [{id, name, total, weeks[]}]}`, top 8 projects + "Other", Monday weeks in the viewer's time zone) and `topSessions` (10 by tokens, with `models` split per model for the cost estimate). |
 | `GET /api/limits` | read | Latest plan usage reading, or null. |
 | `GET /api/settings` | read | Current settings. |
-| `GET /api/crew-themes` | read | Crew themes: `{current: {captain, bolt}, installed, list}` (`CrewThemes` in `shared/crewTheme.ts`; an empty id = the robots). |
+| `GET /api/crew-themes` | read | Crew themes: `{current: {captain, bolt}, installed, list}` (`CrewThemes` in `shared/crewTheme.ts`; an empty id = the robots, `random` = each agent its own). |
 | `GET /api/crew-themes/:id/:file` | read | A `.glb` of an installed theme; any other name → 404. |
+| `GET /api/crew-themes/stars` | read | `{"owner/name": stars}` of the listed and installed Crew themes, from GitHub, kept 10 minutes; what GitHub does not answer is missing. |
 | `GET /api/health` | read | Health check. |
 | `GET /api/hello?nonce=` | read | "Is this Crewdeck?" → `{name, hook, dashboard}`: HMAC-SHA256 of `hook:<nonce>` with the hook token and of `dashboard:<nonce>` with the dashboard key; `null` without that secret or for a nonce that is not 32 to 64 hex characters. |
 | `POST /api/ticket` | header `x-crewdeck-key` | The launcher asks for a ticket that signs a browser in once → `{ticket}`. |
@@ -116,7 +117,7 @@ Not control of Claude, but they change what the dashboard does (settings switch 
 | Method and path | Guard | Purpose |
 |---|---|---|
 | `PUT /api/settings` | origin | Save settings (only the keys in [settings.md](settings.md)). |
-| `PUT /api/crew-themes/current` | origin | `{captain?, bolt?}`: the theme of main agents and of subagents; `""` = the robots. 404 when it is not installed. |
+| `PUT /api/crew-themes/current` | origin | `{captain?, bolt?}`: the theme of main agents and of subagents; `""` = the robots, `random` = each agent its own. 404 when it is not installed. |
 | `POST /api/crew-themes/install` | origin | `{repo}` (GitHub address or `owner/name`) or `{folder}`: checks a theme and installs or updates it → `{id, unchanged, themes}`. 422 with `data.problems` when it is not good (the old one stays), 404 not found, 409 while another install runs, 502 when GitHub does not answer. |
 | `DELETE /api/crew-themes/:id` | origin | Removes an installed theme; where it was in use the robots come back. |
 | `POST /api/projects/rename` | origin | Set a project's display name. |

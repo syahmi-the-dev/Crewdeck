@@ -1,7 +1,7 @@
 // What may be installed as a Crew theme (shared/crewTheme.ts): good files pass; broken, lying and hostile ones say why not.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { checkCrewTheme, checkGlb, checkManifest, CREW_FALLBACK, CREW_STATES, crewRepo } from '../shared/crewTheme.ts'
+import { checkCrewTheme, checkGlb, checkManifest, CREW_FALLBACK, CREW_STATES, crewDraw, crewRepo } from '../shared/crewTheme.ts'
 
 /** A .glb with one triangle; `change` edits its description before it is packed. */
 function glb(change = () => {}, bin = Buffer.alloc(36 + 8)) {
@@ -55,6 +55,14 @@ const png = Buffer.alloc(44); png.writeUInt32BE(0x89504E47, 0); png.writeUInt32B
 bad(/40000 × 40000/, glb((g) => { g.images = [{ bufferView: 0, mimeType: 'image/png' }] }, png))
 
 for (const s of CREW_STATES) assert(s === 'idle' || CREW_FALLBACK[s].includes('idle') || s === 'ended', `${s} ends without "idle"`)
+// Random: always the same for one agent, evenly shared, and a new theme only takes agents, it never swaps the others around.
+const ids = ['', 'a--crewdeck-theme-cat', 'folder--goose']; const got = {}
+for (let i = 0; i < 3000; i++) {
+  const who = `session-${i}`; const id = crewDraw(who, ids); got[id] = (got[id] ?? 0) + 1
+  assert.equal(crewDraw(who, [...ids].reverse()), id)
+  assert([id, 'b--new'].includes(crewDraw(who, [...ids, 'b--new'])))
+}
+for (const id of ids) assert(got[id] > 850 && got[id] < 1150, `Random gives "${id}" ${got[id]} of 3000`)
 // The agreed repository name, and every entry of the shipped list.
 assert.deepEqual(crewRepo('someone/crewdeck-theme-space-cats'), { author: 'someone', name: 'Space Cats' })
 for (const r of ['someone/crewdeck-cat', 'someone/crewdeck-theme-', 'someone/crewdeck-theme-Cat', 'someone/crewdeck-theme-a--b', 'crewdeck-theme-cat', 'a/b/crewdeck-theme-cat']) assert.equal(crewRepo(r), null, r)

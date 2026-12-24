@@ -29,10 +29,11 @@ Option 3: **data only, never code**.
 - **A version is one exact commit.** The list names the commit that was looked at; a repository that is not in the list is
   read at its newest commit at the moment of the click. A new version is checked beside the old one and swapped in only when it
   is good, so a broken repository can't break an installed theme.
-- **Nothing is fetched before a click** on Install or Update. The list ships with Crewdeck and has no pictures from the network.
+- **No theme is fetched before a click** on Install or Update. Opening the window asks GitHub only for the number of stars, in one request for
+  all themes, to put the most starred ones first (added 2026-12-25 at the owner's request). The list ships with Crewdeck and has no pictures from the network.
 - **An agreed repository name**, `crewdeck-theme-<name>`: people can find themes by it, and the list can show a name and an author from the
   address alone. The list takes only that name; installing from an address takes any, because the check is what protects.
-- **Two choices**, main agents and subagents, each a theme or the robots. A theme can bring a second character for subagents.
+- **Two choices**, main agents and subagents, each a theme, the robots, or Random (each agent keeps the one drawn from its id; nothing is stored). A theme can bring a second character for subagents.
 
 ## Consequences
 

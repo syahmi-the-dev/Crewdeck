@@ -183,7 +183,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
 
 ## 9. Conventions and rules
 
-- Privacy: everything stays local; port bound to 127.0.0.1. Only requests out: the update check (`git fetch`, setting `checkUpdates`, ADR 0033), and GitHub on a click on Install/Update of a Crew theme (ADR 0037). Mask every stored string through
+- Privacy: everything stays local; port bound to 127.0.0.1. Only requests out: the update check (`git fetch`, setting `checkUpdates`, ADR 0033), and GitHub for the stars when the Crew theme window opens and on a click on Install/Update of a Crew theme (ADR 0037). Mask every stored string through
   `server/utils/mask.ts`. Never store file contents (Write/Edit content → size only). Prompt
   storage can be turned off. Attachments are read on demand, never copied into the DB: `/api/files` (`requireDashboardRead`)
   answers only a loopback Host and the dashboard's own page (`Sec-Fetch-Site`), takes only `<root>/<folder>/<name>`, and

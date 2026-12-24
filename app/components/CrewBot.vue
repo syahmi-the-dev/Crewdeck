@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // One Crew robot: a 2D canvas that the shared three.js stage (app/lib/robot.ts) copies its picture to.
-// No WebGL in this browser: a still robot icon instead. `theme`: this Crew theme instead of the chosen one (previews).
+// No WebGL in this browser: a still robot icon instead. `theme`: this Crew theme instead of the chosen one (previews). `who`: the agent's id, for the Random choice.
 import type { CrewTheme } from '#shared/crewTheme'
 import type { Robot } from '~/lib/robot'
 
-const props = defineProps<{ kind: 'captain' | 'bolt', state: string, color?: string, theme?: CrewTheme | null }>()
+const props = defineProps<{ kind: 'captain' | 'bolt', state: string, color?: string, who?: string, theme?: CrewTheme | null }>()
 const crew = useCrewThemes()
-const theme = computed(() => (props.theme !== undefined ? props.theme : crew.themeFor(props.kind)))
+const theme = computed(() => (props.theme !== undefined ? props.theme : crew.themeFor(props.kind, props.who)))
 const GREY = ['ended', 'stopped']
 
 const el = useTemplateRef<HTMLCanvasElement>('el')

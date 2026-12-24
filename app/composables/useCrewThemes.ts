@@ -1,4 +1,4 @@
-import type { CrewChoice, CrewTheme, CrewThemes } from '#shared/crewTheme'
+import { CREW_RANDOM, crewDraw, type CrewChoice, type CrewTheme, type CrewThemes } from '#shared/crewTheme'
 
 let first: Promise<void> | null = null
 
@@ -8,7 +8,12 @@ export function useCrewThemes() {
   async function load() { data.value = await $fetch<CrewThemes>('/api/crew-themes') }
   /** Before the first robot is drawn. Without an answer the robots stay. */
   const ready = () => (first ??= load().catch(() => { first = null }))
-  const themeFor = (kind: 'captain' | 'bolt'): CrewTheme | null => data.value.installed.find(t => t.id === data.value.current[kind]) ?? null
+  /** `who`: the agent's id, for Random. null = the robots. */
+  function themeFor(kind: 'captain' | 'bolt', who = ''): CrewTheme | null {
+    const { current, installed } = data.value
+    const id = current[kind] === CREW_RANDOM ? crewDraw(who, ['', ...installed.map(t => t.id)]) : current[kind]
+    return installed.find(t => t.id === id) ?? null
+  }
 
   function take(next: CrewThemes) {
     data.value = next

@@ -54,8 +54,22 @@ export interface CrewTheme extends CrewManifest {
 }
 /** An entry of crew-themes.json. Name and author can be left out: they follow from the address (`crewRepo`). */
 export interface CrewListEntry { name: string, author: string, description: string, licence: string, repo: string, commit: string }
-/** Who acts for whom: a theme's id, '' = the robots that come with Crewdeck. The two may differ. */
+/** Who acts for whom: a theme's id, '' = the robots that come with Crewdeck, CREW_RANDOM = each agent its own. The two may differ. */
 export interface CrewChoice { captain: string, bolt: string }
+export const CREW_RANDOM = 'random' // never the id of a theme: those have a "--"
+/**
+ * Random: which of `ids` acts for the agent `who`. Nothing is stored: the same agent always gets the same one, in every window, and
+ * installing or removing a theme changes only the agents that go to it or had it.
+ */
+export function crewDraw(who: string, ids: string[]): string {
+  const score = (id: string) => { // FNV-1a, stirred at the end so that similar ids end far apart
+    let h = 0x811C9DC5
+    for (const c of `${who}|${id}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193)
+    h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B)
+    return (h ^ (h >>> 13)) >>> 0
+  }
+  return ids.reduce((best, id) => (score(id) > score(best) ? id : best))
+}
 export interface CrewThemes {
   current: CrewChoice
   installed: CrewTheme[]

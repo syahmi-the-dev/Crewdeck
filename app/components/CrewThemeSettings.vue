@@ -1,14 +1,23 @@
 <script setup lang="ts">
 // The robot button in the top bar: who acts for main agents and for subagents, the installed themes, the theme list, and adding one
 // from a GitHub address or a folder (useCrewThemes). Saved at once.
-import type { CrewTheme } from '#shared/crewTheme'
+import { CREW_RANDOM, type CrewTheme } from '#shared/crewTheme'
 
 const { data, load, choose, remove, install } = useCrewThemes()
 const toast = useToast()
-onMounted(() => load().catch(fail))
+// Stars come after the rest, and only if GitHub answers.
+const stars = ref<Record<string, number>>({})
+onMounted(() => {
+  load().catch(fail)
+  $fetch<Record<string, number>>('/api/crew-themes/stars').then((s) => { stars.value = s }).catch(() => {})
+})
+const starsOf = (t: { repo: string | null }) => (t.repo ? stars.value[t.repo.toLowerCase()] ?? null : null)
+/** Most stars first; the server's order (by name) stays among equals. */
+const byStars = <T extends { repo: string | null }>(themes: T[]) => [...themes].sort((a, b) => (starsOf(b) ?? -1) - (starsOf(a) ?? -1))
 
 const ROBOTS = '-' // a select can't have an empty value
-const options = computed(() => [{ label: tr('Robots (built in)'), value: ROBOTS }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
+const options = computed(() => [{ label: tr('Robots (built in)'), value: ROBOTS }, { label: tr('Random'), value: CREW_RANDOM }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
+const random = computed(() => [data.value.current.captain, data.value.current.bolt].includes(CREW_RANDOM))
 const pick = (kind: 'captain' | 'bolt') => computed({
   get: () => data.value.current[kind] || ROBOTS,
   set: v => run(`choose ${kind}`, () => choose({ [kind]: v === ROBOTS ? '' : v }))
@@ -58,8 +67,8 @@ async function addFolder() {
 }
 const again = (t: CrewTheme) => add(t.repo ? { repo: t.repo } : { folder: t.folder! }, t.id)
 const used = (id: string) => [data.value.current.captain === id && tr('Main agents'), data.value.current.bolt === id && tr('Subagents')].filter(Boolean).join(' + ')
-const more = computed(() => data.value.list.filter(t => !t.installed))
-const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installed])
+const more = computed(() => byStars(data.value.list.filter(t => !t.installed)))
+const cards = computed<(CrewTheme | null)[]>(() => [null, ...byStars(data.value.installed)])
 </script>
 
 <template>
@@ -73,6 +82,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
         <span class="w-32 text-highlighted">{{ tr('Subagents') }}</span>
         <USelect v-model="bolt" :items="options" size="sm" class="w-56" :aria-label="tr('Crew theme of subagents')" />
       </div>
+      <p v-if="random" class="text-xs text-muted">{{ tr('Random: every chat and every subagent gets one of the installed themes or the robots, and keeps it.') }}</p>
     </section>
 
     <section>
@@ -89,6 +99,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
           <div class="flex-1 min-w-40">
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-medium text-highlighted">{{ t?.name ?? tr('Robots') }}</span>
+              <template v-if="t"><a v-if="t.repo && starsOf(t) !== null" :href="`https://github.com/${t.repo}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted tnum hover:text-highlighted hover:bg-elevated" :title="tr('Stars on GitHub. Click to open the repository.')" :aria-label="trn(starsOf(t)!, '{n} star on GitHub, open the repository', '{n} stars on GitHub, open the repository')"><UIcon name="i-lucide-star" class="size-3.5 text-amber-500" />{{ starsOf(t)!.toLocaleString(dateLocale()) }}</a></template>
               <span v-if="used(t?.id ?? '')" class="rounded-md px-1.5 py-0.5 text-[11px] bg-[var(--obs-accent-soft)] text-[var(--obs-accent-ink)]">{{ used(t?.id ?? '') }}</span>
             </div>
             <p v-if="!t" class="text-xs text-muted">{{ tr('Come with Crewdeck.') }}</p>
@@ -123,7 +134,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
       <ul v-else class="rounded-md border obs-border divide-y divide-[var(--ui-border-muted)]">
         <li v-for="t in more" :key="t.id" class="flex items-center gap-3 px-3 py-2">
           <div class="flex-1 min-w-0">
-            <div class="text-highlighted font-medium">{{ t.name }}</div>
+            <div class="flex items-center gap-2"><span class="text-highlighted font-medium">{{ t.name }}</span><a v-if="t.repo && starsOf(t) !== null" :href="`https://github.com/${t.repo}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted tnum hover:text-highlighted hover:bg-elevated" :title="tr('Stars on GitHub. Click to open the repository.')" :aria-label="trn(starsOf(t)!, '{n} star on GitHub, open the repository', '{n} stars on GitHub, open the repository')"><UIcon name="i-lucide-star" class="size-3.5 text-amber-500" />{{ starsOf(t)!.toLocaleString(dateLocale()) }}</a></div>
             <div class="text-xs text-muted">{{ t.description }}</div>
             <div class="text-xs text-dimmed">{{ tr('By {author}', { author: t.author }) }}<template v-if="t.licence"> · {{ t.licence }}</template> · <a :href="`https://github.com/${t.repo}/tree/${t.commit}`" target="_blank" rel="noopener noreferrer" class="underline">{{ t.repo }}</a></div>
           </div>
@@ -139,7 +150,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [null, ...data.value.installe
         <UButton type="submit" size="sm" color="neutral" variant="outline" icon="i-lucide-download" :disabled="!address.trim()" :loading="busy === 'address'">{{ tr('Install') }}</UButton>
         <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-folder-open" :loading="busy === 'folder'" @click="addFolder">{{ tr('From a folder…') }}</UButton>
       </form>
-      <p class="text-xs text-dimmed">{{ tr('A theme is a 3D character with animations. It is checked first, and nothing in it can run. Crewdeck contacts GitHub only when you click Install or Update.') }}</p>
+      <p class="text-xs text-dimmed">{{ tr('A theme is a 3D character with animations. It is checked first, and nothing in it can run. Crewdeck contacts GitHub only for the stars when you open this window, and when you click Install or Update.') }}</p>
     </section>
   </div>
 </template>

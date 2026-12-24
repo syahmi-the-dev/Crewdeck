@@ -1,10 +1,10 @@
 // Crew themes (ADR 0037): characters made by others, in place of the robots. Installed into <data folder>/crew-themes/<id>.
 // A theme is data: it is checked (shared/crewTheme.ts) before anything is kept, nothing in it runs, and nothing is
-// fetched before a click. A new version replaces the old one only when it is good.
+// downloaded before a click; opening the window only asks GitHub for the stars. A new version replaces the old one only when it is good.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { checkCrewTheme, checkManifest, crewRepo, CREW_LIMITS, type CrewListEntry, type CrewTheme, type CrewThemes } from '#shared/crewTheme'
+import { checkCrewTheme, checkManifest, crewRepo, CREW_LIMITS, CREW_RANDOM, type CrewListEntry, type CrewTheme, type CrewThemes } from '#shared/crewTheme'
 import shipped from '../../crew-themes.json'
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,150}$/
@@ -35,7 +35,7 @@ function readInstalled(id: string): CrewTheme | null {
 export function crewThemes(): CrewThemes {
   const ids = existsSync(root()) ? readdirSync(root()).filter(n => ID.test(n)) : []
   const installed = ids.map(readInstalled).filter((t): t is CrewTheme => !!t).sort((a, b) => a.name.localeCompare(b.name))
-  const have = (id: string) => (installed.some(t => t.id === id) ? id : '')
+  const have = (id: string) => (id === CREW_RANDOM || installed.some(t => t.id === id) ? id : '')
   const s = getSettings()
   return {
     current: { captain: have(s.crewTheme), bolt: have(s.crewSubagentTheme) },
@@ -50,7 +50,7 @@ export function crewThemes(): CrewThemes {
 /** Main agents (`captain`) and subagents (`bolt`) each have their own choice; one that is not given stays. */
 export function setCrewTheme(choice: { captain?: unknown, bolt?: unknown }): CrewThemes {
   for (const id of [choice.captain, choice.bolt]) {
-    if (id !== undefined && id !== '' && !(typeof id === 'string' && ID.test(id) && readInstalled(id))) throw refuse('This Crew theme is not installed', [], 404)
+    if (id !== undefined && id !== '' && id !== CREW_RANDOM && !(typeof id === 'string' && ID.test(id) && readInstalled(id))) throw refuse('This Crew theme is not installed', [], 404)
   }
   saveSettings({ ...(choice.captain !== undefined ? { crewTheme: choice.captain as string } : {}), ...(choice.bolt !== undefined ? { crewSubagentTheme: choice.bolt as string } : {}) })
   return crewThemes()
@@ -85,6 +85,22 @@ async function get(url: string, headers: Record<string, string> = {}): Promise<U
     parts.push(part)
   }
   return new Uint8Array(Buffer.concat(parts))
+}
+
+let stars: { at: number, of: Record<string, number> } = { at: 0, of: {} }
+/** GitHub stars of the listed and installed themes, by lowercase owner/name. One request for all, at most once in 10 minutes; without an answer the last ones stay. */
+export async function crewStars(): Promise<Record<string, number>> {
+  if (Date.now() - stars.at < 600_000) return stars.of
+  stars.at = Date.now()
+  const { list, installed } = crewThemes()
+  const repos = [...new Set([...list, ...installed].flatMap(t => (t.repo ? [t.repo.toLowerCase()] : [])))].slice(0, 100)
+  if (!repos.length) return stars.of
+  try {
+    const answer = await get(`https://api.github.com/search/repositories?per_page=100&q=${repos.map(r => `repo:${r}`).join('+')}`, { accept: 'application/vnd.github+json' })
+    const { items } = JSON.parse(new TextDecoder().decode(answer ?? new Uint8Array())) as { items: { full_name: string, stargazers_count: number }[] }
+    stars.of = Object.fromEntries(items.map(i => [i.full_name.toLowerCase(), Number(i.stargazers_count) || 0]))
+  } catch { /* offline or no more requests for now */ }
+  return stars.of
 }
 
 let busy = false
