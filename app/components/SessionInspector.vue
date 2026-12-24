@@ -38,7 +38,7 @@ async function load() {
     error.value = null
     live.value = s.value?.desk?.live ?? null
   } catch (e: any) {
-    error.value = e?.statusMessage || tr('Could not load this session')
+    error.value = errorText(e, tr('Could not load this session'))
   }
 }
 load()
@@ -142,7 +142,7 @@ async function forkAt(key: string) {
     toast.add({ title: tr('Forked into a New Chat'), description: tr('It knows everything up to that reply. Type its first message.'), icon: 'i-lucide-git-fork', duration: 4000 })
     router.replace({ query: { ...route.query, session: r.id } })
   } catch (e: any) {
-    toast.add({ title: tr('Not forked'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not forked'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally { forking.value = null }
 }
 // "Ask beside the chat": /btw in the reply box, naming the reply; what you had typed stays behind it.
@@ -357,7 +357,7 @@ async function setDesk(body: { model?: string, mode?: string, effort?: string })
   try {
     await $fetch(`/api/desk/${props.sessionId}/settings`, { method: 'POST', body })
   } catch (e: any) {
-    replyError.value = e?.statusMessage || tr('Could not change it')
+    replyError.value = errorText(e, tr('Could not change it'))
   }
 }
 
@@ -390,7 +390,7 @@ async function saveRename() {
   try {
     await $fetch(`/api/sessions/${props.sessionId}/rename`, { method: 'POST', body: { title: t } })
   } catch (e: any) {
-    toast.add({ title: tr('Not renamed'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not renamed'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 // /resume and "Continue in New Chat": the session goes on here as a New Chat; the panel switches to it.
@@ -400,7 +400,7 @@ async function continueSession(target: string, from?: string) {
     const r = await $fetch<{ id: string }>('/api/desk/continue', { method: 'POST', body: { target, from } })
     if (r.id !== props.sessionId) router.replace({ query: { ...route.query, session: r.id } })
   } catch (e: any) {
-    toast.add({ title: tr('Could not continue it here'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Could not continue it here'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 // /clear moved this chat to a new session: follow it.
@@ -436,7 +436,7 @@ async function sendReply() {
       reply.value = ''
       replyError.value = null
     } catch (e: any) {
-      replyError.value = e?.statusMessage || tr('Could not ask')
+      replyError.value = errorText(e, tr('Could not ask'))
     }
     return
   }
@@ -478,7 +478,7 @@ async function sendReply() {
     pendingFiles.value = []
     reply.value = text
     files.value = chosen
-    replyError.value = e?.statusMessage || tr('Could not send')
+    replyError.value = errorText(e, tr('Could not send'))
   } finally {
     sending.value = false
   }
@@ -491,7 +491,7 @@ async function cancelReply() {
   try {
     await $fetch(`/api/sessions/${props.sessionId}/reply`, { method: 'DELETE' })
   } catch (e: any) {
-    replyError.value = e?.statusMessage || tr('Could not cancel')
+    replyError.value = errorText(e, tr('Could not cancel'))
   }
 }
 // "/" at the start of the reply lists commands and skills. A New Chat lists everything its Claude Code offers and
@@ -519,7 +519,7 @@ function onReplyKey(e: KeyboardEvent) {
 }
 const canInterrupt = computed(() => deskLive.value && !!s.value?.stop && [...WORKING_STATUSES as string[], 'needs_approval'].includes(s.value.status))
 function interrupt() {
-  $fetch(`/api/sessions/${props.sessionId}/stop`, { method: 'POST' }).catch((err: any) => { replyError.value = err?.statusMessage || tr('Could not stop') })
+  $fetch(`/api/sessions/${props.sessionId}/stop`, { method: 'POST' }).catch((err: any) => { replyError.value = errorText(err, tr('Could not stop')) })
 }
 const sendLabel = computed(() => !deskChat.value && s.value?.reply?.mode === 'queue' ? tr('Queue reply') : tr('Send'))
 
@@ -541,7 +541,7 @@ async function addFolder() {
     const p = await folderAccess.pick(s.value?.projectPath ?? undefined)
     if (p) reply.value = `${reply.value}${reply.value && !/\s$/.test(reply.value) ? ' ' : ''}"${p}" `
     replyBox.value?.focus()
-  } catch (e: any) { replyError.value = e?.data?.statusMessage || tr('Could not open the folder dialog') }
+  } catch (e: any) { replyError.value = errorText(e, tr('Could not open the folder dialog')) }
 }
 const plusItems = computed(() => [[
   { label: tr('Add files or photos'), icon: 'i-lucide-paperclip', kbds: [isMac ? '⌘' : 'Ctrl', 'U'], onSelect: () => fileInput.value?.click() },
@@ -595,7 +595,7 @@ async function stopTask(agentId: string) {
   try {
     await $fetch(`/api/desk/${props.sessionId}/stop-task`, { method: 'POST', body: { taskId: agentId } })
   } catch (e: any) {
-    toast.add({ title: tr('Subagent not stopped'), description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Subagent not stopped'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally { stoppingTask.value = null }
 }
 async function openOnHost(target: 'ide' | 'terminal' | 'resume') {
@@ -603,7 +603,7 @@ async function openOnHost(target: 'ide' | 'terminal' | 'resume') {
     const r = await $fetch<{ opened: string }>(`/api/sessions/${props.sessionId}/open`, { method: 'POST', body: { target } })
     toast.add({ title: tr('Opened in {name}', { name: r.opened }), icon: 'i-lucide-check', duration: 1800 })
   } catch (e: any) {
-    toast.add({ title: tr('Not opened'), description: e?.data?.statusMessage || e?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not opened'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 const jumpActions = computed(() => !s.value?.projectPath
@@ -795,7 +795,7 @@ const kindIcon = (k: string) => ({
                   <button type="button" class="shrink-0 text-dimmed hover:text-highlighted" :aria-label="tr('Dismiss')" :title="tr('Dismiss')" @click="dismissBtw(b.id)"><UIcon name="i-lucide-x" class="size-3.5" /></button>
                 </div>
                 <Markdown v-if="b.response" :text="b.response" class="mt-1.5 text-default" />
-                <p v-else-if="b.error" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ b.error }}</p>
+                <p v-else-if="b.error" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ trServer(b.error) }}</p>
                 <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-dimmed"><span class="text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>{{ tr('Answering beside the work…') }}</p>
               </div>
             </div>
@@ -877,7 +877,7 @@ const kindIcon = (k: string) => ({
                   <button type="button" class="obs-chat-chip" :title="tr('Permission mode')" :aria-label="tr('Permission mode: {mode}', { mode: modeLabel })"><UIcon name="i-lucide-shield" class="size-3.5 shrink-0" />{{ modeLabel }}</button>
                 </UDropdownMenu>
                 <span v-else class="min-w-0 truncate px-1.5 text-[11px] text-dimmed">{{ deskChat ? tr('Chat closed · sending resumes it') : s.reply?.mode === 'queue' ? tr('Sends when Claude\'s turn ends') : s.reply?.until ? tr('Open {time} more', { time: formatDuration(s.reply.until - now) }) : '' }}</span>
-                <span v-if="replyError || s.desk?.error" class="min-w-0 truncate px-1.5 text-[11px] text-red-600 dark:text-red-400" role="alert" :title="replyError || s.desk?.error || undefined">{{ replyError || s.desk?.error }}</span>
+                <span v-if="replyError || s.desk?.error" class="min-w-0 truncate px-1.5 text-[11px] text-red-600 dark:text-red-400" role="alert" :title="replyError || trServer(s.desk?.error ?? '') || undefined">{{ replyError || trServer(s.desk?.error ?? '') }}</span>
                 <span class="ml-auto flex items-center gap-0.5">
                   <ModelMenu v-if="deskLive && s.desk" :desk="s.desk" @set="setDesk" />
                   <span v-else-if="sessionModelEffort(s)" class="px-1.5">{{ sessionModelEffort(s) }}</span>
@@ -958,7 +958,7 @@ const kindIcon = (k: string) => ({
                 <span class="tnum text-dimmed w-16 shrink-0">{{ formatClock(e.ts, true) }}</span>
                 <span class="text-muted shrink-0">{{ agentName(e.agent_id) }}</span>
               </div>
-              <div class="text-sm break-words" :class="e.tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-highlighted'">{{ e.summary }}</div>
+              <div class="text-sm break-words" :class="e.tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-highlighted'">{{ trServer(e.summary) }}</div>
             </li>
           </ol>
         </div>

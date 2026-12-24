@@ -26,7 +26,7 @@ async function decide(behavior: 'allow' | 'deny') {
     await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body: { behavior, seen: props.approval.quick } })
     toast.add({ title: behavior === 'allow' ? tr('Approved') : tr('Denied'), description: tr('Sent to Claude Code.'), icon: behavior === 'allow' ? 'i-lucide-check' : 'i-lucide-ban', duration: 1800 })
   } catch (err: any) {
-    toast.add({ title: tr('Not sent'), description: err?.data?.statusMessage ?? err?.statusMessage ?? tr('The request is no longer waiting. Answer it in Claude Code.'), color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: tr('Not sent'), description: errorText(err, tr('The request is no longer waiting. Answer it in Claude Code.')), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     busy.value = null
   }

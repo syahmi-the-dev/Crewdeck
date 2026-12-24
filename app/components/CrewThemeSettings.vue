@@ -41,7 +41,7 @@ const busy = ref('')
 const problems = ref<{ title: string, items: string[] } | null>(null)
 function fail(e: any) {
   const items: string[] = e?.data?.data?.problems ?? []
-  const title = e?.data?.statusMessage || e?.message || tr('That did not work')
+  const title = errorText(e, tr('That did not work'))
   if (items.length) problems.value = { title, items }
   else toast.add({ title, color: 'error', icon: 'i-lucide-circle-alert' })
 }

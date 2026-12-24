@@ -131,7 +131,7 @@ async function load(path: string, lines: { from: number | null, to: number | nul
   } catch (e: any) {
     ignoreChange = false
     if (mine !== loadSeq) return null
-    const msg = e?.data?.statusMessage || e?.statusMessage || tr('Could not open this file')
+    const msg = errorText(e, tr('Could not open this file'))
     // A file is already open: keep it (and any edits), say why the other one didn't open.
     if (file.value || diff.value) toast.add({ title: tr('Not opened: {name}', { name: path.split(/[\\/]/).pop() }), description: msg, color: 'warning', icon: 'i-lucide-triangle-alert' })
     else error.value = `${msg} · ${path}`
@@ -370,7 +370,7 @@ async function openDiff(p: GitPick, top = 0) {
     else addTab({ key: DIFF_TAB, path: p.abs, diff: p, from: null, to: null, top: 0 })
   } catch (e: any) {
     ignoreChange = false
-    if (mine === diffSeq) toast.add({ title: tr('Changes not shown'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    if (mine === diffSeq) toast.add({ title: tr('Changes not shown'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     if (mine === diffSeq) { loading.value = false; pendingDiff.value = null }
   }
@@ -396,7 +396,7 @@ async function save(force = false) {
     toast.add({ title: tr('Saved {name}', { name: fileName.value }), icon: 'i-lucide-check', duration: 1800 })
   } catch (e: any) {
     if (e?.statusCode === 409 || e?.response?.status === 409) banner.value = 'conflict'
-    else toast.add({ title: tr('Not saved'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    else toast.add({ title: tr('Not saved'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     saving.value = false
   }
@@ -472,7 +472,7 @@ async function openFiles() {
     fileList.value = r.files
     filesRoot = root.value
   } catch (e: any) {
-    toast.add({ title: tr('Files not listed'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Files not listed'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     filesLoading.value = false
   }

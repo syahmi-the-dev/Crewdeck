@@ -47,7 +47,7 @@ async function chooseFolder() {
       form.cwd = p
       allProjects.push({ path: p })
     }
-  } catch (e: any) { error.value = e?.data?.statusMessage || e?.statusMessage || tr('Could not open the folder dialog') }
+  } catch (e: any) { error.value = errorText(e, tr('Could not open the folder dialog')) }
 }
 
 watch(open, async (v) => {
@@ -87,7 +87,7 @@ async function start() {
   try {
     if (!(await folders.allow(form.cwd.trim(), allProjects))) return
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.statusMessage || tr('Could not add the folder')
+    error.value = errorText(e, tr('Could not add the folder'))
     return
   }
   allProjects.push({ path: form.cwd.trim() })
@@ -103,7 +103,7 @@ async function start() {
     open.value = false
     inspect(id)
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.statusMessage || e?.message || tr('Could not start Claude Code')
+    error.value = errorText(e, tr('Could not start Claude Code'))
   } finally {
     busy.value = false
   }

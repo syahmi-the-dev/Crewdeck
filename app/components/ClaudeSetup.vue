@@ -19,7 +19,7 @@ async function load(fresh = false) {
     const r = await $fetch<ClaudeInventory>('/api/claude/inventory', { query: { cwd: folder.value === 'home' ? undefined : folder.value, fresh: fresh ? '1' : undefined } })
     if (mine === call) inv.value = r
   } catch (e: any) {
-    if (mine === call) error.value = e?.data?.statusMessage || e?.message || tr('Could not read Claude Code')
+    if (mine === call) error.value = errorText(e, tr('Could not read Claude Code'))
   } finally {
     if (mine === call) loading.value = false
   }

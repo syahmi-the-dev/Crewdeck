@@ -238,6 +238,8 @@ export interface ObserverSettings {
   gitCommits: number
   /** Ask the online repository once a day whether there is a newer Crewdeck. */
   checkUpdates: boolean
+  /** Language of the desktop notifications: the one last chosen in the dashboard (the page itself keeps it per browser). */
+  language: string
   /** Crew themes for main agents and for subagents, '' = the robots. Set through /api/crew-themes/current only. */
   crewTheme: string
   crewSubagentTheme: string
@@ -350,6 +352,7 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   reminderMinutes: 10,
   gitCommits: 30,
   checkUpdates: true,
+  language: 'en',
   crewTheme: '',
   crewSubagentTheme: '',
   // API list prices of the newest model in each family (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-14):

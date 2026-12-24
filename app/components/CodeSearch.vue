@@ -41,7 +41,7 @@ async function run() {
     error.value = ''
     folded.value = new Set()
   } catch (e: any) {
-    if (mine === seq) { error.value = e?.data?.statusMessage || e?.message || tr('Search failed'); result.value = null }
+    if (mine === seq) { error.value = errorText(e, tr('Search failed')); result.value = null }
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -131,7 +131,7 @@ async function doReplace() {
     emit('replaced')
     await run()
   } catch (e: any) {
-    toast.add({ title: tr('Not replaced'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not replaced'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   } finally {
     replacing.value = false
   }

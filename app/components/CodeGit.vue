@@ -22,7 +22,7 @@ async function loadLog() {
   try {
     log.value = await $fetch<Log | RepoLog>('/api/git/log', { query: { root: props.root, limit: settings.value?.gitCommits ?? 30 } })
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.message || tr('Could not read the repository')
+    error.value = errorText(e, tr('Could not read the repository'))
   } finally {
     loading.value = false
   }
@@ -69,7 +69,7 @@ watch(span, async (s) => {
     const r = await $fetch<GitFile[]>('/api/git/files', { query: { root: props.root, from: s.from, to: s.to } })
     if (mine === call) files.value = r
   } catch (e: any) {
-    if (mine === call) error.value = e?.data?.statusMessage || e?.message || tr('Could not list the changes')
+    if (mine === call) error.value = errorText(e, tr('Could not list the changes'))
   } finally {
     if (mine === call) filesLoading.value = false
   }

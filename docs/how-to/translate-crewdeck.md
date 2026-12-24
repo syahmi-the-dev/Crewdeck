@@ -23,6 +23,8 @@ Change the right side only. Keep every `{name}` in it: Crewdeck puts a number or
 | A constant outside a component | a getter: `{ get label() { return tr('Failed') } }` |
 
 - Write the text out inside `tr()`. A variable or a template string can't be found by the checker, and it refuses them.
+- A text the server writes (`statusMessage`, an activity line, a status) stays plain English there: add it to `shared/serverTexts.ts`,
+  with `{name}` where something is filled in, and show it with `trServer()`, an error with `errorText()`.
 - Translate whole sentences, never pieces glued together: other languages have another word order.
 - Don't translate what the code compares, stores or sends, commands, paths, or product names (Claude Code, Crewdeck, hook, token).
 
@@ -35,7 +37,8 @@ Then:
 ## Add a language
 
 1. Copy a file in `app/locales/` to `<code>.json` (a code such as `ja` or `pt-BR`) and translate it.
-2. Add the code and the language's own name to `LANGUAGES`, and the file to `FILES`, in `app/utils/i18n.ts`.
+2. Add the code and the language's own name to `LANGUAGES`, and the file to `FILES`, in `app/utils/i18n.ts`, and to `WORDS` in
+   `server/utils/alerts.ts` (desktop notifications).
 3. Look at Settings → General and Live in that language: longer words must not break the layout.
 
 ## Words to use

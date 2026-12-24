@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version } from '~~/package.json'
 import { DEFAULT_SETTINGS, type ObserverSettings } from '#shared/types'
 
 const PRICE_FIELDS = [
@@ -44,7 +45,7 @@ const notifyOn = ref(import.meta.client ? localStorage.getItem('observer:notify'
 watch(notifyOn, v => localStorage.setItem('observer:notify', v ? 'on' : 'off'))
 async function openInBrowser() {
   try { await $fetch('/api/open-browser', { method: 'POST' }) } catch (e: any) {
-    useToast().add({ title: tr('Could not open the browser'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
+    useToast().add({ title: tr('Could not open the browser'), description: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
   }
 }
 async function testAlert() {
@@ -52,7 +53,7 @@ async function testAlert() {
     await $fetch('/api/alerts/test', { method: 'POST' })
     toast.add({ title: tr('Test notification sent'), description: tr('It should appear in the corner of the screen.'), icon: 'i-lucide-check', duration: 2500 })
   } catch (e: any) {
-    toast.add({ title: tr('Not sent'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not sent'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 async function askNotify() {
@@ -117,6 +118,7 @@ function resetSection() {
     actions: [{ label: tr('Undo'), color: 'neutral', variant: 'outline', onClick: () => own.set(before) }]
   })
 }
+const whatsNew = useWhatsNewOpen()
 </script>
 
 <template>
@@ -167,6 +169,11 @@ function resetSection() {
           <div class="flex flex-wrap items-center gap-3">
             <span class="w-44 text-highlighted">{{ tr('Tips') }}</span>
             <USwitch v-model="chatTips" size="sm" :label="tr('Show commands worth knowing above the message box')" />
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="w-44 text-highlighted">{{ tr('Version') }}</span>
+            <span>{{ version }}</span>
+            <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-sparkles" @click="whatsNew = true">{{ tr("What's new") }}</UButton>
           </div>
           <ServerRestart />
           <div class="flex flex-wrap items-start gap-3">

@@ -62,7 +62,7 @@ const icon = (e: ActivityEvent) => ({
         <button type="button" class="w-full text-left flex gap-2.5 px-3 py-2 hover:bg-elevated/60 cursor-pointer" @click="open(e.sessionId)">
           <UIcon :name="icon(e)" class="mt-0.5 size-3.5 shrink-0" :class="e.tone === 'bad' ? 'text-red-600 dark:text-red-400' : e.tone === 'warn' ? 'text-amber-600 dark:text-amber-400' : e.tone === 'good' ? 'text-green-700 dark:text-green-400' : 'text-dimmed'" />
           <span class="min-w-0 flex-1">
-            <span class="block text-[13px] leading-snug line-clamp-2" :class="e.tone === 'bad' ? 'text-red-700 dark:text-red-300' : 'text-default'">{{ e.summary }}</span>
+            <span class="block text-[13px] leading-snug line-clamp-2" :class="e.tone === 'bad' ? 'text-red-700 dark:text-red-300' : 'text-default'">{{ trServer(e.summary) }}</span>
             <span class="mt-0.5 flex items-baseline gap-1.5 text-[11px] text-dimmed min-w-0">
               <span v-if="showProject" class="truncate">{{ titleCase(e.projectName) }}</span>
               <span v-if="showProject" aria-hidden="true">·</span>

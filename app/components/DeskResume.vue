@@ -20,7 +20,7 @@ async function load() {
     const r = await $fetch<{ items: SessionView[] }>('/api/sessions', { query: { project: props.projectId, q: q.value.trim() || undefined, limit: 40 } })
     if (mine === seq) items.value = r.items.filter(s => s.id !== props.current)
   } catch (e: any) {
-    if (mine === seq) error.value = e?.data?.statusMessage || e?.message || tr('Could not list sessions')
+    if (mine === seq) error.value = errorText(e, tr('Could not list sessions'))
   }
 }
 let timer: ReturnType<typeof setTimeout> | undefined

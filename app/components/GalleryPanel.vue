@@ -44,7 +44,7 @@ async function load() {
     // Keep the open file when it is still listed (fresh preview URL).
     if (selected.value) selected.value = r.find(i => i.path === selected.value!.path) ?? null
   } catch (e: any) {
-    if (mine === seq) error.value = e?.data?.statusMessage || e?.message || tr('Could not load the gallery')
+    if (mine === seq) error.value = errorText(e, tr('Could not load the gallery'))
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -66,7 +66,7 @@ async function openInApp(i: GalleryItem, reveal = false) {
   try {
     await $fetch('/api/gallery/open', { method: 'POST', body: { path: i.path, reveal } })
   } catch (e: any) {
-    toast.add({ title: reveal ? tr('Not shown in {app}', { app: fileManager }) : tr('Not opened'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: reveal ? tr('Not shown in {app}', { app: fileManager }) : tr('Not opened'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 function pick(i: GalleryItem) {
@@ -79,7 +79,7 @@ const mdText = ref('')
 watch([selected, rev], async ([i]) => {
   mdText.value = ''
   if (i?.kind !== 'md') return
-  try { mdText.value = (await $fetch<{ content: string }>('/api/code/file', { query: { path: i.path } })).content } catch (e: any) { mdText.value = `*${e?.data?.statusMessage || tr('Could not read this file')}*` }
+  try { mdText.value = (await $fetch<{ content: string }>('/api/code/file', { query: { path: i.path } })).content } catch (e: any) { mdText.value = `*${errorText(e, tr('Could not read this file'))}*` }
 })
 function showCode(i: GalleryItem) {
   codePanel.open(i.path, live.value.sessions[i.sessionId]?.projectPath ?? null)

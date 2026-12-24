@@ -144,10 +144,11 @@ something does not work, please open an issue with what you saw (the log is `~/L
    - *Approve from the browser*, and *Wait until answered* (the hook waits up to an hour for your answer in IDE and
      Desktop sessions; the normal prompt still shows there, and the first answer wins).
    - *Reply from the browser* (experiment).
-   - *General* and *Colours*: language, light or dark, your own colours. Activity lines, desktop notifications and error
-     messages are in English for now.
+   - *General* and *Colours*: language, light or dark, your own colours.
 5. **Start a new chat** with **New chat** in the navbar (Ctrl+Shift+O, on a Mac ⌘⇧O): pick a folder, write the first message, choose
    model, effort and permission mode.
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md), also under Settings → General → What's new.
 
 When there is a newer version, **Update** shows in the navbar: it lists the changes and installs them while Crewdeck
 keeps running.

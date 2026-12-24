@@ -99,7 +99,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/components/SessionInspector.vue` (message box), `ModelMenu.vue`, `ContextGauge.vue`, `ChatLine.vue`, `ToolGroup.vue` | reference/implementation-notes.md (§4c), explanation/decisions/0026 |
 | `scripts/nextStepMcp.mjs`, `NextStepCard.vue`, `AnsweredQuestions.vue` | reference/implementation-notes.md (§4c, §6), explanation/decisions/0027 |
 | `shared/crewTheme.ts`, `server/utils/crewThemes.ts`, `app/lib/crewPuppet.ts`, `crew-themes.json` | how-to/make-a-crew-theme.md, explanation/decisions/0037 |
-| `app/utils/i18n.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
+| `app/utils/i18n.ts`, `shared/serverTexts.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
 | `app/lib/robot.ts`, `robotMoves.ts`, `CrewBot.vue` | how-to/change-the-ui.md, reference/implementation-notes.md (§6), explanation/decisions/0028 to 0031 |
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
 | `LICENSE` | none (README.md links it) |

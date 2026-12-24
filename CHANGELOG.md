@@ -1,0 +1,21 @@
+# What's new
+
+Changes you will notice, newest first. Settings → General → What's new shows this file.
+
+## 0.2.0 (25 December 2026)
+
+- **Crew themes.** Other 3D characters in place of the robots, for main agents and subagents, or a random mix. The robot button in the top bar lists them: Cat, Mad Goose, Smooth Agent. You can make your own.
+- **Languages.** English, Bahasa Indonesia, Bahasa Melayu and Simplified Chinese (Settings → General), for the screens, the activity lines, errors and desktop notifications.
+- **Your own colours.** Background, accent, buttons, and the fill and border of every status (Settings → Colours).
+- **Messages sent while Claude is busy** stay in the chat until Claude has read them, also when you close and reopen it.
+- **Open in IDE** works with VS Code and Cursor too.
+- **The chat** colours code, lays out JSON, and shows a tip above the message box now and then. New Chats know that the chat can draw diagrams.
+- **Long permission requests** fold, so the buttons stay in view.
+- **Settings:** Reset this section, the version number, and this list.
+- The Graph view is gone.
+
+## 0.1.0 (24 December 2026)
+
+- First version called Crewdeck: the crew board, Needs you, approvals and replies from the browser, New Chat, the code panel, history and analytics.
+- **Update** in the top bar installs a newer version while Crewdeck keeps running.
+- One install file for Windows and one for macOS.

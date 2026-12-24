@@ -201,6 +201,7 @@ function dragInspector(e: PointerEvent) {
       <template #body><CrewThemeSettings /></template>
     </UModal>
     <FolderAccessDialog />
+    <WhatsNew />
     <CodePanel />
     <GalleryPanel />
   </div>

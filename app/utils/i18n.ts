@@ -2,6 +2,8 @@
 // Choosing a language loads the page again, so tr() is a plain lookup. One rule follows from that: a constant outside a component
 // is made before the language is known, so its text is a getter: { get label() { return tr('Failed') } }.
 
+import { serverText } from '../../shared/serverTexts.ts' // relative: the tests read this file without Nuxt
+
 export const LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'id', name: 'Bahasa Indonesia' },
@@ -24,6 +26,11 @@ const fill = (text: string, values?: Record<string, unknown>) => (values ? text.
 export const tr = (text: string, values?: Record<string, unknown>) => fill((Object.hasOwn(words, text) && words[text]) || text, values)
 /** `one` for exactly 1, else `many`; both get `{n}`. */
 export const trn = (n: number, one: string, many: string, values?: Record<string, unknown>) => tr(n === 1 ? one : many, { n, ...values })
+
+/** A text the server wrote (activity line, status, error), in the chosen language. */
+export const trServer = (text: string) => (code === 'en' ? text : serverText(text, words))
+/** What went wrong in a call to the server: its own words, else `fallback`, else the browser's. */
+export const errorText = (e: any, fallback?: string): string => trServer(e?.data?.statusMessage || e?.statusMessage || fallback || e?.message || '')
 
 export const language = () => code
 /** For dates and numbers. English: the browser's own way, as before there were languages. */

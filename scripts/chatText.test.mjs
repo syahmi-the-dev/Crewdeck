@@ -1,6 +1,8 @@
 // What the chat does to text: JSON laid out without changing it, and the tips' order.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { formatJson } from '../app/utils/jsonText.ts'
+import { serverText } from '../shared/serverTexts.ts'
 import { CHAT_TIPS, tipAt } from '../app/utils/chatTips.ts'
 
 assert.equal(formatJson('{"a":1,"b":[1,2],"c":{}}'), '{\n  "a": 1,\n  "b": [1, 2],\n  "c": {}\n}')
@@ -16,4 +18,11 @@ const seen = Array.from({ length: CHAT_TIPS.length }, (_, i) => tipAt(CHAT_TIPS,
 assert.equal(new Set(seen).size, CHAT_TIPS.length); assert.equal(tipAt([], 'x', 0), null)
 assert.notDeepEqual(seen, Array.from({ length: CHAT_TIPS.length }, (_, i) => tipAt(CHAT_TIPS, 'chat-2', i * 40_000)))
 for (const t of CHAT_TIPS) assert(`${t.command ?? ''} ${t.text}`.length <= 72, `too long: ${t.text}`)
+// What's new: the newest entry is the version in package.json.
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+assert.equal(/^## (\S+)/m.exec(read('CHANGELOG.md'))[1], JSON.parse(read('package.json')).version, 'CHANGELOG.md has no entry for this version')
+// The server's texts in another language: whole, with a name in it, and what must stay as it is.
+const ms = { 'Session not found': 'Sesi tidak ditemui', '{agent} finished': '{agent} selesai', 'Needs approval: {what}': 'Perlu kelulusan: {what}', 'Failed: {error}': 'Gagal: {error}', '{n} background subagents working': '{n} subejen bekerja', 'Finished': 'x' }
+for (const [en, want] of [['Session not found', 'Sesi tidak ditemui'], ['Explore finished', 'Explore selesai'], ['Needs approval: Bash: rm x\ny', 'Perlu kelulusan: Bash: rm x\ny'],
+  ['Failed: {agent} finished', 'Gagal: {agent} finished'], ['3 background subagents working', '3 subejen bekerja'], ['Bash: tests finished', 'Bash: tests finished'], ['Finished', 'Finished'], ['Task added: a', 'Task added: a'], ['constructor', 'constructor']]) assert.equal(serverText(en, ms), want)
 console.log('chatText: ok')

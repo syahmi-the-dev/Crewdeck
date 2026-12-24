@@ -21,6 +21,16 @@ database, settings, or a design decision.
 4. If you added a page for code the "Change map" doesn't cover, add a row to it.
 5. Update the "Docs state" block: the commit you checked against.
 
+## Tell the users: version and What's new
+
+People see [CHANGELOG.md](../../CHANGELOG.md) in Settings → General → What's new, and are offered it once after an update that
+changed the version. For a change they will notice:
+
+1. Add a line to the newest entry in plain words: what they can do now, not how it is built. One bullet is one line.
+2. If that version is already on GitHub, start a new entry instead and raise `version` in `package.json` with
+   `npm version <new version> --no-git-tag-version`: the middle number for something new, the last one for repairs only.
+   `npm test` checks that the two agree.
+
 ## Check it worked
 
 ```bash

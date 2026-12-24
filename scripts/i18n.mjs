@@ -4,11 +4,15 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SERVER_TEXTS } from '../shared/serverTexts.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const STRING = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"`
 const CALL = new RegExp(String.raw`(?<![\w.$])(tr|trn)\(\s*`, 'g')
 const plain = s => (s[0] === "'" ? s.slice(1, -1).replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c)) : JSON.parse(s))
+
+// Refusals that only a wrong call gets, never a click in the page.
+const NOT_SHOWN = /^(Bad (file path|or missing|task id)|Choose files,|Colour must|Expected an|Give a |No (content|path given)|Not a (URL|commit hash)|Only (Crewdeck’s launcher|http and|on localhost)|Pick a |The path must|Up to 120|answers must|message is a|op must|target must|text is a)/
 
 export function textsIn(source) {
   const texts = []; const bad = []
@@ -34,6 +38,13 @@ function run() {
     if (f.endsWith('i18n.ts')) continue
     const { texts, bad } = textsIn(readFileSync(f, 'utf8'))
     texts.forEach(t => used.add(t)); bad.forEach(b => problems.push(`${relative(root, f)}:${b}  ← tr() needs a written-out text`))
+  }
+  SERVER_TEXTS.forEach(t => used.add(t))
+  for (const f of walk(join(root, 'server'))) {
+    for (const m of readFileSync(f, 'utf8').matchAll(new RegExp(String.raw`statusMessage:\s*(?:[\w.?!]+ (?:\?\?|\|\|) )?(${STRING})`, 'g'))) {
+      const t = plain(m[1])
+      if (!SERVER_TEXTS.includes(t) && !NOT_SHOWN.test(t)) problems.push(`${relative(root, f)}: "${t}" is not in shared/serverTexts.ts`)
+    }
   }
   const dir = join(root, 'app/locales'); const missing = {}
   for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {

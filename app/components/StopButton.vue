@@ -15,7 +15,7 @@ async function call(method: 'POST' | 'DELETE') {
   try {
     await $fetch(`/api/sessions/${props.session.id}/stop`, { method })
   } catch (e: any) {
-    error.value = e?.statusMessage || tr('Could not stop')
+    error.value = errorText(e, tr('Could not stop'))
   } finally {
     busy.value = false
   }

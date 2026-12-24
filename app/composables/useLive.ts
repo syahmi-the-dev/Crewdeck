@@ -73,6 +73,11 @@ export function useServerState() {
   return useState<ServerState | null>('server-state', () => null)
 }
 
+/** The "What's new" window (WhatsNew.vue). */
+export function useWhatsNewOpen() {
+  return useState<boolean>('whats-new-open', () => false)
+}
+
 /** Settings open as a modal from the navbar on every page. */
 export function useSettingsOpen() {
   return useState<boolean>('settings-open', () => false)

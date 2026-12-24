@@ -14,7 +14,7 @@ async function start(kind: ServerState['kind']) {
   try {
     r.value = await $fetch<ServerState>(kind === 'update' ? '/api/server/update' : '/api/server/restart', { method: 'POST', body: kind === 'update' ? { commit: r.value?.update.target } : undefined })
   } catch (e: any) {
-    if (r.value) r.value = { ...r.value, kind, state: 'failed', log: '', error: e?.data?.statusMessage || e?.message }
+    if (r.value) r.value = { ...r.value, kind, state: 'failed', log: '', error: errorText(e) }
   }
 }
 async function check() {
@@ -22,7 +22,7 @@ async function check() {
   try {
     r.value = await $fetch<ServerState>('/api/server/update-check', { method: 'POST' })
   } catch (e: any) {
-    if (r.value) r.value.update.error = e?.data?.statusMessage || e?.message
+    if (r.value) r.value.update.error = errorText(e)
   } finally {
     checking.value = false
   }
@@ -48,8 +48,8 @@ const updateLine = computed(() => {
         </div>
         <p v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</p>
         <p v-if="r.relaunch && !busy" class="text-xs text-warning">{{ tr('Close Crewdeck and open it again to load its new launcher. That ends running New Chats.') }}</p>
-        <p v-if="r.update.blocked" class="text-xs text-warning">{{ r.update.blocked }}</p>
-        <p v-if="r.update.error" class="text-xs text-error">{{ r.update.error }}</p>
+        <p v-if="r.update.blocked" class="text-xs text-warning">{{ trServer(r.update.blocked) }}</p>
+        <p v-if="r.update.error" class="text-xs text-error">{{ trServer(r.update.error) }}</p>
         <ul v-if="r.update.commits.length" class="max-h-40 overflow-auto rounded-md bg-elevated p-2 text-xs space-y-1" tabindex="0" :aria-label="tr('New changes')">
           <li v-for="c in r.update.commits" :key="c.short" class="break-words" :title="`${c.short} · ${formatDateTime(c.date)}`">{{ c.subject }}</li>
         </ul>
@@ -72,7 +72,7 @@ const updateLine = computed(() => {
     <div v-if="r.state !== 'idle'" class="space-y-1.5" role="status">
       <p v-if="r.state === 'building'" class="text-xs text-muted">{{ r.kind === 'update' ? tr('Updating beside the running app… {n} s (one to a few minutes)', { n: Math.max(0, Math.round((now - r.since) / 1000)) }) : tr('Building beside the running app… {n} s (about a minute)', { n: Math.max(0, Math.round((now - r.since) / 1000)) }) }}</p>
       <p v-else-if="r.state === 'restarting'" class="text-xs text-muted">{{ tr('Restarting · this page reloads when it is back') }}</p>
-      <p v-else class="text-xs text-error">{{ r.error }}</p>
+      <p v-else class="text-xs text-error">{{ trServer(r.error ?? '') }}</p>
       <template v-if="r.state === 'failed' && r.log">
         <button type="button" class="text-xs underline text-muted hover:text-highlighted cursor-pointer" @click="showLog = !showLog">{{ showLog ? tr('Hide the output') : tr('Show the output') }}</button>
         <pre v-if="showLog" class="max-h-48 overflow-auto rounded-md bg-elevated p-2 text-[11px] whitespace-pre-wrap">{{ r.log }}</pre>

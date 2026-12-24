@@ -31,7 +31,7 @@ watch(() => props.approval.id, async (id) => {
     const r = await $fetch<{ input: Record<string, any>, hash: string }>(`/api/approvals/${id}/input`)
     if (props.approval.id === id) full.value = r
   } catch (err: any) {
-    if (props.approval.id === id) missing.value = err?.data?.statusMessage ?? tr('The whole request could not be read. Approve it in Claude Code, or deny it here.')
+    if (props.approval.id === id) missing.value = errorText(err, tr('The whole request could not be read. Approve it in Claude Code, or deny it here.'))
   }
 }, { immediate: true })
 const input = computed(() => full.value?.input ?? props.approval.input ?? {})
@@ -148,7 +148,7 @@ async function submit() {
     await $fetch(`/api/approvals/${props.approval.id}/decide`, { method: 'POST', body })
     toast.add({ title: isQuestion.value ? tr('Answer sent') : body.behavior === 'allow' ? tr('Approved') : tr('Denied'), description: tr('Sent to Claude Code.'), icon: 'i-lucide-check', duration: 1800 })
   } catch (err: any) {
-    toast.add({ title: tr('Not sent'), description: err?.data?.statusMessage ?? err?.statusMessage ?? tr('The request is no longer waiting. Answer it in Claude Code.'), color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: tr('Not sent'), description: errorText(err, tr('The request is no longer waiting. Answer it in Claude Code.')), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     busy.value = false
   }

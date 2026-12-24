@@ -10,7 +10,7 @@ export function sessionPhase(x: SessionView, now: number): string {
   if (x.status === 'running_tool' && x.openTool) return tr('Running {tool} · {time}', { tool: x.openTool, time: formatDuration(now - (x.openToolSince ?? now)) })
   if (x.status === 'needs_approval') return x.statusDetail ? tr('Wants: {what}', { what: x.statusDetail }) : tr('Waiting for your approval')
   if (x.status === 'failed') return formatFailureReason(x.failureReason ?? x.statusDetail ?? tr('Turn failed'))
-  if (x.status === 'unresponsive') return x.statusDetail ?? tr('No recent activity')
+  if (x.status === 'unresponsive') return x.statusDetail ? trServer(x.statusDetail) : tr('No recent activity')
   if (x.status === 'your_turn' && x.statusDetail === 'Stopped from Crewdeck') return tr('Stopped from Crewdeck {ago}', { ago: formatAgo(x.statusSince, now) })
   if (x.status === 'your_turn' && x.statusDetail === 'Paused from Crewdeck') return tr('Paused from Crewdeck {ago}', { ago: formatAgo(x.statusSince, now) })
   // Turn over, but a background task will wake it: say so, else it looks finished.

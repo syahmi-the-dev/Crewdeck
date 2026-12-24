@@ -22,7 +22,7 @@ async function setColor(p: P, color: string | null) {
     await $fetch('/api/projects/color', { method: 'POST', body: { id: p.id, color } })
     refresh()
   } catch (e: any) {
-    toast.add({ title: tr('Colour not saved'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Colour not saved'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 // Projects with something running, something waiting, or activity in the last day show first;
@@ -45,7 +45,7 @@ async function chooseFolder() {
   try {
     const p = await folders.pick(add.path || undefined)
     if (p) add.path = p
-  } catch (e: any) { add.error = e?.data?.statusMessage || e?.statusMessage || tr('Could not open the folder dialog') }
+  } catch (e: any) { add.error = errorText(e, tr('Could not open the folder dialog')) }
 }
 async function addProject() {
   const path = add.path.trim()
@@ -60,7 +60,7 @@ async function addProject() {
     adding.value = false
     refresh()
   } catch (e: any) {
-    add.error = e?.data?.statusMessage || e?.statusMessage || tr('Could not add the folder')
+    add.error = errorText(e, tr('Could not add the folder'))
   } finally {
     add.busy = false
   }
@@ -79,7 +79,7 @@ async function hide(p: P) {
       actions: [{ label: tr('Undo'), color: 'neutral', variant: 'outline', onClick: async () => { await $fetch('/api/projects/hide', { method: 'DELETE', query: { id: p.id } }); refresh() } }]
     })
   } catch (e: any) {
-    toast.add({ title: tr('Not removed'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-triangle-alert' })
+    toast.add({ title: tr('Not removed'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
   }
 }
 const rows = computed(() => (showQuiet.value || quiet.value.length === sorted.value.length ? sorted.value : sorted.value.filter(isBusy)))

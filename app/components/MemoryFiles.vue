@@ -10,7 +10,7 @@ watch(open, async (v) => {
   if (!v) return
   list.value = null
   error.value = ''
-  try { list.value = await $fetch('/api/claude/memory', { query: { cwd: props.cwd } }) } catch (e: any) { error.value = e?.data?.statusMessage || e?.message || tr('Could not list them') }
+  try { list.value = await $fetch('/api/claude/memory', { query: { cwd: props.cwd } }) } catch (e: any) { error.value = errorText(e, tr('Could not list them')) }
 })
 const KIND: Record<string, string> = { user: tr('Your CLAUDE.md (every project)'), project: tr('Project'), local: tr('Project, this machine only'), rules: tr('Rules'), auto: tr('Auto memory') }
 function pick(path: string) {

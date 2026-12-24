@@ -30,4 +30,7 @@ Option 3 (`app/utils/i18n.ts`): `tr(text, values)` and `trn(count, one, many)`, 
 - Changing an English text drops its translations until someone writes them again. The checker says so.
 - Two places with the same English text share one translation. Where that is wrong, make the English texts differ.
 - A constant outside a component is made before the language is known, so its text must be a getter.
-- Texts the server makes (activity lines, Windows notifications, error messages) are English, and so is everything Claude writes.
+- Texts the server makes (activity lines, errors) are stored and sent in English and translated when shown: `shared/serverTexts.ts` lists
+  them, `{name}` in one matches whatever stood there. So a change of language also changes yesterday's activity. Only desktop
+  notifications are worded by the server, in the language last chosen in the dashboard (setting `language`).
+- What Claude writes, and refusals that only a wrong API call gets, stay as they are.

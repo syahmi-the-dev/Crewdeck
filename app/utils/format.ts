@@ -72,7 +72,7 @@ export function titleCase(name: string): string {
 
 /** Format leading snake_case failure codes (e.g. "rate_limit" → "Rate Limit") for display. */
 export function formatFailureReason(reason: string): string {
-  return reason.replace(/^[a-z0-9]+(?:_[a-z0-9]+)+(?=:|$)/, code => titleCase(code))
+  return trServer(reason).replace(/^[a-z0-9]+(?:_[a-z0-9]+)+(?=:|$)/, code => titleCase(code))
 }
 
 export function modelLabel(model: string | null | undefined): string | null {

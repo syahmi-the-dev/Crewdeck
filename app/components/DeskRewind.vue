@@ -25,7 +25,7 @@ async function show(at: number) {
     plan.value = await post({ dryRun: true })
     files.value = plan.value!.canRewind && plan.value!.filesChanged.length > 0
     conversation.value = true
-  } catch (e: any) { error.value = e?.data?.statusMessage || e?.message || tr('Could not check') }
+  } catch (e: any) { error.value = errorText(e, tr('Could not check')) }
 }
 const canFiles = computed(() => !!plan.value?.canRewind && plan.value.filesChanged.length > 0)
 async function go() {
@@ -37,7 +37,7 @@ async function go() {
     open.value = false
     toast.add({ title: tr('Rewound'), description: [r.files ? trn(r.files.changed, '{n} file restored', '{n} files restored') : null, conversation.value ? tr('conversation forked before that message') : null].filter(Boolean).join(' · '), icon: 'i-lucide-undo-2' })
     emit('done', r.id, r.text)
-  } catch (e: any) { error.value = e?.data?.statusMessage || e?.message || tr('Rewind failed') } finally { busy.value = false }
+  } catch (e: any) { error.value = errorText(e, tr('Rewind failed')) } finally { busy.value = false }
 }
 const short = (p: string) => p.split('/').slice(-3).join('/')
 defineExpose({ show })
@@ -55,7 +55,7 @@ defineExpose({ show })
             <span>
               <span class="text-highlighted">{{ tr('Restore code') }}</span>
               <span v-if="canFiles" class="text-muted"> · {{ trn(plan.filesChanged.length, '{n} file, +{added} −{removed}', '{n} files, +{added} −{removed}', { added: plan.insertions, removed: plan.deletions }) }}</span>
-              <span v-else class="block text-xs text-muted">{{ plan.error || (plan.canRewind ? tr('Claude changed no files after this message.') : tr('No checkpoint for this message (chats started before rewind existed have none).')) }}</span>
+              <span v-else class="block text-xs text-muted">{{ plan.error ? trServer(plan.error) : (plan.canRewind ? tr('Claude changed no files after this message.') : tr('No checkpoint for this message (chats started before rewind existed have none).')) }}</span>
               <ul v-if="canFiles" class="mt-1 text-xs font-mono text-dimmed max-h-32 overflow-auto">
                 <li v-for="f in plan.filesChanged" :key="f" :title="f">{{ short(f) }}</li>
               </ul>

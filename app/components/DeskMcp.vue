@@ -15,7 +15,7 @@ async function run(body?: { name: string, op: 'on' | 'off' | 'reconnect' }) {
   try {
     list.value = await $fetch<McpServerInfo[]>(`/api/desk/${props.sessionId}/mcp`, body ? { method: 'POST', body } : {})
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.message || tr('Claude Code did not answer')
+    error.value = errorText(e, tr('Claude Code did not answer'))
   } finally {
     busy.value = null
   }

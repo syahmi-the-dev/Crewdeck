@@ -4,6 +4,10 @@
 // a macOS notification sent this way cannot carry a link).
 import { spawn } from 'node:child_process'
 import type { SessionView } from '#shared/types'
+import { serverText } from '#shared/serverTexts'
+import id from '../../app/locales/id.json'
+import ms from '../../app/locales/ms.json'
+import zhCN from '../../app/locales/zh-CN.json'
 
 const MAX_REMINDERS = 3
 // PowerShell's registered app id: lets a plain PowerShell show a toast without installing a shortcut of our own.
@@ -11,6 +15,10 @@ const APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\
 
 interface Seen { status: string, since: number, approvalId: string | null, lastAt: number, reminders: number }
 const seen = new Map<string, Seen>()
+
+// In the language last chosen in the dashboard (setting `language`; the page itself translates in the browser).
+const WORDS: Record<string, Record<string, string>> = { id, ms, 'zh-CN': zhCN }
+const say = (text: string) => { const w = WORDS[getSettings().language]; return w ? serverText(text, w) : text }
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]!))
 // The alert opens the default browser, which may not know the dashboard yet: a ticket signs it in (once, for a day).
@@ -20,12 +28,15 @@ function sessionUrl(id: string) {
 }
 
 function heading(v: SessionView): string {
-  if (v.status === 'needs_approval') return v.openApproval?.toolName === 'AskUserQuestion' ? 'Question' : 'Needs approval'
-  return v.status === 'failed' ? 'Failed' : 'Your turn'
+  if (v.status === 'needs_approval') return say(v.openApproval?.toolName === 'AskUserQuestion' ? 'Question' : 'Needs approval')
+  return say(v.status === 'failed' ? 'Failed' : 'Your turn')
 }
 
 // One PowerShell at a time; a toast with the same tag replaces the session's previous one.
 let queue = Promise.resolve()
+/** Settings → Test. */
+export const testToast = () => showToast({ tag: 'test', title: 'Crewdeck', body: say('Notifications work. Sessions that need you will show up like this.'), url: `http://localhost:${process.env.PORT || 4317}/` })
+
 export function showToast(o: { tag: string, title: string, body: string, url: string, sticky?: boolean }) {
   if (isMac) {
     // Shown by osascript; the texts are arguments of the script, never part of it.
@@ -36,8 +47,8 @@ export function showToast(o: { tag: string, title: string, body: string, url: st
   const doc = `<toast activationType="protocol" launch="${xml(o.url)}"${o.sticky ? ' scenario="reminder"' : ''}>`
     + `<visual><binding template="ToastGeneric"><text>${xml(o.title)}</text><text>${xml(o.body.slice(0, 300))}</text>`
     + `<text placement="attribution">Crewdeck</text></binding></visual>`
-    + `<actions><action content="Open" activationType="protocol" arguments="${xml(o.url)}"/>`
-    + `<action content="Dismiss" activationType="system" arguments="dismiss"/></actions></toast>`
+    + `<actions><action content="${xml(say('Open'))}" activationType="protocol" arguments="${xml(o.url)}"/>`
+    + `<action content="${xml(say('Dismiss'))}" activationType="system" arguments="dismiss"/></actions></toast>`
   // The XML and tag go in through the environment, so nothing from a session is ever parsed as PowerShell.
   const script = `$ErrorActionPreference='Stop'
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
@@ -59,7 +70,7 @@ $t.Group = 'the-observer'
 }
 
 function toastFor(v: SessionView, title: string) {
-  const what = [v.title, v.statusDetail ?? v.currentTask].filter(Boolean).join(' · ')
+  const what = [v.title, v.statusDetail ? say(v.statusDetail) : v.currentTask].filter(Boolean).join(' · ')
   showToast({ tag: v.id, title, body: what || v.projectName, url: sessionUrl(v.id), sticky: v.status === 'needs_approval' })
 }
 
@@ -112,7 +123,7 @@ export function remindWaiting(now = Date.now()) {
     if (!v || isBackgroundProject(v.projectId) || v.status !== e.status) continue
     e.reminders++
     e.lastAt = now
-    toastFor(v, `Still waiting ${Math.round((now - v.statusSince) / 60_000)} min · ${heading(v)} · ${v.projectName}`)
+    toastFor(v, say(`Still waiting ${Math.round((now - v.statusSince) / 60_000)} min · ${heading(v)} · ${v.projectName}`))
   }
 }
 

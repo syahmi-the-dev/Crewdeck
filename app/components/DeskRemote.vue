@@ -15,7 +15,7 @@ async function toggle(on: boolean) {
   try {
     await $fetch(`/api/desk/${props.sessionId}/remote`, { method: 'POST', body: { enabled: on } })
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || e?.message || tr('Claude Code did not answer')
+    error.value = errorText(e, tr('Claude Code did not answer'))
     open.value = true
   } finally {
     busy.value = false
