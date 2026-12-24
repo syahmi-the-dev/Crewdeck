@@ -17,7 +17,7 @@ export const CREW_FALLBACK: Record<CrewState, CrewState[]> = {
   completed: ['your_turn', 'idle'], stopped: ['ended', 'idle']
 }
 
-export const CREW_LIMITS = { fileMb: 10, triangles: 60_000, nodes: 500, clips: 100, joints: 200, images: 8, imageSize: 2048, jsonKb: 64, soundKb: 300 }
+export const CREW_LIMITS = { fileMb: 10, triangles: 60_000, nodes: 500, clips: 100, joints: 200, images: 8, imageSize: 2048, parts: 500, morph: 1_000_000, channels: 20_000, jsonKb: 64, soundKb: 300 }
 /** When a chat makes a sound (only if the user turned sounds on). */
 export const CREW_SOUNDS = ['needs_approval', 'your_turn', 'failed'] as const
 
@@ -189,12 +189,17 @@ export function checkGlb(name: string, b: Uint8Array): GlbInfo & { problems: str
   try { g = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + jsonLength))) } catch { return bad('the file is damaged (its description is not JSON)') }
   if (!isObject(g)) return bad('the file is damaged')
   const binAt = 20 + jsonLength
-  const bin = binAt + 8 <= b.length && d.getUint32(binAt + 4, true) === 0x004E4942 ? b.subarray(binAt + 8, Math.min(b.length, binAt + 8 + d.getUint32(binAt, true))) : new Uint8Array()
+  // One description, then at most one block of data, then the end: a reader takes the last description it finds.
+  let bin = new Uint8Array()
+  if (binAt !== b.length) {
+    if (binAt + 8 > b.length || d.getUint32(binAt + 4, true) !== 0x004E4942 || binAt + 8 + d.getUint32(binAt, true) !== b.length) return bad('the file is damaged, or has more in it than one model')
+    bin = b.subarray(binAt + 8)
+  }
   const list = (k: string): any[] => (Array.isArray(g[k]) ? g[k] : [])
   const say = (text: string) => { if (problems.length < 12) problems.push(`${name}: ${text}`) }
 
-  for (const e of Array.isArray(g.extensionsRequired) ? g.extensionsRequired : []) {
-    if (!EXTENSIONS.includes(e)) say(/draco|meshopt/i.test(e) ? 'the model is compressed (Draco or meshopt): export it without compression' : /basisu|webp|avif/i.test(e) ? 'its pictures must be PNG or JPEG' : `needs the extension ${String(e).slice(0, 60)}, which Crewdeck does not have`)
+  for (const e of new Set([...list('extensionsRequired'), ...list('extensionsUsed')])) {
+    if (!EXTENSIONS.includes(e) && !/^KHR_materials_[a-z_]{1,40}$/.test(e)) say(/draco|meshopt/i.test(e) ? 'the model is compressed (Draco or meshopt): export it without compression' : /basisu|webp|avif/i.test(e) ? 'its pictures must be PNG or JPEG' : `needs the extension ${String(e).slice(0, 60)}, which Crewdeck does not have`)
   }
   if ([...list('buffers'), ...list('images')].some(x => x?.uri != null)) say('points at other files: export it as one .glb with everything inside')
   if (list('buffers').length > 1) say('has more than one buffer')
@@ -214,6 +219,8 @@ export function checkGlb(name: string, b: Uint8Array): GlbInfo & { problems: str
     if (n > CREW_LIMITS[key]) say(`${n} ${key === 'clips' ? 'animations' : key === 'nodes' ? 'objects' : 'pictures'}; the most is ${CREW_LIMITS[key]}`)
   }
   for (const s of list('skins')) if (!Array.isArray(s?.joints) || s.joints.length > CREW_LIMITS.joints) { say(`a skeleton with more than ${CREW_LIMITS.joints} bones`); break }
+  // three.js writes the name into the program for the graphics card.
+  if (list('materials').some(m => /[\p{Cc}\u2028\u2029\\]/u.test(String(m?.name ?? '')))) say('the name of a material has a line break or a backslash in it')
   for (const i of list('images')) {
     const v = views[i?.bufferView]
     const size = v ? imageSize(bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)) : null
@@ -221,6 +228,12 @@ export function checkGlb(name: string, b: Uint8Array): GlbInfo & { problems: str
     else if (Math.max(...size) > CREW_LIMITS.imageSize) say(`a picture of ${size[0]} × ${size[1]}; the most is ${CREW_LIMITS.imageSize} × ${CREW_LIMITS.imageSize}`)
   }
   const meshTriangles = list('meshes').map((m: any) => (Array.isArray(m?.primitives) ? m.primitives : []).reduce((n: number, p: any) => n + (accessors[p?.indices ?? p?.attributes?.POSITION]?.count ?? 0) / 3, 0))
+  const primitives = list('meshes').map((m: any): any[] => (Array.isArray(m?.primitives) ? m.primitives : []))
+  const parts = list('nodes').reduce((n: number, o: any) => n + (o?.mesh != null ? primitives[o.mesh]?.length ?? 0 : 0), 0)
+  if (parts > CREW_LIMITS.parts) say(`${parts} separate parts to draw; the most is ${CREW_LIMITS.parts}: join them`)
+  const morph = primitives.flat().reduce((n: number, p: any) => n + (Array.isArray(p?.targets) ? p.targets.length : 0) * (accessors[p?.attributes?.POSITION]?.count ?? 0), 0)
+  if (morph > CREW_LIMITS.morph) say('its shape keys (morph targets) are too large')
+  if (list('animations').reduce((n: number, a: any) => n + (Array.isArray(a?.channels) ? a.channels.length : 0), 0) > CREW_LIMITS.channels) say('its animations move too many things')
   const triangles = Math.round(list('nodes').reduce((n: number, o: any) => n + (o?.mesh != null ? meshTriangles[o.mesh] ?? 0 : 0), 0))
   if (triangles > CREW_LIMITS.triangles) say(`${triangles} triangles; the most is ${CREW_LIMITS.triangles}, because many characters are on screen at once`)
   if (!triangles && !problems.length) say('has no 3D shape in it')

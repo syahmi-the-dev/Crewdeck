@@ -54,6 +54,16 @@ bad(/not a \.glb/, new TextEncoder().encode('<!doctype html><title>404: Not Foun
 bad(/cut off/, glb().subarray(0, 200))
 bad(/other files/, glb((g) => { g.images = [{ uri: 'https://evil.example/pixel.png' }] }))
 bad(/other files/, glb((g) => { g.buffers[0].uri = 'file:///C:/secret.bin' }))
+// What a reader would do more with than the check has seen.
+const extra = (type, text) => { const b = glb(); const j = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)); const h = Buffer.alloc(8); h.writeUInt32LE(j.length, 0); h.writeUInt32LE(type, 4); const all = Buffer.concat([b, h, j]); all.writeUInt32LE(all.length, 8); return all }
+bad(/more in it than one model/, extra(0x4E4F534A, '{"asset":{"version":"2.0"}}'))
+bad(/more in it than one model/, extra(0x004E4942, 'data'))
+bad(/EXT_mesh_gpu_instancing/, glb((g) => { g.extensionsUsed = ['EXT_mesh_gpu_instancing'] }))
+bad(/line break or a backslash/, glb((g) => { g.materials = [{ name: 'x\nvoid main(){for(;;);}' }] }))
+bad(/line break or a backslash/, glb((g) => { g.materials = [{ name: 'x\\' }] }))
+bad(/shape keys/, glb((g) => { g.meshes[0].primitives[0].targets = Array(400_000).fill({ POSITION: 0 }) }))
+bad(/separate parts/, glb((g) => { g.meshes[0].primitives = Array(501).fill(g.meshes[0].primitives[0]) }))
+assert.deepEqual(checkGlb('x.glb', glb((g) => { g.extensionsUsed = ['KHR_materials_transmission']; g.materials = [{ name: 'Bloß Haut.001' }] })).problems, [])
 bad(/compressed/, glb((g) => { g.extensionsRequired = ['KHR_draco_mesh_compression'] }))
 bad(/damaged/, glb((g) => { g.accessors[0].count = 2_000_000_000 })) // would make the page ask for 24 GB
 bad(/damaged/, glb((g) => { delete g.accessors[0].bufferView; g.accessors[0].count = 1e9 }))

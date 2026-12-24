@@ -11,7 +11,11 @@ One user, one machine, nothing to type. The attackers we care about are:
 - **Other people and programs on this machine** that reach the port. Stopped by the hook token (`x-observer-token`) for
   events and by the dashboard's key for everything else; the hook in turn sends nothing to a program that only poses as
   Crewdeck ([ADR 0034](decisions/0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md)). Programs that run as
-  you can read Crewdeck's files, so they are not stopped by this.
+  you can read Crewdeck's files, so they are not stopped by this. The launcher sends the key only right after the server has
+  proved that it holds it, and stops when it never does.
+  Two gaps remain, both only on a computer with several accounts. Another account that takes the port in the two seconds of a
+  restart could receive the cookie of an open window. And on Windows every account may change a folder made directly on
+  `C:\`, so Crewdeck belongs in your user folder; the install file says so when it is not.
 - **Text that Claude passes on** (a web page, a file, a repository's own words). It is shown as text: see
   [What a repository or a text can't do](#what-a-repository-or-a-text-cant-do).
 - **Websites open in the same browser** calling the API (cross-site requests, DNS rebinding). Stopped by binding to
@@ -77,6 +81,8 @@ Claude Code works in folders and with texts that others wrote. Looking at them i
   ([pageCsp.ts](../../server/plugins/pageCsp.ts)) runs only Crewdeck's own scripts and loads nothing from another address.
 - **Git.** A repository's config can name programs. The Git view, the search and the Gallery run `git` with the file
   monitor, hooks, filters, text converters, signature checks and lazy fetches switched off ([git.ts](../../server/utils/git.ts)).
+- **Git and other computers.** A repository whose config, `.git` file or object list names a file on another computer is not
+  opened by the Git view at all (`leadsOutside` in git.ts), because Windows would sign in there. Not covered: the same trick inside a submodule.
 - **A `claude.cmd` in the folder.** Claude Code is started by its full path, never by name through a shell.
 - **`auto` mode.** `permissions.defaultMode: "auto"` counts only in your own settings file, not in the folder's.
 - **Paths to other computers** (`\\server\share`, also behind a link) are not opened, because Windows would sign in there.

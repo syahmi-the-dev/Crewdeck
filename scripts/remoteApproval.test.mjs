@@ -118,6 +118,7 @@ try {
     ['Write', { file_path: 'C:/a.txt', content: 'MARKER' }, false],
     ['Edit', { file_path: 'C:/a.txt', old_string: 'a', new_string: 'MARKER' }, false],
     ['mcp__web__post', { url: 'https://a.example', body: 'MARKER' }, false],
+    ['mcp__web__post', { url: 'https://a.example', description: 'MARKER' }, false],
     ['Bash', { command: 'npm \u202Etset' }, false]
   ]) {
     const sid = randomUUID()

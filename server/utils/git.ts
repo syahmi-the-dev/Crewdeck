@@ -3,7 +3,7 @@
 // file's diff. Only `git log`, `status`, `diff`, `ls-files` and `rev-parse` run: nothing here writes to the repository.
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve as absolute } from 'node:path'
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const REV = /^(?:[0-9a-f]{7,40}|worktree)$/
@@ -16,7 +16,41 @@ const SAFE = ['-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', '-c', 'c
   '-c', 'log.showSignature=false']
 const ENV: NodeJS.ProcessEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
 
+const OUTSIDE = /^[\\/]{2}(?!wsl(?:\.localhost|\$)[\\/])/i // \\host\share, also with / or mixed; WSL is on this computer
+const textOf = (file: string) => { try { return readFileSync(file, 'utf8') } catch { return '' } }
+/** A config file with a path to another computer, or one that includes a file with such a path. A remote's address is only text here. */
+function configLeadsOutside(file: string, depth = 0): boolean {
+  if (depth > 5) return true
+  return textOf(file).replace(/\\\r?\n/g, '').split('\n').some((line) => {
+    const [, key, raw] = /^\s*(?:\[[^\]]*\]\s*)?([\w-]+)\s*=(.*)/.exec(line) ?? []
+    if (!key || /^(push)?url$/i.test(key)) return false
+    const value = raw!.replace(/"/g, '').trim()
+    if (OUTSIDE.test(value)) return true
+    return /^path$/i.test(key) && !value.startsWith('~') && configLeadsOutside(absolute(dirname(file), value), depth + 1)
+  })
+}
+/** Would git open a file of another computer (Windows then signs in there) because the repository says so? */
+export function leadsOutside(root: string): boolean {
+  let dir = absolute(root)
+  while (!existsSync(join(dir, '.git'))) {
+    if (dirname(dir) === dir) return false
+    dir = dirname(dir)
+  }
+  const dirs = [join(dir, '.git')]
+  if (!statSync(dirs[0]!).isDirectory()) { // a worktree or submodule: a file that points at the folder
+    const to = textOf(dirs[0]!).replace(/^gitdir:\s*/, '').trim()
+    if (OUTSIDE.test(to)) return true
+    dirs[0] = absolute(dir, to)
+  }
+  const common = textOf(join(dirs[0]!, 'commondir')).trim()
+  if (OUTSIDE.test(common)) return true
+  if (common) dirs.push(absolute(dirs[0]!, common))
+  return dirs.some(d => configLeadsOutside(join(d, 'config')) || configLeadsOutside(join(d, 'config.worktree'))
+    || textOf(join(d, 'objects/info/alternates')).split('\n').some(l => OUTSIDE.test(l.replace(/"/g, '').trim())))
+}
+
 function git(root: string, args: string[], env = ENV): Promise<string> {
+  if (leadsOutside(root)) return Promise.reject(new Error('This repository points at files on another computer'))
   return new Promise((resolve, reject) => {
     // No shell: git.exe gets the arguments as they are.
     execFile('git', ['-C', root, ...SAFE, ...args], { env, windowsHide: true, maxBuffer: MAX_DIFF * 2, timeout: 20_000 }, (err, out) => {

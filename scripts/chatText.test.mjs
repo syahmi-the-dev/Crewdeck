@@ -12,7 +12,7 @@ assert.equal(formatJson('{"n":12345678901234567890.10,"n":1e5}'), '{\n  "n": 123
 assert.equal(formatJson(String.raw`{"s":"a\"}, [\u00e9 \\","t":"x: {y}"}`), '{\n  "s": "a\\"}, [\\u00e9 \\\\",\n  "t": "x: {y}"\n}')
 const big = JSON.stringify({ list: Array.from({ length: 300 }, (_, i) => ({ i, name: `n${i}`, deep: [[i], { a: [] }] })) })
 assert.deepEqual(JSON.parse(formatJson(big)), JSON.parse(big)); assert.equal(formatJson(formatJson(big)), formatJson(big))
-for (const no of ['', 'text', '42', '"x"', '{"a":1,', '{a:1}', '[x]', '{"a":1}\n{"b":2}', '['.repeat(50_000) + ']'.repeat(50_000)]) assert.equal(formatJson(no), null, no.slice(0, 20))
+for (const no of ['', 'text', '42', '"x"', '{"a":1,', '{a:1}', '[x]', '{"a":1}\n{"b":2}', '['.repeat(50_000) + ']'.repeat(50_000), '['.repeat(500) + '1' + ']'.repeat(500)]) assert.equal(formatJson(no), null, no.slice(0, 20))
 
 const seen = Array.from({ length: CHAT_TIPS.length }, (_, i) => tipAt(CHAT_TIPS, 'chat-1', i * 40_000))
 assert.equal(new Set(seen).size, CHAT_TIPS.length); assert.equal(tipAt([], 'x', 0), null)

@@ -152,6 +152,31 @@ await check('looking at a hostile repository runs none of its programs', async (
   assert.ok(ran().includes('ran-filter') && ran().includes('ran-fsmonitor'), `not armed: ${ran()}`)
 })
 
+await check('a repository that points at another computer is left alone', async () => {
+  const repo = join(work, 'far')
+  mkdirSync(repo)
+  const g = (...a) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  g('init', '-q'); g('config', 'remote.origin.url', '//server/share/x.git'); g('config', 'include.path', '../extra.cfg')
+  writeFileSync(join(repo, 'extra.cfg'), '[user]\n\tname = T\n')
+  const file = join(repo, '.git/config'); const fine = readFileSync(file, 'utf8')
+  assert.equal(leadsOutside(repo), false, 'a remote on a network drive and an include of its own are fine')
+  for (const line of ['[include] path = //host/share/x', '[include]\n\tpath = "\\\\\\\\host\\\\share\\\\x"', '[includeIf "gitdir:x"]\n path=/\\\\host/x', '[core]\n\texcludesFile = //host/x', '[core]\n\tworktree = \\\n//host/x']) {
+    writeFileSync(file, `${fine}${line}\n`)
+    assert.equal(leadsOutside(repo), true, line)
+    await assert.rejects(gitDiff(repo, 'worktree', 'worktree', 'a.txt'))
+  }
+  writeFileSync(file, fine)
+  writeFileSync(join(repo, 'extra.cfg'), '[include]\n\tpath = //host/share/x\n')
+  assert.equal(leadsOutside(join(repo)), true, 'through a file it includes')
+  writeFileSync(join(repo, 'extra.cfg'), '')
+  mkdirSync(join(repo, '.git/objects/info'), { recursive: true }); writeFileSync(join(repo, '.git/objects/info/alternates'), '//host/share/objects\n')
+  assert.equal(leadsOutside(repo), true, 'alternates')
+  const tree = join(work, 'far-tree'); mkdirSync(join(tree, 'sub'), { recursive: true }); writeFileSync(join(tree, '.git'), 'gitdir: //host/share/.git\n')
+  assert.equal(leadsOutside(join(tree, 'sub')), true, 'a .git file')
+  writeFileSync(join(tree, '.git'), 'gitdir: //wsl.localhost/Ubuntu/home/me/x/.git/worktrees/y\n')
+  assert.equal(leadsOutside(tree), false, 'WSL is on this computer')
+})
+
 if (existsSync(work)) try { useDb().close() } catch {}
 rmSync(work, { recursive: true, force: true })
 if (failed) { console.log(`safety: ${failed} failed`); process.exit(1) }

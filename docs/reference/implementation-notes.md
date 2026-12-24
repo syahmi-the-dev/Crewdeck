@@ -329,7 +329,8 @@ shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
 scripts/crew-theme.mjs   checks a theme folder, or with --list every theme of crew-themes.json from GitHub (also in .github/workflows/check.yml)
 scripts/tray.mjs, tray.ps1  the icon beside the Windows clock (a PowerShell child of the launcher, about 80 MB): number of chats in the attention
-                         queue, click = window to the front, Quit = closes the window, which stops Crewdeck. Setting `trayIcon`. Not on macOS
+                         queue, click = window to the front, Quit = closes the window, which stops Crewdeck. Setting `trayIcon`. Not on macOS.
+                         The server tells the launcher what to show (server/plugins/tray.ts, process.send), so no key goes over the port
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
   utils/crewThemes.ts    installed Crew themes in <data folder>/crew-themes/<id>/ (+ installed.json): `owner--name` or `folder--name`; checked by
                          shared/crewTheme.ts, written to `.new-<id>`, then swapped. List: crew-themes.json (shipped; names `crewdeck-theme-<name>`, exact commit)

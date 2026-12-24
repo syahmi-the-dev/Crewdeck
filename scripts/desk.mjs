@@ -42,7 +42,8 @@ const local = localBase(env)
 // The window: its own browser profile, so closing it ends the desk. A copy with its own data folder needs its own profile
 // too: the browser hands a second window on one profile to the first and exits, which looks like "window closed" here.
 const openWindow = async (home, key, opts) => {
-  const ticket = key && await fetch(`${url}api/ticket`, { method: 'POST', headers: { 'x-crewdeck-key': key } }).then(r => r.json()).then(r => r.ticket).catch(() => '')
+  // Asked right before: another account's program may have taken the port, and the key never changes.
+  const ticket = key && (await hello(key))?.ours && await fetch(`${url}api/ticket`, { method: 'POST', headers: { 'x-crewdeck-key': key } }).then(r => r.json()).then(r => r.ticket).catch(() => '')
   const page = ticket ? `${url}?ticket=${ticket}` : url
   const browser = appBrowser()
   const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
@@ -153,6 +154,8 @@ const killTree = (p) => {
   else p.kill()
 }
 let server
+let tray // the icon beside the Windows clock, and what the server last said it shows (server/plugins/tray.ts)
+let trayShows
 let stopping = false
 const stop = (code = 0) => {
   stopping = true
@@ -182,7 +185,8 @@ function swapBuild() {
   say('Swapped in the new build.')
 }
 function startServer() {
-  server = spawn(process.execPath, [join(root, '.output', 'server', 'index.mjs')], { cwd: root, env: { ...env, OBSERVER_DASHBOARD_KEY: readKey() }, stdio: 'inherit' })
+  server = spawn(process.execPath, [join(root, '.output', 'server', 'index.mjs')], { cwd: root, env: { ...env, OBSERVER_DASHBOARD_KEY: readKey() }, stdio: ['inherit', 'inherit', 'inherit', 'ipc'] })
+  server.on('message', (m) => { if (m?.tray) { trayShows = m.tray; tray?.show(trayShows) } })
   server.on('exit', (code) => {
     if (stopping) return
     if (code === 75) {
@@ -196,8 +200,11 @@ function startServer() {
 }
 startServer()
 
-for (let i = 0; i < 60; i++) {
-  if ((await hello(readKey()))?.ours) break
+for (let i = 0; !(await hello(readKey()))?.ours; i++) {
+  if (i >= 60) {
+    say(`The server did not start on port ${PORT}, or another program answers there.`)
+    stop(1)
+  }
   await new Promise(r => setTimeout(r, 500))
 }
 say(`Crewdeck on ${url}`)
@@ -210,5 +217,6 @@ if (!win) {
 }
 win.on('exit', () => { say('Window closed.'); stop() })
 if (process.platform === 'win32') {
-  startTray(win.pid, () => fetch(`${url}api/tray`, { headers: { 'x-crewdeck-key': readKey() }, signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null))
+  tray = startTray(win.pid)
+  if (trayShows) tray.show(trayShows)
 }

@@ -15,15 +15,17 @@ export function keepOriginal(requestId: string, input: Record<string, unknown>, 
 export const originalOf = (requestId: string | null) => requestId ? originals.get(requestId) ?? null : null
 export const dropOriginal = (requestId: string | null) => { if (requestId) originals.delete(requestId) }
 
-// Said by Claude or without effect on what runs, so a list need not show them.
+// Of a shell command: said by Claude, or without effect on what runs, so a list need not show them. Another tool may do
+// something with fields of the same name.
 const ASIDE = new Set(['description', 'timeout'])
+const SHELL = new Set(['Bash', 'PowerShell'])
 const MAIN = new Set(['command', 'file_path', 'url', 'pattern', 'skill'])
 /** The hash, when the one line a list shows is the complete request (one plain, short value, nothing masked or cut): then
  *  Approve once works from the list. Null: the card must be opened. */
-export function quickHash(requestId: string | null, summary: string | null): string | null {
+export function quickHash(requestId: string | null, tool: string, summary: string | null): string | null {
   const o = originalOf(requestId)
   if (!o || !summary) return null
-  const rest = Object.entries(o.input).filter(([k]) => !ASIDE.has(k))
+  const rest = Object.entries(o.input).filter(([k]) => !(SHELL.has(tool) && ASIDE.has(k)))
   const [name, value] = rest[0] ?? []
   return rest.length === 1 && MAIN.has(name!) && value === summary && summary.length <= 200 && /^[\x20-\x7E]+$/.test(summary) ? o.hash : null
 }

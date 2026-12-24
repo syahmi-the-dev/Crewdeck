@@ -97,7 +97,7 @@ Not covered: ordinary Claude Desktop chats (they have no hooks) and other AI too
 
 ## Install
 
-1. **Get the code** (your own link to the repository). No Git yet? Windows: `winget install Git.Git`, then open a new
+1. **Get the code**, inside your user folder: on Windows, other accounts of the computer can change what is in a folder directly on `C:\`. No Git yet? Windows: `winget install Git.Git`, then open a new
    terminal. macOS: `xcode-select --install`.
 
    ```

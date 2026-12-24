@@ -34,7 +34,7 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 
 - It looks towards +Z, with Y up. The size does not matter: Crewdeck fits it to the circle.
 - Everything in one file, without Draco or meshopt compression. Pictures are PNG or JPEG.
-- Limits per file: 10 MB, 60 000 triangles, 500 objects, 200 bones, 100 animations, 8 pictures of at most 2048 × 2048. Many
+- Limits per file: 10 MB, 60 000 triangles, 500 objects (and 500 separate parts to draw), 200 bones, 100 animations, 8 pictures of at most 2048 × 2048. Many
   characters are on screen at once, so less is better.
 - Give every animation a name. It repeats, so let it end where it began.
 - Materials with these names get special care:
@@ -104,7 +104,7 @@ The same pull request adds the picture people see before they install it: `publi
 letters, 600 × 400, at most 60 KB, for example your theme in six statuses. Crewdeck ships it, so looking at the list loads nothing from GitHub.
 
 `name` and `author` follow from the address; add them only to show something else. `npm test` refuses a wrong name, a short commit or a missing picture;
-`node scripts/crew-theme.mjs --list` downloads every theme of the list at its commit and checks it. GitHub runs both on your pull request.
+`node scripts/crew-theme.mjs --list` downloads every theme of the list at its commit (which must be in the main branch of the maker's repository) and checks it. GitHub runs both on your pull request.
 The list shows the most starred themes on GitHub first.
 
 For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status.

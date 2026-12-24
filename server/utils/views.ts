@@ -49,7 +49,7 @@ export function approvalView(a: Row): OpenApproval {
     input = a.input_json ? JSON.parse(a.input_json) : null
   } catch {}
   const live = a.remote_until && a.remote_until > Date.now() && !a.resolved_at
-  return { id: a.id, toolName: a.tool_name, summary: a.input_summary, input, until: live ? a.remote_until : null, quick: live ? quickHash(a.request_id, a.input_summary) : null }
+  return { id: a.id, toolName: a.tool_name, summary: a.input_summary, input, until: live ? a.remote_until : null, quick: live ? quickHash(a.request_id, a.tool_name, a.input_summary) : null }
 }
 
 /** The main agent's context fill: Claude Code's own count for a running Desk chat, else the newest reply's input

@@ -31,6 +31,7 @@ export function formatJson(text: string): string | null {
         if (line.length <= 60) return n.open === '{' ? `{ ${line} }` : `[${line}]`
       }
       const inner = `${pad}  `
+      if (inner.length > 200) throw new Error('too deep') // each level is indented: a small file would become a huge text
       return `${n.open}\n${n.items.map(x => inner + (x.key ? `${x.key}: ` : '') + write(x.value, inner)).join(',\n')}\n${pad}${close}`
     }
     return write(read(), '', true)

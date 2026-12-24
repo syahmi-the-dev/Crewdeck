@@ -117,6 +117,15 @@ foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetF
   }
 }`
 
+/** Crewdeck runs what is in this folder, as you: say so when another account of this computer may change it (every folder made
+ *  directly on C:\ is like that; one inside your user folder is not). Accounts by number: their names are translated. */
+function warnShared() {
+  if (!win) return
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Acl -LiteralPath $env:CREWDECK_ROOT).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -in 'S-1-1-0','S-1-5-11','S-1-5-32-545' -and ([int]$_.FileSystemRights -band 2) } | ForEach-Object { 'shared' }`],
+    { encoding: 'utf8', env: { ...process.env, CREWDECK_ROOT: root }, timeout: 20_000 })
+  if (r.stdout?.includes('shared')) console.log(`\nNote: other accounts on this computer can change files in ${root}, and Crewdeck runs them as you.\nIf you share this computer, move the folder into your user folder (${homedir()}) and run the install file there.`)
+}
+
 // macOS: a small app in ~/Applications, so Spotlight and the Dock can start it. It is made on this Mac, so Gatekeeper
 // does not ask about it.
 const macApp = join(homedir(), 'Applications', 'Crewdeck.app')
@@ -190,6 +199,7 @@ async function install() {
   if (rest.includes('--no-shortcut')) console.log('Skipped (--no-shortcut).')
   else if (win) { if (!powershell(WIN_ADD)) console.log('The shortcuts were not made. Everything else is ready: use start.cmd.') } else if (mac) addMacApp()
   else console.log('None on this system: use start.command.')
+  warnShared()
   console.log(`\nDone. Start Crewdeck with ${win ? 'its shortcut (Start menu or desktop) or start.cmd' : mac ? 'Spotlight (Cmd+Space, "Crewdeck") or start.command' : 'start.command'}.`)
 }
 
