@@ -21,7 +21,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `gitCommits` | `30` | 5–500 (rounded) | Code panel → Git lists this many of the current branch's newest commits (Settings → Status timers). |
 | `reminderMinutes` | `10` | 0–240 (rounded) | Notify again every this many minutes while a session still waits in Needs approval, Failed or Your turn, at most 3 times per wait. `0` = no reminders. Only with `windowsAlerts`. Your turn is reminded only with `alertYourTurn`. |
 | `checkUpdates` | `true` | boolean | Look for a newer Crewdeck 10 s after the start and once a day (`git fetch`). Off: only **Check now** looks (Settings → Data). |
-| `crewTheme`, `crewSubagentTheme` | `""` | id of an installed theme | Who acts for main agents and for subagents (Settings → Crew theme). `""` = the robots. Set through `PUT /api/crew-themes/current`, not here. |
+| `crewTheme`, `crewSubagentTheme` | `""` | id of an installed theme | Who acts for main agents and for subagents (robot button in the top bar). `""` = the robots. Set through `PUT /api/crew-themes/current`, not here. |
 | `pricing` | see below | per family | Prices in USD per million tokens, for the cost estimate. |
 
 ## Default prices
@@ -46,7 +46,7 @@ A saved family without `cacheRead` (saved before cache prices existed) is replac
 - Plan usage limits are stored in the `settings` table under the key `limits`, but are readings, not settings.
   So is `context_window`: the context window and auto-compact point a New Chat last got from Claude Code
   (`get_context_usage`), used for the gauge of sessions that only have their transcript.
-- Browser-local (localStorage, Settings → General): theme, colours (`observer:colors`, Settings → Colours), notifications (`observer:notify`), Chat look
+- Browser-local (localStorage, Settings → General): theme, colours (`observer:colors`, Settings → Colours), tips above the message box (`observer:tips`: `off` = none), notifications (`observer:notify`), Chat look
   (`observer:bubbles`: on = like Claude Desktop, the default; `off` = like the Claude Code terminal) and Claude's thinking (`observer:thinking`: `all` default,
   `reply` = only thinking whose next line is a reply to you, `none`). Display only; no effect on tokens.
   Browser notifications need a dashboard window open; the Windows notifications above (`windowsAlerts`) come from the

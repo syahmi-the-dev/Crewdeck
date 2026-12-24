@@ -33,6 +33,8 @@ const resultSummary = computed(() => {
 })
 // A finished call whose result is raw output (no short form above): shown collapsed.
 const rawResult = computed(() => !!tool.value?.result && !todos.value && !resultSummary.value)
+// A result that is JSON (many MCP tools and commands): laid out and coloured like a code block.
+const jsonResult = computed(() => (rawResult.value && moreLines.value <= 0 ? formatJson(tool.value!.result!.text ?? '') : null))
 // The server may send only the first part of a long result.
 const moreLines = computed(() => (tool.value?.result?.lines ?? 0) - (tool.value?.result?.text ?? '').split('\n').length)
 const todos = computed(() => (Array.isArray(tool.value?.input?.todos) ? tool.value!.input!.todos as { content: string, status: string }[] : null))
@@ -61,14 +63,22 @@ const fileRef = computed(() => {
 })
 const openFile = () => { if (fileRef.value) codePanel.open(fileRef.value, codeRoot?.value) }
 
-// Your message with web links made clickable (plain text otherwise; trailing punctuation stays outside the link).
+// Your message: ``` blocks (or a message that is only JSON) drawn like Claude's, web links made clickable, the rest plain text
+// (trailing punctuation stays outside a link).
 const userParts = computed(() => {
   if (e.value.kind !== 'user') return []
-  const parts: { text: string, url?: string }[] = []
-  for (const [i, s] of String(e.value.text ?? '').split(/(https?:\/\/[^\s<>"'`]+)/).entries()) {
-    if (i % 2 === 0) { if (s) parts.push({ text: s }); continue }
-    const url = s.replace(/[.,;:!?)\]}]+$/, '')
-    parts.push({ text: url, url }, ...(url.length < s.length ? [{ text: s.slice(url.length) }] : []))
+  const parts: { text: string, url?: string, code?: boolean }[] = []
+  const whole = String(e.value.text ?? '')
+  const json = formatJson(whole)
+  if (json) return [{ text: `\`\`\`json\n${json}\n\`\`\``, code: true }]
+  for (const [k, piece] of whole.split(/^(```[^\n`]*\n[\s\S]*?\n```)[ \t]*$/m).entries()) {
+    if (k % 2) { parts.push({ text: piece, code: true }); continue }
+    const plain = piece.replace(/^\n|\n$/g, '')
+    for (const [i, s] of plain.split(/(https?:\/\/[^\s<>"'`]+)/).entries()) {
+      if (i % 2 === 0) { if (s) parts.push({ text: s }); continue }
+      const url = s.replace(/[.,;:!?)\]}]+$/, '')
+      parts.push({ text: url, url }, ...(url.length < s.length ? [{ text: s.slice(url.length) }] : []))
+    }
   }
   return parts
 })
@@ -85,7 +95,7 @@ const dot = computed(() => {
   <!-- Desktop look: your message as a bubble on the right; its time and Rewind show while the mouse or focus is on it -->
   <div v-if="e.kind === 'user' && bubbles" class="group/msg flex flex-col items-end gap-1 pl-10">
     <div class="max-w-[85%] rounded-2xl bg-elevated px-4 py-2.5">
-      <p class="text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><a v-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></p>
+      <div class="text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><Markdown v-if="p.code" :text="p.text" class="my-1.5 whitespace-normal" /><a v-else-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
     </div>
     <AttachmentList v-if="e.attachments?.length" :files="e.attachments" class="max-w-[85%]" />
     <span class="h-4 text-[11px] text-dimmed transition-opacity opacity-0 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 pointer-coarse:opacity-100"><button v-if="rewind" type="button" class="mr-1.5 underline hover:text-highlighted cursor-pointer" title="Go back to just before this message: restore files, the conversation or both" @click="emit('rewind')">Rewind</button>{{ e.via === 'observer' ? 'from Crewdeck · ' : '' }}{{ formatClock(e.ts) }}</span>
@@ -98,7 +108,7 @@ const dot = computed(() => {
   <div v-else-if="e.kind === 'user'" class="flex flex-col gap-1">
     <div class="flex gap-2 rounded-md bg-elevated px-3 py-2">
       <span class="font-mono text-sm text-dimmed select-none" aria-hidden="true">&gt;</span>
-      <p class="min-w-0 flex-1 text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><a v-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></p>
+      <div class="min-w-0 flex-1 text-sm text-highlighted whitespace-pre-wrap break-words"><template v-for="(p, i) in userParts" :key="i"><Markdown v-if="p.code" :text="p.text" class="my-1.5 whitespace-normal" /><a v-else-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-primary break-all">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
     </div>
     <AttachmentList v-if="e.attachments?.length" :files="e.attachments" class="pl-5" />
     <span class="pl-5 text-[11px] text-dimmed">{{ e.via === 'observer' ? 'from Crewdeck · ' : '' }}{{ formatClock(e.ts) }}<button v-if="rewind" type="button" class="ml-2 underline hover:text-highlighted cursor-pointer" title="Go back to just before this message: restore files, the conversation or both" @click="emit('rewind')">Rewind</button></span>
@@ -142,7 +152,8 @@ const dot = computed(() => {
     </summary>
     <div class="flex gap-2 pl-0.5 text-muted min-w-0">
       <span v-if="!bubbles" class="text-dimmed select-none" aria-hidden="true">⎿</span>
-      <pre class="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12.5px]" :class="tool!.result!.error ? 'text-red-700 dark:text-red-400' : ''">{{ tool!.result!.text }}<span v-if="moreLines > 0" class="text-dimmed">{{ `\n… +${moreLines} lines` }}</span></pre>
+      <Markdown v-if="jsonResult" :text="`\`\`\`json\n${jsonResult}\n\`\`\``" class="min-w-0 flex-1 mt-1" />
+      <pre v-else class="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12.5px]" :class="tool!.result!.error ? 'text-red-700 dark:text-red-400' : ''">{{ tool!.result!.text }}<span v-if="moreLines > 0" class="text-dimmed">{{ `\n… +${moreLines} lines` }}</span></pre>
     </div>
   </details>
 

@@ -12,7 +12,7 @@ const props = defineProps<{ text: string }>()
 const COPY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
 const WRAP_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></svg>'
 const CHECK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
-const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
+const esc = escapeHtml
 const md = new Marked({
   gfm: true,
   breaks: true,
@@ -31,14 +31,18 @@ const md = new Marked({
     image: ({ text }) => esc(text),
     // A code block: a header with its language and a Copy button (handled in onClick), then the code.
     // A mermaid block keeps that until (and unless) it renders, so a half-streamed or broken diagram still reads.
-    code({ text, lang }) {
-      const name = (lang ?? '').trim().split(/\s+/)[0] ?? ''
+    // JSON is laid out again (utils/jsonText.ts); a known language gets colours (utils/codeColors.ts).
+    code({ text: written, lang }) {
+      const given = (lang ?? '').trim().split(/\s+/)[0] ?? ''
+      const json = /^(json[c5]?)?$/i.test(given) ? formatJson(written) : null
+      const text = json ?? written
+      const name = given || (json ? 'json' : '')
       // One line (a command, a path): just the code with a copy icon, like Claude Desktop.
-      if (!text.includes('\n') && name.toLowerCase() !== 'mermaid') return `<div class="obs-codeblock obs-oneline"><pre><code>${esc(text)}</code></pre><button type="button" class="obs-copy" aria-label="Copy code" title="Copy">${COPY_ICON}<span>Copy</span></button></div>`
+      if (!text.includes('\n') && name.toLowerCase() !== 'mermaid') return `<div class="obs-codeblock obs-oneline"><pre><code>${codeHtml(text, name)}</code></pre><button type="button" class="obs-copy" aria-label="Copy code" title="Copy">${COPY_ICON}<span>Copy</span></button></div>`
       const block = `<div class="obs-codeblock"><div class="obs-codeblock-head"><span>${esc(name || 'code')}</span>`
         + `<span class="obs-codeblock-tools"><button type="button" class="obs-wrap" aria-pressed="false" title="Wrap long lines">${WRAP_ICON}<span>Wrap</span></button>`
         + `<button type="button" class="obs-copy" aria-label="Copy code">${COPY_ICON}<span>Copy</span></button></span></div>`
-        + `<pre><code>${esc(text)}</code></pre></div>`
+        + `<pre><code>${codeHtml(text, name)}</code></pre></div>`
       return name.toLowerCase() === 'mermaid' ? `<div class="obs-mermaid" data-src="${esc(text)}">${block}</div>` : block
     }
   }

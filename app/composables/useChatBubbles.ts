@@ -6,6 +6,13 @@ export function useChatBubbles() {
   return on
 }
 
+/** Settings → General → Tips (this browser only): commands to discover, above the message box (utils/chatTips.ts). */
+export function useChatTips() {
+  const on = useState('chat-tips', () => (import.meta.client ? localStorage.getItem('observer:tips') !== 'off' : true))
+  watch(on, v => localStorage.setItem('observer:tips', v ? 'on' : 'off'))
+  return on
+}
+
 export type ThinkingMode = 'all' | 'reply' | 'none'
 /** Settings → General → Claude's thinking (this browser only; display only, it costs no tokens either way):
  *  `all` every thought; `reply` only thinking that leads straight into a reply to you (thinking between tool calls,

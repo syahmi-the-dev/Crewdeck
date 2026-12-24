@@ -79,7 +79,7 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 ## 4. Check it and look at it
 
 1. `node scripts/crew-theme.mjs <your folder>` says what is wrong, in the same words as the menu.
-2. Settings → Crew theme → **From a folder…** installs it from your disk. Look at every status with **Show as**.
+2. The robot button in the top bar → **From a folder…** installs it from your disk. Look at every status with **Show as**.
 3. After a change, click the update button on its row. A version with a problem is not installed; the old one stays.
 
 ## 5. Share it

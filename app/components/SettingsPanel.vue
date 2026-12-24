@@ -33,6 +33,7 @@ function discard() {
 
 const notifyPermission = ref<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
 const chatBubbles = useChatBubbles()
+const chatTips = useChatTips()
 const thinkingMode = useThinkingMode()
 const THINKING_ITEMS = [
   { label: 'Show all thinking', value: 'all' },
@@ -63,7 +64,6 @@ const themes = [{ value: 'light', label: 'Light', icon: 'i-lucide-sun' }, { valu
 const sections = [
   { value: 'general', label: 'General' },
   { value: 'colors', label: 'Colours' },
-  { value: 'crew', label: 'Crew theme' },
   { value: 'shortcuts', label: 'Shortcuts' },
   { value: 'alerts', label: 'Alerts' },
   { value: 'remote', label: 'Remote control' },
@@ -117,6 +117,10 @@ const section = ref('general')
             <USelect v-model="thinkingMode" :items="THINKING_ITEMS" size="sm" class="w-64" aria-label="Claude's thinking" />
             <span class="text-xs text-dimmed">Display only: Claude thinks (and is billed) the same either way.</span>
           </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="w-44 text-highlighted">Tips</span>
+            <USwitch v-model="chatTips" size="sm" label="Show commands worth knowing above the message box" />
+          </div>
           <ServerRestart />
           <div class="flex flex-wrap items-start gap-3">
             <span class="w-44 text-highlighted pt-1">Another browser</span>
@@ -125,14 +129,11 @@ const section = ref('general')
               <p class="text-xs text-dimmed">Crewdeck only answers a browser it has signed in. This opens it in your default browser and signs that one in for 30 days.</p>
             </div>
           </div>
-          <p class="text-xs text-dimmed">Theme, notifications, chat look and thinking belong to this browser and apply at once. Everything else is saved in Crewdeck's database.</p>
+          <p class="text-xs text-dimmed">Theme, notifications, chat look, thinking and tips belong to this browser and apply at once. Everything else is saved in Crewdeck's database.</p>
         </div>
 
         <!-- Colours: this browser, saved at once -->
         <ColorSettings v-else-if="section === 'colors'" />
-
-        <!-- Crew theme: saved at once -->
-        <CrewThemeSettings v-else-if="section === 'crew'" />
 
         <!-- Shortcuts: this browser, saved at once -->
         <HotkeySettings v-else-if="section === 'shortcuts'" />

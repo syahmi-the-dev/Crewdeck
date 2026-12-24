@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Settings → Crew theme: who acts for main agents and for subagents, the installed themes, the theme list, and adding one
+// The robot button in the top bar: who acts for main agents and for subagents, the installed themes, the theme list, and adding one
 // from a GitHub address or a folder (useCrewThemes). Saved at once.
 import type { CrewTheme } from '#shared/crewTheme'
 

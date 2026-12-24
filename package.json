@@ -12,12 +12,13 @@
     "observer:install": "node hooks/install.mjs",
     "replay": "node scripts/replay.mjs",
     "test:update": "node scripts/update.test.mjs",
-    "test": "node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs && node scripts/safety.test.mjs && node scripts/colors.test.mjs && node scripts/crewTheme.test.mjs"
+    "test": "node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs && node scripts/safety.test.mjs && node scripts/colors.test.mjs && node scripts/crewTheme.test.mjs && node scripts/chatText.test.mjs"
   },
   "dependencies": {
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@iconify-json/lucide": "^1.2.165",
+    "@lezer/highlight": "^1.2.5",
     "@nuxt/ui": "^4.13.1",
     "better-sqlite3": "^13.2.0",
     "codemirror": "^6.0.2",

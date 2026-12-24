@@ -124,6 +124,14 @@ button; below it folder and mode, model with effort, context gauge. A + entry th
 menu has closed (`afterPlus`, `onCloseAutoFocus`): the closing menu gives the focus back, which would close it again. Sessions
 in the system temp folder get no live updates (`publishSession`), so don't put a test chat for the UI there.
 
+**Tips** (`utils/chatTips.ts`, Settings → General → Tips, `observer:tips`): one command worth knowing in the line above the message box, a new one
+every 40 s, in an order of its own per chat; a click puts it in an empty box. Every `command` there must work when typed in a New Chat (checked
+against `/api/desk/commands` on 2026-12-25); other sessions get only the tips without a command, because a reply can't run one.
+
+**Code in the conversation**: `Markdown.vue` colours a block whose language it knows (`utils/codeColors.ts`: the code panel's languages, loaded on first
+use; `.tok-…` colours in main.css) and lays JSON out again (`utils/jsonText.ts`, on the text itself, so long numbers and escapes don't change; Copy
+copies the laid-out text). The same for a tool result that is JSON as a whole, and for ``` blocks in your own messages (`ChatLine.vue`).
+
 The panel's **conversation** (every session, not only Desk) looks like Claude Desktop, or like the Claude Code terminal with
 Settings → General → Chat look off (`ChatLine.vue`): your messages from the `messages` table, then Claude's thinking, text, tool calls with a short result (`⎿`) and built-in command output, read
 by adapter `readChat` (`server/adapters/claude-code/chat.ts`, incremental per transcript, masked, never stored; Read
@@ -282,7 +290,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/ColorSettings.vue      Settings → Colours: background (one per theme), accent, main buttons, fill + border per robot status.
                                     useColors (localStorage `observer:colors`) → utils/colors.ts makes a style sheet (`<style id="obs-colors">`)
                                     laid over main.css; plugins/look.client.ts draws it before the first page (ADR 0036)
-  components/CrewThemeSettings.vue  Settings → Crew theme (ADR 0037): theme of main agents and of subagents, previews in any status, theme list, install from
+  components/CrewThemeSettings.vue  the robot button in the top bar, in its own window (ADR 0037): theme of main agents and of subagents, previews in any status, theme list, install from
                                     an address or folder. useCrewThemes (loaded before the first robot is drawn); lib/crewPuppet.ts turns a .glb into an
                                     actor for lib/robot.ts: cartoon materials + outline, fitted to the circle, `StatusColor`/`TypeColor` tinted, a missing
                                     status borrows one (`CREW_FALLBACK`). An actor that can't be loaded leaves the robot

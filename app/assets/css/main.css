@@ -149,3 +149,18 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum' 0; -webkit-font-smoothing: 
 * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 *:hover, *:focus-within { scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 45%, transparent) transparent; }
 html { scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 45%, transparent) transparent; }
+
+/* Code in the chat (utils/codeColors.ts): the colours of each kind of word, on the block's own background. */
+.obs-md {
+  --tok-key: #7c3aed; --tok-text: #15803d; --tok-number: #b45309; --tok-name: #1d4ed8; --tok-type: #0f766e; --tok-quiet: #6b7280;
+}
+.dark .obs-md {
+  --tok-key: #c4a5fd; --tok-text: #9ad7a0; --tok-number: #f2b880; --tok-name: #86c5ff; --tok-type: #6ee0cf; --tok-quiet: #8f98a3;
+}
+.obs-md :is(.tok-keyword, .tok-operator, .tok-modifier) { color: var(--tok-key); }
+.obs-md :is(.tok-string, .tok-string2, .tok-inserted) { color: var(--tok-text); }
+.obs-md :is(.tok-number, .tok-bool, .tok-atom, .tok-literal, .tok-deleted) { color: var(--tok-number); }
+.obs-md :is(.tok-propertyName, .tok-variableName.tok-definition, .tok-labelName, .tok-heading, .tok-link, .tok-url) { color: var(--tok-name); }
+.obs-md :is(.tok-typeName, .tok-className, .tok-namespace, .tok-macroName) { color: var(--tok-type); }
+.obs-md :is(.tok-comment, .tok-meta, .tok-punctuation) { color: var(--tok-quiet); }
+.obs-md .tok-comment { font-style: italic; }

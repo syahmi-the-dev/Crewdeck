@@ -2,7 +2,7 @@ import type { CrewChoice, CrewTheme, CrewThemes } from '#shared/crewTheme'
 
 let first: Promise<void> | null = null
 
-/** Crew themes (Settings → Crew theme; server/utils/crewThemes.ts): what is installed, and who acts for whom. */
+/** Crew themes (robot button in the top bar; server/utils/crewThemes.ts): what is installed, and who acts for whom. */
 export function useCrewThemes() {
   const data = useState<CrewThemes>('crew-themes', () => ({ current: { captain: '', bolt: '' }, installed: [], list: [] }))
   async function load() { data.value = await $fetch<CrewThemes>('/api/crew-themes') }

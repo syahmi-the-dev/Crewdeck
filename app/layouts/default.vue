@@ -6,6 +6,7 @@ const router = useRouter()
 const { current: inspected, close: closeInspector } = useInspector()
 const docked = useInspectorDocked()
 const settingsOpen = useSettingsOpen()
+const crewOpen = ref(false)
 
 // Opening a session makes it the active one (marked on its Crew card); an open code panel's tree moves to its folder.
 const active = useActiveSession()
@@ -148,6 +149,7 @@ function dragInspector(e: PointerEvent) {
         <UsageLimits />
         <PauseAllButton />
         <UpdateButton />
+        <UButton icon="i-lucide-bot" size="sm" color="neutral" variant="outline" aria-label="Crew theme" title="Crew theme: who acts for your agents" @click="crewOpen = true" />
         <UButton icon="i-lucide-settings-2" size="sm" color="neutral" variant="outline" aria-label="Settings" title="Settings" @click="settingsOpen = true" />
       </div>
     </header>
@@ -194,6 +196,9 @@ function dragInspector(e: PointerEvent) {
       <template #content>
         <SettingsPanel closable @close="settingsOpen = false" />
       </template>
+    </UModal>
+    <UModal v-model:open="crewOpen" title="Crew theme" description="The characters that act for your agents" :ui="{ content: 'w-full sm:max-w-[720px] bg-[var(--obs-surface)]', body: 'text-[13px] sm:min-h-[400px]' }">
+      <template #body><CrewThemeSettings /></template>
     </UModal>
     <FolderAccessDialog />
     <CodePanel />

@@ -550,6 +550,15 @@ function openSkills() {
   replyBox.value?.focus()
 }
 
+// Commands worth knowing, in the line above the message box; a click puts one in an empty box. Outside a New Chat a
+// message can't run a command, so only the tips about the dashboard are left.
+const tipsOn = useChatTips()
+const tip = computed(() => (tipsOn.value && canReply.value ? tipAt(CHAT_TIPS.filter(t => !t.command || deskLive.value), props.sessionId, now.value) : null))
+function useTip(t: ChatTip) {
+  if (!reply.value.trim()) reply.value = `${t.command} `
+  replyBox.value?.focus()
+}
+
 // Claude Code's spinner while the session works.
 const SPIN = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
 const spinI = ref(0)
@@ -789,10 +798,13 @@ const kindIcon = (k: string) => ({
             <!-- While Claude works, what it is doing. Outside the scrolling chat, with a fixed height even when empty:
                  inside it the line moved between your reply and the bottom and made the pinned chat jump. -->
             <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="shrink-0 w-full -my-1 h-6 flex items-center gap-2 text-xs text-dimmed">
-              <span v-if="(WORKING_STATUSES as string[]).includes(s.status)" class="flex-1 min-w-0 truncate flex items-center gap-1.5">
+              <span v-if="(WORKING_STATUSES as string[]).includes(s.status)" class="min-w-0 truncate flex items-center gap-1.5">
                 <span class="w-3 text-center text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>
                 <span class="truncate text-muted">{{ sessionPhase(s, now) }}…</span>
                 <span class="shrink-0 tnum">({{ formatDuration(now - s.statusSince) }}<template v-if="deskLive && s.stop"> · esc to interrupt</template>)</span>
+              </span>
+              <span v-if="tip" class="ml-auto min-w-0 truncate" :class="(WORKING_STATUSES as string[]).includes(s.status) ? 'hidden @2xl:block' : ''" title="Tips can be switched off in Settings → General">
+                Tip: <button v-if="tip.command" type="button" class="font-mono text-toned hover:text-highlighted hover:underline cursor-pointer" @click="useTip(tip)">{{ tip.command }}</button> {{ tip.text }}
               </span>
               <ContextGauge v-if="s.context && !canReply" :context="s.context" class="ml-auto" />
               <StopButton v-if="!deskLive" :session="s" :class="s.context && !canReply ? '' : 'ml-auto'" />

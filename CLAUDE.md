@@ -125,7 +125,7 @@ One line each; what every file does is in [implementation notes §6](docs/refere
 
 ```
 app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light/dark/system; SPA, ssr:false)
-  layouts/default.vue    navbar (nav, search ?q=, live dot, usage limits, Pause all, Settings), global hotkeys, active session
+  layouts/default.vue    navbar (nav, search ?q=, live dot, usage limits, Pause all, Crew theme, Settings), global hotkeys, active session
   pages/index.vue        Live: state tabs, Filter, Today strip, Crew (default) / ?view=list, activity; pinned sessions first (usePins)
   pages/                 project, projects, history, analytics, approvals, settings
   components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, SessionTree,
@@ -160,7 +160,7 @@ start.cmd                         # host, see README: build if needed, run on ht
 npm install && npm run dev        # http://localhost:3000, data in ./data
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs   # 9 simulated sessions, 4 projects
 OBSERVER_URL=http://127.0.0.1:3000 node scripts/replay.mjs --check   # same, then asserts statuses, tasks, masking
-npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours) + crewTheme.test.mjs (what is a good Crew theme)
+npm test                                                             # ~1 s, no server: stableOrder.test.mjs (board ordering) + format.test.mjs (tool runs in words) + robotMoves.test.mjs (3D robots) + reducer.test.mjs (hook payload → adapter → reducer → SQLite state; add a case when an event's effect changes) + safety.test.mjs (what the security audit closed) + colors.test.mjs (the user's own colours) + crewTheme.test.mjs (what is a good Crew theme) + chatText.test.mjs (JSON in the chat, tips)
 npm run test:update              # ~15 s, no network: the Update button's work on a stand-in clone (setup.mjs --in-app, server/utils/update.ts)
 OBSERVER_URL=http://127.0.0.1:4318 node scripts/remoteApproval.test.mjs  # real hook + browser approve/deny (throwaway server only)
 node scripts/desk.test.mjs        # New Chat end to end against real Claude Code (Haiku/Sonnet, a few cents); own server on :4319

@@ -1,4 +1,4 @@
 {
-  "about": "The Crew themes shown in Settings → Crew theme. To add yours: docs/how-to/make-a-crew-theme.md. repo = owner/name on GitHub, commit = the exact version that was looked at. The repository must be called crewdeck-theme-<name>; name and author follow from it when they are left out.",
+  "about": "The Crew themes shown behind the robot button in the top bar. To add yours: docs/how-to/make-a-crew-theme.md. repo = owner/name on GitHub, commit = the exact version that was looked at. The repository must be called crewdeck-theme-<name>; name and author follow from it when they are left out.",
   "themes": []
 }
