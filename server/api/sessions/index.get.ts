@@ -1,6 +1,7 @@
 // History: searchable, filterable list of sessions. The search also looks in the stored conversation (your messages and
 // Claude's replies, masked); `matches` gives each such session its newest matching message, cut around the hit.
 export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const db = useDb()
   const q = getQuery(event)
   const where: string[] = []

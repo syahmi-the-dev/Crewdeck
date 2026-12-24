@@ -1,6 +1,7 @@
 import type { LiveSnapshot } from '#shared/types'
 
 export default defineEventHandler((event): LiveSnapshot => {
+  requireDashboardRead(event)
   const db = useDb()
   const q = getQuery(event)
   const now = Date.now()

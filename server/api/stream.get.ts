@@ -1,5 +1,6 @@
 // Server-Sent Events: pushes session and activity updates to the open pages.
 export default defineEventHandler(async (event) => {
+  requireDashboardRead(event)
   const stream = createEventStream(event)
   const off = subscribe((msg) => {
     stream.push({ event: msg.type, data: JSON.stringify(msg.payload) }).catch(() => {})

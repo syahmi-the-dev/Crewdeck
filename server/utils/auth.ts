@@ -8,7 +8,7 @@ export function requireHookToken(event: H3Event) {
   if (got !== expected) throw createError({ statusCode: 401, statusMessage: 'Bad or missing x-observer-token' })
 }
 
-/** For reading files on this machine (attachments): a loopback Host (blocks DNS rebinding) and, when the browser
+/** For everything the dashboard reads: a loopback Host (blocks DNS rebinding) and, when the browser
  *  says where the request comes from, Crewdeck's own page (another website can't embed or fetch them). */
 export function requireDashboardRead(event: H3Event) {
   const hostname = (getHeader(event, 'host') ?? '').replace(/:\d+$/, '')

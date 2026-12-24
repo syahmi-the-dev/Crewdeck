@@ -1,5 +1,6 @@
 // Usage and execution analytics, bucketed by the viewer's local day.
 export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const db = useDb()
   const q = getQuery(event)
   const days = Math.min(Math.max(Number(q.days) || 14, 1), 180)

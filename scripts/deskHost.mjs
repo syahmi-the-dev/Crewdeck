@@ -2,7 +2,7 @@
 // Crewdeck's chat host: runs the Claude Code processes of New Chats ("Desk chats") apart from the web server, so the
 // server can restart (a rebuild, a UI fix) while the chats keep running. The launcher (scripts/desk.mjs) starts it
 // before the server; the server drives the chats through this small local API (server/utils/deskHost.ts):
-//   POST /spawn {id, exe, args, shell, cwd, env}   start one chat's claude process
+//   POST /spawn {id, exe, args, cwd, env}   start one chat's claude process
 //   POST /write {id, data}   POST /end {id}   POST /kill {id}
 //   GET  /chats    what runs (and what ended while no server listened), with what a restarted server needs to pick a
 //                  chat up again: Claude's `system init` line, its answer to `initialize`, the open approval requests
@@ -59,15 +59,17 @@ function tracked(c, data) {
   }
 }
 
-function start({ id, exe, args, shell, cwd, env }) {
+// Crewdeck's own secrets are not for the chats (same list: server/utils/childEnv.ts).
+const chatEnv = { ...process.env }
+for (const k of Object.keys(chatEnv)) if (/^OBSERVER_(TOKEN|DASHBOARD_KEY|DESK_HOST.*|LAUNCHER_PID)$/i.test(k)) delete chatEnv[k]
+
+function start({ id, exe, args, cwd, env }) {
   if (typeof id !== 'string' || !/^[\w-]{1,80}$/.test(id)) throw Object.assign(new Error('Bad id'), { status: 400 })
   if (chats.get(id) && !chats.get(id).exited) throw Object.assign(new Error('This chat is already running'), { status: 409 })
-  // Only Claude Code: the server found claude.exe (no shell), or falls back to the `claude` command through a shell.
-  const ok = shell ? typeof exe === 'string' && /^claude( |$)/.test(exe) : typeof exe === 'string' && /(^|[\\/])claude(\.exe)?$/i.test(exe)
+  // Only Claude Code, by its full path on Windows and never through a shell (cmd.exe would look in the project folder first).
+  const ok = typeof exe === 'string' && (process.platform === 'win32' ? /^[a-z]:[\\/].*[\\/]claude\.exe$/i : /(^|\/)claude$/).test(exe)
   if (!ok || !Array.isArray(args) || args.some(a => typeof a !== 'string')) throw Object.assign(new Error('Only Claude Code can be started'), { status: 400 })
-  const child = shell
-    ? spawn(exe, { cwd, shell: true, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...env } })
-    : spawn(exe, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...env } })
+  const child = spawn(exe, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...chatEnv, ...env } })
   const c = { id, child, pid: child.pid ?? null, cwd, started: false, exited: false, code: null, error: null, stderr: '', init: null, initId: null, initResponse: null, open: new Map(), rc: new Map(), remote: null, endedAt: 0 }
   chats.set(id, c)
   child.stdin.on('error', () => {})

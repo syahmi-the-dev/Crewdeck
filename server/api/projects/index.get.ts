@@ -1,4 +1,5 @@
-export default defineEventHandler(() => {
+export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const db = useDb()
   const rows = db.prepare(`SELECT p.id, p.root_path, p.name, p.display_name, p.color, p.last_activity_at,
       COUNT(s.id) AS sessions,

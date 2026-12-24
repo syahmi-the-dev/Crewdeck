@@ -16,7 +16,7 @@ const IDE_LAUNCHERS: { name: string, path: () => string | null }[] = [
 const SESSION_ID_RE = /^[0-9a-f-]{36}$/i
 // Without Windows Terminal: Start-Process gives the Command Prompt a console of its own; folder and id arrive as env vars.
 const CMD_FALLBACK = Buffer.from(
-  "$a = if ($env:OBSERVER_OPEN_ID) { '/k claude --resume ' + $env:OBSERVER_OPEN_ID } else { '/k' }\n"
+  "$a = if ($env:OBSERVER_OPEN_ID) { '/k \"\"' + $env:OBSERVER_OPEN_EXE + '\" --resume ' + $env:OBSERVER_OPEN_ID + '\"' } else { '/k' }\n"
   + 'Start-Process cmd.exe -WorkingDirectory $env:OBSERVER_OPEN_DIR -ArgumentList $a', 'utf16le').toString('base64')
 
 function onPath(name: string): boolean {
@@ -26,7 +26,7 @@ function onPath(name: string): boolean {
 /** Starts a program detached from the server; resolves once it is running, rejects when it can't start. */
 function launch(command: string, args: string[], opts: SpawnOptions): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { ...opts, detached: true, stdio: 'ignore' })
+    const child = spawn(command, args, { ...opts, env: childEnv(opts.env), detached: true, stdio: 'ignore' })
     child.once('error', reject)
     child.once('spawn', () => { child.unref(); resolve() })
   })
@@ -57,18 +57,20 @@ async function openTerminal(folder: string, resumeId?: string): Promise<string> 
     else await macOpen(['-a', 'Terminal', folder])
     return 'Terminal'
   }
+  const claude = resumeId ? claudeExe() : ''
+  if (claude && !existsSync(claude)) throw createError({ statusCode: 422, statusMessage: 'Claude Code was not found on this computer' })
   if (onPath('wt.exe')) {
     // wt splits its command line at ";" (one command per tab/pane), so such a folder can't go in as an argument.
     if (folder.includes(';')) throw createError({ statusCode: 422, statusMessage: 'Windows Terminal cannot open a folder whose path contains ";"' })
-    // A new tab in the last-used window. Resume runs claude through cmd /k: claude is an npm .cmd shim, and the tab
-    // stays open if it fails.
+    // A new tab in the last-used window. Resume runs claude through cmd /k, so the tab stays open if it fails; by its full
+    // path, because cmd.exe looks for a bare name in the project folder first.
     const args = ['-w', '0', 'nt', '-d', folder]
-    if (resumeId) args.push('cmd.exe', '/k', 'claude', '--resume', resumeId)
+    if (resumeId) args.push('cmd.exe', '/k', claude, '--resume', resumeId)
     await launch('wt.exe', args, { windowsHide: false })
     return 'Windows Terminal'
   }
   await launch('powershell', ['-NoProfile', '-NonInteractive', '-EncodedCommand', CMD_FALLBACK], {
-    windowsHide: true, env: { ...process.env, OBSERVER_OPEN_DIR: folder, OBSERVER_OPEN_ID: resumeId ?? '' },
+    windowsHide: true, env: { OBSERVER_OPEN_DIR: folder, OBSERVER_OPEN_ID: resumeId ?? '', OBSERVER_OPEN_EXE: claude },
   })
   return 'Command Prompt'
 }

@@ -1,1 +1,4 @@
-export default defineEventHandler(() => getSettings())
+export default defineEventHandler((event) => {
+  requireDashboardRead(event)
+  return getSettings()
+})

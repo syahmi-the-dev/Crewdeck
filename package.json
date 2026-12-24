@@ -7,12 +7,12 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
-    "start": "node .output/server/index.mjs",
+    "start": "node scripts/desk.mjs",
     "postinstall": "nuxt prepare",
     "observer:install": "node hooks/install.mjs",
     "replay": "node scripts/replay.mjs",
     "test:update": "node scripts/update.test.mjs",
-    "test": "node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs"
+    "test": "node scripts/stableOrder.test.mjs && node scripts/format.test.mjs && node scripts/robotMoves.test.mjs && node scripts/reducer.test.mjs && node scripts/safety.test.mjs"
   },
   "dependencies": {
     "@codemirror/language-data": "^6.5.2",

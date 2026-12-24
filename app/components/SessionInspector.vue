@@ -103,7 +103,8 @@ const nextStep = computed(() => {
   const m = chatShown.value.findLast(e => e.kind === 'user' || (e.kind === 'tool' && isNextStep(e.name)))
   return m?.kind === 'tool' ? m : null
 })
-const nextActions = computed(() => (Array.isArray(nextStep.value?.input?.actions) ? nextStep.value!.input!.actions : []).map((a: any) => String(a?.label ?? '')).filter(Boolean) as string[])
+const nextActions = computed(() => (Array.isArray(nextStep.value?.input?.actions) ? nextStep.value!.input!.actions : []).map((a: any) => String(a?.label ?? '').replace(/^[\s/]+/, '')).filter(Boolean) as string[])
+// Without a leading "/": the labels are Claude's words, so a click never runs a command.
 // The reply box is there: a New Chat, or a session whose hook waits for (or queues) a reply.
 const canReply = computed(() => deskChat.value || s.value?.reply?.mode === 'queue' || (s.value?.reply?.mode === 'now' && !!s.value.reply.until && s.value.reply.until > now.value))
 

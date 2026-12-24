@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 
-export default defineEventHandler(() => {
+export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const db = useDb()
   const last = db.prepare('SELECT MAX(ts) AS ts, COUNT(*) AS n FROM events').get() as any
   const projectsDir = process.env.CLAUDE_PROJECTS_DIR

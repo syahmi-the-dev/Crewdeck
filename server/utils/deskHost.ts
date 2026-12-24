@@ -41,7 +41,7 @@ export class HostChild extends EventEmitter {
   private send(path: string, body: unknown, after?: (r: any) => void) {
     this.queue = this.queue.then(() => call(path, body).then(after), (err) => { console.error('[desk-host]', path, (err as Error).message) })
   }
-  start(spec: { exe: string, args: string[], shell: boolean, cwd: string, env: Record<string, string> }) {
+  start(spec: { exe: string, args: string[], cwd: string, env: Record<string, string> }) {
     this.queue = call<{ pid: number }>('/spawn', { id: this.id, ...spec })
       .then((r) => { this.pid = r.pid })
       .catch((err) => { this.emit('error', err) })

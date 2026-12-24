@@ -85,7 +85,7 @@ if (!existsSync(home) && existsSync(oldHome)) {
     say(`Could not move ${oldHome} (${e.code || e.message}); using it as it is.`)
   }
 }
-Object.assign(env, { NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(PORT), OBSERVER_DATA_DIR: env.OBSERVER_DATA_DIR || join(home, 'data') })
+Object.assign(env, { NODE_ENV: 'production', HOST: '127.0.0.1', NITRO_HOST: '127.0.0.1', NoDefaultCurrentDirectoryInExePath: '1', PORT: String(PORT), OBSERVER_DATA_DIR: env.OBSERVER_DATA_DIR || join(home, 'data') })
 mkdirSync(env.OBSERVER_DATA_DIR, { recursive: true })
 
 // Newest change in the app's source, to tell whether the build is out of date.

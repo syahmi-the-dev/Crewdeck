@@ -22,6 +22,9 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
     }
   },
+  // No other website may show Crewdeck in a frame. 'self', not 'none': the app frames its own previews. Not in
+  // development; the page itself gets a fuller policy (server/plugins/pageCsp.ts).
+  $production: { routeRules: { '/**': { headers: { 'content-security-policy': "frame-ancestors 'self'" } } } },
   nitro: {
     // better-sqlite3 is a native module: keep it external so its binary is copied as-is.
     externals: { external: ['better-sqlite3'] },

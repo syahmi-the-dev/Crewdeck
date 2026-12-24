@@ -46,6 +46,7 @@ export function previewFile(token: string, rest: string): string | null {
   if (!root || rest.includes('\0')) return null
   const file = resolve(root, rest)
   if (file !== root && !file.toLowerCase().startsWith(root.toLowerCase().replace(/[\\/]*$/, sep))) return null
+  if (linksToNetwork(file)) return null
   try {
     return statSync(file).isDirectory() ? resolve(file, 'index.html') : file
   } catch {

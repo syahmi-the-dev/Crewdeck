@@ -769,6 +769,7 @@ function scriptFiles(paths: string[], cwd: string | null | undefined, since: num
       if (!cwd) continue
       p = resolve(cwd, p)
     }
+    if (isNetworkPath(p) || linksToNetwork(p)) continue // named by a command, not by the user: never reach out for it
     try {
       const st = statSync(p)
       if (st.isFile() && st.mtimeMs >= since) out.add(normPath(p))

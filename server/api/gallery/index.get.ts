@@ -32,7 +32,7 @@ export default defineEventHandler((event) => {
     const kind = previewKind(r.path)
     if (!kind || (group && GALLERY_GROUP[kind] !== group)) continue
     let size: number | null = null
-    try { size = statSync(r.path).size } catch {}
+    try { size = statSync(codePath(r.path)).size } catch {}
     let url: string | null = null
     if (kind !== 'office' && kind !== 'scene' && size !== null) { try { url = previewUrl(codePath(r.path), r.root) } catch {} }
     items.push({

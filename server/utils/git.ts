@@ -9,14 +9,44 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const REV = /^(?:[0-9a-f]{7,40}|worktree)$/
 const MAX_DIFF = 4 * 1024 * 1024
 
-function git(root: string, args: string[]): Promise<string> {
+// Looking at a repository must not run what it brings: its .git/config can name programs (a file monitor, filters, a
+// signature checker, a transport for missing objects), its .git/hooks holds more, and a folder can pose as a bare
+// repository. quotepath=off keeps non-ASCII names readable.
+const SAFE = ['-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'safe.bareRepository=explicit',
+  '-c', 'log.showSignature=false']
+const ENV: NodeJS.ProcessEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
+
+function git(root: string, args: string[], env = ENV): Promise<string> {
   return new Promise((resolve, reject) => {
-    // No shell: git.exe gets the arguments as they are. -c core.quotepath=off keeps non-ASCII names readable.
-    execFile('git', ['-C', root, '-c', 'core.quotepath=off', ...args], { windowsHide: true, maxBuffer: MAX_DIFF * 2, timeout: 20_000 }, (err, out) => {
+    // No shell: git.exe gets the arguments as they are.
+    execFile('git', ['-C', root, ...SAFE, ...args], { env, windowsHide: true, maxBuffer: MAX_DIFF * 2, timeout: 20_000 }, (err, out) => {
       if (err) reject(err)
       else resolve(out)
     })
   })
+}
+
+/** For the commands that read the working tree (status, diff): git would pass files through the filter programs the
+ *  repository's own config names. Each one found is switched off, through the environment because a name may hold a "=".
+ *  Files under such a filter (Git LFS set up in the repository only) may then show as changed. */
+async function noFilters(top: string): Promise<NodeJS.ProcessEnv> {
+  // Exit code 1 (none) rejects, hence the catch.
+  const out = await git(top, ['config', '--null', '--show-scope', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|process)$']).catch(() => '')
+  const parts = out.split('\0')
+  const names = new Set<string>()
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    if (parts[i] === 'local' || parts[i] === 'worktree') names.add(parts[i + 1]!.replace(/\.[^.]*$/, ''))
+  }
+  const env = { ...ENV }
+  let n = 0
+  for (const f of names) {
+    for (const [k, v] of [['clean', ''], ['process', ''], ['required', 'false']]) {
+      env[`GIT_CONFIG_KEY_${n}`] = `${f}.${k}`
+      env[`GIT_CONFIG_VALUE_${n++}`] = v
+    }
+  }
+  if (n) env.GIT_CONFIG_COUNT = String(n)
+  return env
 }
 
 function folder(rootIn: unknown): string {
@@ -77,7 +107,7 @@ export async function gitLog(rootIn: unknown, limitIn: unknown) {
   if (!top) return { repo: false as const }
   const [branchOut, status, raw] = await Promise.all([
     git(top, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => ''),
-    git(top, ['status', '--porcelain']).catch(() => ''),
+    noFilters(top).then(env => git(top, ['status', '--porcelain', '--ignore-submodules=dirty'], env)).catch(() => ''),
     git(top, ['log', `-n${limit}`, '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e', 'HEAD']).catch(() => ''), // empty repo: no HEAD
   ])
   const branch = branchOut.trim() || null
@@ -109,7 +139,7 @@ export async function gitFiles(rootIn: unknown, from: unknown, to: unknown): Pro
 }
 async function listFiles(top: string, e: { base: string, to: string | null }): Promise<GitFile[]> {
   const [out, untracked] = await Promise.all([
-    git(top, ['diff', '--name-status', '-M', '-z', e.base, ...(e.to ? [e.to] : [])]),
+    noFilters(top).then(env => git(top, ['diff', '--name-status', '--no-ext-diff', '--ignore-submodules=dirty', '-M', '-z', e.base, ...(e.to ? [e.to] : [])], env)),
     e.to ? '' : git(top, ['ls-files', '--others', '--exclude-standard', '-z']).catch(() => ''),
   ])
   const parts = out.split('\0')
@@ -142,7 +172,7 @@ async function fileDiff(top: string, e: { base: string, to: string | null }, pat
     if (lines.at(-1) === '') lines.pop()
     return { path, binary: false, text: lines.join('\n'), kinds: lines.map(() => 'add' as const) }
   }
-  const out = await git(top, ['diff', '--no-color', '--no-ext-diff', '-M', '-U100000', e.base, ...(e.to ? [e.to] : []), '--', ...(oldPath ? [oldPath] : []), path])
+  const out = await git(top, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-submodules=dirty', '-M', '-U100000', e.base, ...(e.to ? [e.to] : []), '--', ...(oldPath ? [oldPath] : []), path], await noFilters(top))
   if (out.length > MAX_DIFF) throw createError({ statusCode: 413, statusMessage: 'Diff too large to show' })
   if (/^Binary files /m.test(out)) return { path, binary: true, text: '', kinds: [] }
   const lines: string[] = []
@@ -173,11 +203,11 @@ export interface SearchHit { path: string, line: number, col: number, text: stri
  *  paths relative to `root`. Null when `root` is not in a repository. At most `max` hits, 50 per file. */
 export async function gitGrep(root: string, query: string, o: SearchOpts, max: number): Promise<{ hits: SearchHit[], truncated: boolean } | null> {
   if (!(await toplevel(root))) return null
-  const args = ['-C', root, '-c', 'core.quotepath=off', 'grep', '-n', '-I', '-z', '--column', '--untracked', '--no-color', '--max-count=50',
+  const args = ['-C', root, ...SAFE, 'grep', '-n', '-I', '-z', '--column', '--untracked', '--no-color', '--max-count=50',
     o.regex ? '-P' : '-F', ...(o.caseSensitive ? [] : ['-i']), ...(o.word ? ['-w'] : []), '-e', query, '--', '.']
   const out = await new Promise<string>((resolve, reject) => {
     // Exit code 1 is "no match"; a too-large answer is cut by maxBuffer (then marked truncated).
-    execFile('git', args, { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20_000 }, (err: any, stdout, stderr) => {
+    execFile('git', args, { env: ENV, windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20_000 }, (err: any, stdout, stderr) => {
       if (err && err.code === 1) resolve('')
       else if (err && err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') resolve(String(stdout ?? ''))
       else if (err) reject(createError({ statusCode: 400, statusMessage: String(stderr || err.message).trim().split('\n')[0]!.replace(/^fatal: /, '') || 'Search failed' }))
@@ -200,7 +230,7 @@ export async function gitGrep(root: string, query: string, o: SearchOpts, max: n
 export async function gitChangedFiles(cwd: string): Promise<string[] | null> {
   const top = await toplevel(cwd).catch(() => null)
   if (!top) return null
-  const out = await git(top, ['status', '--porcelain', '-z', '--untracked-files=all']).catch(() => '')
+  const out = await git(top, ['status', '--porcelain', '-z', '--untracked-files=all', '--ignore-submodules=dirty'], await noFilters(top)).catch(() => '')
   const files: string[] = []
   const parts = out.split('\0')
   for (let i = 0; i < parts.length; i++) {
@@ -219,10 +249,10 @@ export async function gitChangedFiles(cwd: string): Promise<string[] | null> {
  *  relative to `root`. Null when `root` is not in a repository. */
 export async function gitGrepFiles(root: string, query: string, o: SearchOpts): Promise<string[] | null> {
   if (!(await toplevel(root))) return null
-  const args = ['-C', root, '-c', 'core.quotepath=off', 'grep', '-l', '-I', '-z', '--untracked', '--no-color',
+  const args = ['-C', root, ...SAFE, 'grep', '-l', '-I', '-z', '--untracked', '--no-color',
     o.regex ? '-P' : '-F', ...(o.caseSensitive ? [] : ['-i']), ...(o.word ? ['-w'] : []), '-e', query, '--', '.']
   const out = await new Promise<string>((resolve, reject) => {
-    execFile('git', args, { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20_000 }, (err: any, stdout, stderr) => {
+    execFile('git', args, { env: ENV, windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20_000 }, (err: any, stdout, stderr) => {
       if (err && err.code === 1) resolve('')
       else if (err) reject(createError({ statusCode: 400, statusMessage: String(stderr || err.message).trim().split('\n')[0]!.replace(/^fatal: /, '') || 'Search failed' }))
       else resolve(stdout)

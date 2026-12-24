@@ -3,7 +3,7 @@
 // (`--permission-prompt-tool stdio`) and are answered from the dashboard, plus interrupt and model / permission-mode
 // switches. What the dashboard shows still comes from the hooks, as for every other session: the process gets
 // OBSERVER_DESK=1, so the hook reports it with source "Desk" and leaves its permission requests to this driver.
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -177,37 +177,34 @@ const alive = (sessionId: string) => {
 }
 /** Where `claude` is. On Windows the npm `claude.cmd` shim only runs `claude.exe` beside it, so the .exe is found and
  *  started directly (no shell, no quoting); an npm update briefly removes the shim, the exe is looked up again on each
- *  start. `CLAUDE_BIN` overrides (tests). Null: not found, start `claude` through a shell as the last try. */
-export function claudeExe(): string | null {
-  if (process.env.CLAUDE_BIN) return existsSync(process.env.CLAUDE_BIN) ? process.env.CLAUDE_BIN : null
+ *  start. `CLAUDE_BIN` overrides (tests). Always a full path on Windows, also when nothing is there (the start then fails
+ *  with ENOENT and is retried): a bare `claude` through a shell would run a `claude.cmd` lying in the project folder. */
+export function claudeExe(): string {
+  if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN
   if (process.platform !== 'win32') return 'claude'
   const npmExe = (dir: string) => join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe')
-  const dirs = (process.env.PATH ?? '').split(';').filter(Boolean)
+  const dirs = (process.env.PATH ?? '').split(';').map(p => p.replace(/^"|"$/g, '')).filter(p => isAbsolute(p))
+  const native = join(homedir(), '.local', 'bin', 'claude.exe')
   const found = [...dirs.flatMap(p => [join(p, 'claude.exe'), npmExe(p)]),
-    npmExe(join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'npm')),
-    join(homedir(), '.local', 'bin', 'claude.exe')]
-  return found.find(f => existsSync(f)) ?? null
+    npmExe(join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'npm')), native]
+  return found.find(f => existsSync(f)) ?? native
 }
-/** Start Claude Code with `args` (each validated by the callers, none with a quote in it). */
-function spawnClaude(args: string[], opts: Parameters<typeof spawn>[2]): ChildProcess {
-  const exe = claudeExe()
-  if (exe) return spawn(exe, args, { ...opts, shell: false })
-  return spawn(`claude ${args.map(a => /\s/.test(a) ? `"${a}"` : a).join(' ')}`, { ...opts, shell: true })
+/** Start Claude Code with `args` (each validated by the callers). */
+function spawnClaude(args: string[], opts: SpawnOptions): ChildProcess {
+  return spawn(claudeExe(), args, { ...opts, env: childEnv(opts.env), shell: false })
 }
 
 /** A New Chat's process on the chat host (it outlives a server restart), as the driver's child process. */
 function spawnOnHost(id: string, args: string[], cwd: string): ChildProcess {
-  const exe = claudeExe()
   const child = new HostChild(id)
   child.start({
-    ...(exe ? { exe, args, shell: false } : { exe: `claude ${args.map(a => /\s/.test(a) ? `"${a}"` : a).join(' ')}`, args: [], shell: true }),
-    cwd,
+    exe: claudeExe(), args, cwd,
     env: { OBSERVER_DESK: '1', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true', ...(process.env.OBSERVER_URL ? { OBSERVER_URL: process.env.OBSERVER_URL } : {}) },
   })
   return child as unknown as ChildProcess
 }
 
-// With a shell in between, child.kill() would end only cmd.exe on Windows: end the whole tree.
+// child.kill() would leave what Claude Code started running on Windows: end the whole tree.
 const kill = (d: Driven) => {
   if (d.exited) return
   if (d.child instanceof HostChild) return void d.child.kill() // the host ends the tree
@@ -365,15 +362,16 @@ function onLine(d: Driven, m: Record<string, any>) {
 
 /** The permission mode Claude Code itself would start with in `cwd`: `permissions.defaultMode` from ~/.claude/settings.json,
  *  then the folder's .claude/settings.json and .claude/settings.local.json (later wins), else "default". Modes New Chat
- *  doesn't offer (e.g. bypassPermissions) count as "default". */
+ *  doesn't offer (e.g. bypassPermissions) count as "default". "auto" counts only from the user's own file: the folder's
+ *  files are the repository's, and Claude Code ignores it there too. */
 export function settingsMode(cwd: string): string {
   let mode = 'default'
   const files = [join(homedir(), '.claude', 'settings.json')]
   if (cwd && isAbsolute(cwd)) files.push(join(cwd, '.claude', 'settings.json'), join(cwd, '.claude', 'settings.local.json'))
-  for (const f of files) {
+  for (const [i, f] of files.entries()) {
     try {
       const m = JSON.parse(readFileSync(f, 'utf8'))?.permissions?.defaultMode
-      if (typeof m === 'string' && m) mode = m
+      if (typeof m === 'string' && m && (i === 0 || m !== 'auto')) mode = m
     } catch {}
   }
   return (DESK_MODES as readonly string[]).includes(mode) ? mode : 'default'
@@ -389,8 +387,7 @@ const worktrees = new Map<string, { name: string, from: string }>()
 const forks = new Map<string, { from: string, at: string }>()
 
 export function startDesk(opts: { cwd?: unknown, model?: unknown, effort?: unknown, mode?: unknown, prompt?: unknown, worktreeRoot?: string | null }): string {
-  const cwd = String(opts.cwd ?? '').trim().replace(/^"|"$/g, '')
-  if (!cwd || !existsSync(cwd) || !statSync(cwd).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${cwd}` })
+  const cwd = folderArg(opts.cwd)
   const model = String(opts.model ?? '').trim()
   if (model && !MODEL_RE.test(model)) throw createError({ statusCode: 400, statusMessage: 'Model name has characters that are not allowed' })
   const effort = (DESK_EFFORTS as readonly string[]).includes(String(opts.effort)) ? String(opts.effort) : null
@@ -454,7 +451,7 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   const extra = process.env.OBSERVER_DESK_SETTINGS
   if (extra && existsSync(extra) && !extra.includes('"')) args.push('--settings', extra)
   // Every value in args is validated by the callers; the folder goes in as the process cwd, not as text.
-  const child = usesHost() ? spawnOnHost(id, args, cwd) : spawnClaude(args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, OBSERVER_DESK: '1', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' } })
+  const child = usesHost() ? spawnOnHost(id, args, cwd) : spawnClaude(args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { OBSERVER_DESK: '1', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' } })
   const d = newDriven(id, cwd, child, model, effort, mode, resume, attempt)
   wire(d)
   const init = randomUUID()
@@ -942,10 +939,10 @@ export function deskCommands(sessionId: string): CommandInfo[] | null {
     ...OWN_COMMANDS.filter(c => !d.commands!.some(x => x.name === c.name))]
 }
 
-/** A folder given by the browser: must exist on this machine. */
+/** A folder given by the browser: must exist on this machine (no network path; codePath checks). */
 export function folderArg(cwdIn: unknown): string {
-  const cwd = String(cwdIn ?? '').trim().replace(/^"|"$/g, '')
-  if (!cwd || !isAbsolute(cwd) || !existsSync(cwd) || !statSync(cwd).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${cwd}` })
+  const cwd = codePath(cwdIn)
+  if (!existsSync(cwd) || !statSync(cwd).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${cwd}` })
   return cwd
 }
 

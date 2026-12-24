@@ -3,7 +3,8 @@
 // so raw HTML is shown as text and links are limited to http(s)/mailto.
 // A file name in `code` or a link to a file ("src/a.ts:12-30") opens it in the code panel (left), at those lines.
 // ```mermaid blocks become diagrams (flowchart, sequence, gantt, pie, xychart bar/line, sankey, mindmap, …): the
-// library loads only when one appears, runs offline, and its `strict` security level sanitises labels.
+// library loads only when one appears, runs offline, and its `strict` security level sanitises labels; outside images are
+// taken out of the drawing (utils/markdownSafe.ts).
 import { Marked } from 'marked'
 
 const props = defineProps<{ text: string }>()
@@ -15,6 +16,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const md = new Marked({
   gfm: true,
   breaks: true,
+  walkTokens: escapeAfterRawTag,
   renderer: {
     html: ({ text }) => esc(text),
     link({ href, tokens }) {
@@ -82,7 +84,7 @@ async function drawDiagrams() {
   for (const el of blocks) {
     const svg = await renderMermaid(el.dataset.src ?? '', dark)
     if (svg && el.isConnected) {
-      // eslint-disable-next-line no-unsanitized/property -- SVG from mermaid with securityLevel 'strict' (DOMPurify)
+      // eslint-disable-next-line no-unsanitized/property -- SVG from mermaid with securityLevel 'strict', outside images removed
       el.innerHTML = svg
       el.classList.add('obs-mermaid-ok')
     }
@@ -108,7 +110,7 @@ async function renderMermaid(src: string, dark: boolean): Promise<string | null>
   let svg: string | null = null
   try {
     // An unfinished block (still streaming) does not parse: leave it as code, try again when the text changes.
-    if (await mermaid.parse(src, { suppressErrors: true })) svg = (await mermaid.render(`obs-mmd-${++seq}`, src)).svg
+    if (await mermaid.parse(src, { suppressErrors: true })) svg = localImages((await mermaid.render(`obs-mmd-${++seq}`, src)).svg)
   } catch {
     svg = null
   }

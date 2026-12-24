@@ -1,4 +1,5 @@
-export default defineEventHandler(() => {
+export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const db = useDb()
   const sel = `SELECT a.id, a.session_id, a.agent_id, a.tool_name, a.input_summary, a.input_json, a.requested_at, a.resolved_at, a.outcome, a.decision, a.remote_until,
       s.status AS session_status, s.permission_mode, s.project_id, COALESCE(p.display_name, p.name) AS project_name, p.root_path,

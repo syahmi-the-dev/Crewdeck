@@ -1,7 +1,7 @@
 // Settings → Claude Code: what Claude Code loads in a folder, read-only. Skills, agents, output styles and MCP servers
 // come from a probe (a short headless Claude Code start, no model call: `initialize` + `mcp_status`), plugins from
 // `claude plugin list --json`, hooks from the settings files. Nothing here changes Claude Code's configuration.
-import { exec } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -46,7 +46,8 @@ function probeInventory(cwd: string): Promise<{ init: any, mcp: unknown }> {
 
 function pluginList(cwd: string): Promise<ClaudeInventory['plugins']> {
   return new Promise((resolve, reject) => {
-    exec('claude plugin list --json', { cwd, timeout: 30_000, windowsHide: true, maxBuffer: 4_000_000 }, (err, out) => {
+    // By its full path, no shell: cmd.exe would run a `claude.cmd` lying in the folder that is only being looked at.
+    execFile(claudeExe(), ['plugin', 'list', '--json'], { cwd, env: childEnv(), timeout: 30_000, windowsHide: true, maxBuffer: 4_000_000 }, (err, out) => {
       if (err) return reject(err)
       try {
         const list = JSON.parse(out)

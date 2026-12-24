@@ -1,8 +1,8 @@
 // The code panel: open, save and list files on this machine, like an IDE. Read on demand and never stored.
 // Reading needs the dashboard's own page (requireDashboardRead), saving its origin (requireDashboardOrigin).
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join, resolve } from 'node:path'
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 const MAX_BYTES = 5 * 1024 * 1024
 // Skipped in the tree: version control internals and dependency folders.
@@ -11,6 +11,16 @@ const SKIP = new Set(['.git', 'node_modules'])
 // WSL distros on this machine (\\wsl.localhost\<distro>\…, \\wsl$\<distro>\…): served locally by WSL, no sign-in to another
 // computer. Also what a drive mapped onto a WSL folder (Z: → \\wsl.localhost\Ubuntu\…) points at.
 const WSL_UNC = /^\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(?:\\|$)/i
+
+/** A path on another computer (\\host\share, also as \\?\UNC\…), WSL excepted: only looking at it makes Windows sign in there. */
+export const isNetworkPath = (p: string) => process.platform === 'win32' && /^[\\/]{2}/.test(p) && !WSL_UNC.test(resolve(p)) && !/^\\\\[?.]\\[a-z]:/i.test(resolve(p))
+/** Is there a link on the way to `p` that leads to another computer? Read from the top down, so none is followed first. */
+export function linksToNetwork(p: string): boolean {
+  if (process.platform !== 'win32') return false
+  const up = dirname(p)
+  if (up !== p && linksToNetwork(up)) return true
+  try { return lstatSync(p).isSymbolicLink() && isNetworkPath(readlinkSync(p)) } catch { return false }
+}
 
 /** An absolute local path, normalised. Other network paths are refused: opening one would make Windows sign in to that
  *  server. "Z:" (a drive root) becomes "Z:\", WSL's "/mnt/c/…" becomes "C:\…". */
@@ -28,7 +38,9 @@ export function codePath(input: unknown): string {
     return p
   }
   if (!isAbsolute(raw)) throw createError({ statusCode: 400, statusMessage: 'The path must be absolute' })
-  return resolve(raw)
+  const p = resolve(raw)
+  if (linksToNetwork(p)) throw createError({ statusCode: 400, statusMessage: 'This path leads to another computer through a link: not opened' })
+  return p
 }
 
 const hashOf = (buf: Buffer) => createHash('sha1').update(buf).digest('hex')
@@ -93,7 +105,7 @@ export function listDir(path: string): TreeEntry[] {
     .slice(0, 5000)
 }
 function isDirSafe(p: string) {
-  try { return statSync(p).isDirectory() } catch { return false }
+  try { return !isNetworkPath(readlinkSync(p)) && statSync(p).isDirectory() } catch { return false }
 }
 
 // Go to file and Search in files outside a git repository: every file under `root`, relative, skipping dependency and

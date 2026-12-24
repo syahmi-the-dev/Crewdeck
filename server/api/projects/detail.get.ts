@@ -1,4 +1,5 @@
 export default defineEventHandler((event) => {
+  requireDashboardRead(event)
   const id = String(getQuery(event).id ?? '')
   const db = useDb()
   const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any
