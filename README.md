@@ -1,5 +1,10 @@
 # Crewdeck
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Platform: Windows 10 or 11](https://img.shields.io/badge/platform-Windows-0078D4)](#requirements)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)](#requirements)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-72a4f2?logo=kofi&logoColor=white)](https://ko-fi.com/G2X12D1B8W)
+
 One window that shows every Claude Code session on your machine, what each one is doing, and which ones are waiting
 for you.
 
