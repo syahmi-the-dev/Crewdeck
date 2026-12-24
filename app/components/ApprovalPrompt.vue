@@ -5,6 +5,8 @@
 //  - ExitPlanMode: Claude's plan, rendered; start building / keep planning (with what to change).
 //  - any other tool: approve once / deny / deny and tell Claude what to do instead.
 // Answerable only while the hook waits (approval.until); otherwise read-only.
+// In a box of limited height (session panel) the text scrolls (for a question, its options too) and Submit stays in
+// view. A tall command or plan starts collapsed.
 import type { OpenApproval } from '#shared/types'
 
 interface Opt { label: string, description?: string, preview?: string }
@@ -103,6 +105,13 @@ const toolPreview = computed(() => {
   const i = input.value
   return i.command ?? i.file_path ?? i.url ?? i.pattern ?? props.approval.summary ?? (Object.keys(i).length ? JSON.stringify(i, null, 2) : null)
 })
+// Counted from the text, for a narrow panel (80 characters a line). Only a text that counts as tall is cut, so nothing
+// is ever hidden without the button that shows it.
+const toolLines = computed(() => String(isPlan.value ? input.value.plan : toolPreview.value ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 80)), 0))
+const tall = computed(() => toolLines.value > (isPlan.value ? 10 : 6))
+const expanded = ref(false)
+watch(() => props.approval.id, () => { expanded.value = false })
+const FADE = 'overflow-hidden [mask-image:linear-gradient(black_55%,transparent)]'
 
 // ---- submit ----
 const busy = ref(false)
@@ -129,7 +138,8 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
 </script>
 
 <template>
-  <div class="space-y-4" @click.stop>
+  <div class="flex flex-col gap-3" @click.stop>
+    <div class="min-h-0 overflow-y-auto space-y-4">
     <p v-if="!answerable" class="flex items-start gap-2 rounded-lg bg-elevated px-3 py-2 text-xs text-muted">
       <UIcon name="i-lucide-info" class="size-3.5 mt-0.5 shrink-0" />
       <!-- No tool name: the prompt arrived only as a Notification (no PermissionRequest hook ran, e.g. Claude Code asking
@@ -196,26 +206,34 @@ const rowOff = 'border-transparent hover:bg-elevated/70'
     <!-- Any other tool -->
     <template v-else>
       <p class="text-sm font-semibold text-highlighted">{{ toolTitle }}</p>
-      <div v-if="isPlan" class="max-h-[60vh] overflow-y-auto rounded-lg border obs-border bg-elevated/60 px-4 py-3 text-sm">
-        <Markdown :text="input.plan" />
-      </div>
-      <div v-else-if="toolPreview" class="rounded-lg border obs-border bg-elevated/60 p-3">
-        <pre class="max-h-72 overflow-auto text-xs font-mono text-highlighted whitespace-pre-wrap break-all">{{ toolPreview }}</pre>
-        <p v-if="input.description" class="mt-1.5 text-xs text-muted">{{ input.description }}</p>
-      </div>
-      <div v-if="answerable" class="space-y-1" role="radiogroup" :aria-label="toolTitle">
-        <label v-for="o in toolOptions" :key="o.value" :class="[row, choice === o.value ? rowOn : rowOff, answerable ? 'cursor-pointer' : 'cursor-default']">
-          <input type="radio" :name="`t-${approval.id}`" class="mt-1 size-4 accent-[var(--obs-accent)]" :checked="choice === o.value" :disabled="!answerable" @change="choice = o.value">
-          <span class="min-w-0 flex-1">
-            <span class="block text-sm font-semibold text-highlighted">{{ o.label }}</span>
-            <span class="block text-xs text-muted mt-0.5">{{ o.description }}</span>
-            <UTextarea v-if="o.value === 'tell' && choice === 'tell'" v-model="message" :rows="2" autoresize :placeholder="isPlan ? 'What should change in the plan?' : 'What should Claude do instead?'" class="mt-1.5 w-full" :disabled="!answerable" />
-          </span>
-        </label>
+      <div v-if="isPlan || toolPreview" class="rounded-lg border obs-border bg-elevated/60 p-3">
+        <div v-if="isPlan" :id="`t-${approval.id}-text`" class="px-1 text-sm" :class="!tall ? '' : expanded ? 'max-h-[60vh] overflow-y-auto' : `max-h-40 ${FADE}`">
+          <Markdown :text="input.plan" />
+        </div>
+        <pre v-else :id="`t-${approval.id}-text`" class="text-xs font-mono text-highlighted whitespace-pre-wrap break-all" :class="!tall ? '' : expanded ? 'max-h-72 overflow-auto' : `max-h-[4lh] ${FADE}`">{{ toolPreview }}</pre>
+        <button
+          v-if="tall" type="button" :aria-expanded="expanded" :aria-controls="`t-${approval.id}-text`"
+          class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-highlighted cursor-pointer" @click="expanded = !expanded"
+        >
+          <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />{{ expanded ? 'Show less' : isPlan ? 'Show the whole plan' : 'Show all of it' }}
+        </button>
+        <p v-if="!isPlan && input.description" class="mt-1.5 text-xs text-muted">{{ input.description }}</p>
       </div>
     </template>
+    </div>
 
-    <div v-if="answerable" class="flex flex-wrap items-center gap-3 pt-1">
+    <!-- Outside the scrolling part, one line each: always in view with Submit. -->
+    <div v-if="answerable && !isQuestion" class="shrink-0 space-y-0.5" role="radiogroup" :aria-label="toolTitle">
+      <label v-for="o in toolOptions" :key="o.value" class="!py-1 cursor-pointer" :class="[row, choice === o.value ? rowOn : rowOff]">
+        <input type="radio" :name="`t-${approval.id}`" class="mt-0.5 size-4 accent-[var(--obs-accent)]" :checked="choice === o.value" @change="choice = o.value">
+        <span class="min-w-0 flex-1">
+          <span class="text-sm font-semibold text-highlighted">{{ o.label }}</span>
+          <span class="ml-2 text-xs text-muted">{{ o.description }}</span>
+          <UTextarea v-if="o.value === 'tell' && choice === 'tell'" v-model="message" :rows="2" autoresize :placeholder="isPlan ? 'What should change in the plan?' : 'What should Claude do instead?'" class="mt-1.5 w-full" />
+        </span>
+      </label>
+    </div>
+    <div v-if="answerable" class="shrink-0 flex flex-wrap items-center gap-3">
       <template v-if="answerable">
         <UButton v-if="tabbed && tab < questions.length - 1" color="neutral" variant="outline" trailing-icon="i-lucide-chevron-right" @click="tab++">Next</UButton>
         <UButton :disabled="!canSubmit" :loading="busy" icon="i-lucide-send" @click="submit">{{ isQuestion ? `Submit answer${questions.length > 1 ? 's' : ''}` : 'Submit' }}</UButton>

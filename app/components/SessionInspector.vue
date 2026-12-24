@@ -52,6 +52,8 @@ watch(() => [liveStore.value.sessions[props.sessionId]?.lastEventAt, liveStore.v
 onBeforeUnmount(() => timer && clearTimeout(timer))
 
 const s = computed(() => liveStore.value.sessions[props.sessionId] ?? detail.value?.session ?? null)
+/** The approval box shows; the conversation gives it room. */
+const asking = computed(() => s.value?.status === 'needs_approval' && !!(s.value.openApproval || s.value.statusDetail))
 // File names in this conversation open in the code panel, relative to the session's folder (also the tree's root).
 provide('obs-session-id', computed(() => props.sessionId))
 provide('obs-code-root', computed(() => s.value?.projectPath || null))
@@ -689,7 +691,7 @@ const kindIcon = (k: string) => ({
         <!-- Wide pane: conversation on the left, subagents and usage beside it. Narrow: stacked. -->
         <div v-else-if="tab === 'overview'" class="grid items-start" :class="sideOpen ? '@2xl:grid-cols-[minmax(0,1fr)_280px]' : ''">
           <!-- Fills the visible pane (taller content still grows it); the conversation scrolls inside. -->
-          <section v-on="drop.on" class="relative px-3.5 py-3 flex flex-col gap-3 min-h-min min-w-0 bg-[var(--obs-surface)] obs-border" :class="sideOpen ? 'border-b @2xl:border-b-0 @2xl:border-r' : ''" :style="chatH ? { height: chatH } : undefined">
+          <section v-on="drop.on" class="relative px-3.5 py-3 flex flex-col gap-3 min-w-0 bg-[var(--obs-surface)] obs-border" :class="[sideOpen ? 'border-b @2xl:border-b-0 @2xl:border-r' : '', asking ? '' : 'min-h-min']" :style="chatH ? { height: chatH } : undefined">
             <div class="shrink-0 relative">
               <UButton
                 :icon="sideOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'" size="xs" color="neutral" variant="ghost" class="absolute -top-1 -right-1"
@@ -713,7 +715,7 @@ const kindIcon = (k: string) => ({
             <!-- Your messages, Claude's thinking, text and tool calls in order, oldest first (ChatLine.vue). -->
             <div v-if="!chatShown.length && (s.lastPrompt || s.lastMessage)" class="obs-label shrink-0">Last exchange</div>
             <!-- contain:size: the chat takes the space left, not its content height, so it scrolls instead of growing the card. -->
-            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="relative flex-1 min-h-40 flex">
+            <div v-if="chatShown.length || s.lastPrompt || s.lastMessage || s.reply?.queued || pendingReply" class="relative flex-1 flex" :class="asking ? 'min-h-12' : 'min-h-40'">
             <ChatChapters :chapters="chapters" :current="chapterNow" :loaded="replyLoaded" @go="goChapter" @unpin="toggleChapter" />
             <div ref="chat" class="flex-1 min-w-0 overflow-y-auto -mx-1 px-1 [contain:size]" :class="bubbles ? 'space-y-4' : 'space-y-2.5'" @scroll.passive="onChatScroll">
             <template v-if="chatShown.length">
@@ -773,15 +775,15 @@ const kindIcon = (k: string) => ({
                 <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-dimmed"><span class="text-[var(--obs-accent)] motion-reduce:hidden" aria-hidden="true">{{ SPIN[spinI] }}</span>Answering beside the work…</p>
               </div>
             </div>
-            <!-- Claude waits for you: at the bottom, by the reply box, like Claude Code's own prompt. Up to 60% of the
-                 card; longer ones scroll inside, so the conversation above stays in view. -->
-            <div v-if="s.status === 'needs_approval' && (s.openApproval || s.statusDetail)" class="shrink-0 w-full max-h-[60%] flex flex-col rounded-xl border border-amber-300/70 dark:border-amber-400/30 overflow-hidden">
+            <!-- Claude waits for you: at the bottom, by the reply box, like Claude Code's own prompt. It shrinks to
+                 the room there is and scrolls inside, so Submit is in view in a short window too. -->
+            <div v-if="asking" :class="s.openApproval?.until ? 'min-h-60' : 'min-h-0'" class="shrink w-full max-h-[75%] flex flex-col rounded-xl border border-amber-300/70 dark:border-amber-400/30 overflow-hidden">
               <div class="shrink-0 px-3 py-2 bg-amber-50 dark:bg-amber-400/10 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
                 <UIcon :name="s.openApproval?.toolName === 'AskUserQuestion' ? 'i-lucide-message-circle-question' : 'i-lucide-hand'" class="size-3.5" />
                 {{ s.openApproval?.toolName === 'AskUserQuestion' ? 'Claude is asking you' : 'Waiting for your approval' }}{{ s.openApproval?.until ? ', here or in Claude Code' : ' in Claude Code' }}
               </div>
-              <ApprovalPrompt v-if="s.openApproval" :approval="s.openApproval" class="p-3 min-h-0 overflow-y-auto" />
-              <code v-else class="block p-3 text-xs font-mono break-all">{{ s.statusDetail }}</code>
+              <ApprovalPrompt v-if="s.openApproval" :approval="s.openApproval" class="p-3 min-h-0" />
+              <code v-else class="block min-h-0 overflow-y-auto p-3 text-xs font-mono break-all">{{ s.statusDetail }}</code>
             </div>
             <!-- While Claude works, what it is doing. Outside the scrolling chat, with a fixed height even when empty:
                  inside it the line moved between your reply and the bottom and made the pinned chat jump. -->

@@ -24,8 +24,9 @@ const decide = (id, behavior, origin = BASE) => fetch(`${BASE}/api/approvals/${i
 })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
-// The hook picks its wait from where it runs: default to a plain terminal so waits are short.
-const termEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(VSCODE|ANTIGRAVITY|TERM_PROGRAM|CLAUDE_CODE_ENTRYPOINT)/i.test(k)))
+// The hook picks its wait from where it runs: default to a plain terminal so waits are short. OBSERVER_*: the hook would
+// take OBSERVER_URL as its full address, and OBSERVER_DESK (set in a New Chat) keeps it from asking.
+const termEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(OBSERVER_|VSCODE|ANTIGRAVITY|TERM_PROGRAM|CLAUDE_CODE_ENTRYPOINT)/i.test(k)))
 function runHook(payload, { args = [], entrypoint = 'cli' } = {}) {
   const child = spawn(process.execPath, [join(dir, 'hook.mjs'), ...args], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...termEnv, CLAUDE_CODE_ENTRYPOINT: entrypoint } })
   let out = ''
