@@ -3,7 +3,7 @@
   "themes": [
     {
       "repo": "syahmi-the-dev/crewdeck-theme-happy-cat",
-      "commit": "a88723c841229fecd063adb5f156dedaa6ee892b",
+      "commit": "5a8c955101e07f9a45c6c6ecbfc78324107d4d15",
       "licence": "MIT",
       "description": "An orange tabby, with grey kittens as subagents."
     },
