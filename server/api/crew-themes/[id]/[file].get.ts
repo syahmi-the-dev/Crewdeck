@@ -7,6 +7,9 @@ export default defineEventHandler(async (event) => {
   const file = crewThemeFile(getRouterParam(event, 'id', { decode: true }) ?? '', getRouterParam(event, 'file', { decode: true }) ?? '')
   setHeader(event, 'Content-Type', TYPES[file.split('.').pop()!] ?? 'model/gltf-binary')
   setHeader(event, 'X-Content-Type-Options', 'nosniff')
+  // Opened on its own it is only a file: no script, no access to the dashboard, and no other site may use it.
+  setHeader(event, 'Content-Security-Policy', "sandbox; default-src 'none'")
+  setHeader(event, 'Cross-Origin-Resource-Policy', 'same-origin')
   setHeader(event, 'Cache-Control', 'private, max-age=86400')
   return readFile(file)
 })

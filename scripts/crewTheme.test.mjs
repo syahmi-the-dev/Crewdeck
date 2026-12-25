@@ -7,7 +7,7 @@ import { checkCrewTheme, checkGlb, checkManifest, CREW_FALLBACK, CREW_STATES, cr
 function glb(change = () => {}, bin = Buffer.alloc(36 + 8)) {
   const g = {
     asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
-    buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }],
+    buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [0, 0, 0] }],
     animations: [{ name: 'Sit', channels: [], samplers: [] }, { name: 'Fall', channels: [], samplers: [] }]
   }
   change(g)
@@ -42,7 +42,7 @@ assert.equal(checkManifest(JSON.stringify(manifest({ view: { zoom: 1e9, y: 'up' 
 // Sounds: short, really a sound, only for the moments Crewdeck plays.
 const ogg = new TextEncoder().encode('OggS and the rest')
 const loud = await check(manifest({ sounds: { failed: 'oh-no.ogg', idle: 'hum.ogg' } }), { 'captain.glb': glb(), 'oh-no.ogg': ogg })
-assert.deepEqual(loud.manifest.sounds, { failed: 'oh-no.ogg' }); assert(loud.files['oh-no.ogg']); assert(loud.warnings[0].includes('idle')); assert.deepEqual(good.manifest.sounds, {})
+assert.deepEqual(loud.manifest.sounds, { failed: 'oh-no.ogg' }); assert(loud.files['oh-no.ogg']); assert(loud.warnings[0].includes('idle')); assert.deepEqual(good.manifest.sounds, {}); assert.deepEqual(checkManifest(JSON.stringify(loud.manifest)).manifest, loud.manifest)
 await refused(/not a sound file/, manifest({ sounds: { failed: 'x.mp3' } }), { 'captain.glb': glb(), 'x.mp3': ogg })
 await refused(/larger than 300 KB/, manifest({ sounds: { failed: 'x.ogg' } }), { 'captain.glb': glb(), 'x.ogg': Buffer.concat([ogg, Buffer.alloc(400_000)]) })
 await refused(/must be the name of an/, manifest({ sounds: { failed: '../x.ogg' } }))
@@ -61,15 +61,55 @@ bad(/more in it than one model/, extra(0x004E4942, 'data'))
 bad(/EXT_mesh_gpu_instancing/, glb((g) => { g.extensionsUsed = ['EXT_mesh_gpu_instancing'] }))
 bad(/line break or a backslash/, glb((g) => { g.materials = [{ name: 'x\nvoid main(){for(;;);}' }] }))
 bad(/line break or a backslash/, glb((g) => { g.materials = [{ name: 'x\\' }] }))
-bad(/shape keys/, glb((g) => { g.meshes[0].primitives[0].targets = Array(400_000).fill({ POSITION: 0 }) }))
+bad(/shape keys/, glb((g) => { g.meshes[0].primitives[0].targets = Array(1001).fill({ POSITION: 0 }) }))
 bad(/separate parts/, glb((g) => { g.meshes[0].primitives = Array(501).fill(g.meshes[0].primitives[0]) }))
 assert.deepEqual(checkGlb('x.glb', glb((g) => { g.extensionsUsed = ['KHR_materials_transmission']; g.materials = [{ name: 'Bloß Haut.001' }] })).problems, [])
 bad(/compressed/, glb((g) => { g.extensionsRequired = ['KHR_draco_mesh_compression'] }))
 bad(/damaged/, glb((g) => { g.accessors[0].count = 2_000_000_000 })) // would make the page ask for 24 GB
 bad(/damaged/, glb((g) => { delete g.accessors[0].bufferView; g.accessors[0].count = 1e9 }))
 bad(/outside the file/, glb((g) => { g.bufferViews[0].byteLength = 1e9 }))
-bad(/no 3D shape/, glb((g) => { g.nodes = [] }))
+bad(/no 3D shape/, glb((g) => { g.nodes = [{}] }))
 bad(/objects; the most/, glb((g) => { g.nodes = Array.from({ length: 501 }, () => ({})) }))
+// What reached the 3D reader before 2026-12-25 without a word (each could freeze the page).
+const child = (b) => JSON.parse(Buffer.from(b.subarray(20, 20 + new DataView(b.buffer, b.byteOffset).getUint32(12, true))).toString())
+const kept = glb((g) => { // an extension that is used but not declared, and fields nobody asked for: cut out
+  g.nodes[0].extensions = { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: 0 } } }; g.nodes[0].extras = { a: 1 }; g.extensions = { KHR_lights_punctual: { lights: [] } }; g.materials = [{ name: 'A', __proto__: null, onBeforeCompile: 'x', extensions: { EVIL_x: {}, KHR_materials_ior: { ior: 1.4, ['__proto__']: 1 } } }]
+})
+const cleaned = child(checkGlb('x.glb', kept).clean)
+assert.deepEqual(cleaned.nodes, [{ mesh: 0 }]); assert(!('extensions' in cleaned)); assert.deepEqual(Object.keys(cleaned.materials[0]).sort(), ['doubleSided', 'extensions', 'name', 'pbrMetallicRoughness']); assert.deepEqual(cleaned.materials[0].extensions, { KHR_materials_ior: { ior: 1.4 } })
+assert.deepEqual(checkGlb('x.glb', checkGlb('x.glb', kept).clean).clean, checkGlb('x.glb', kept).clean) // cleaning twice changes nothing
+assert.notEqual((await check(manifest(), { 'captain.glb': kept })).files['captain.glb'], kept) // and that is what is kept
+bad(/inside itself/, glb((g) => { g.nodes[0].children = [0] }))
+bad(/inside itself/, glb((g) => { g.nodes[0].children = [1]; g.nodes.push({ children: [2] }, { children: [1] }) }))
+bad(/in two places/, glb((g) => { g.scenes[0].nodes = Array(400).fill(0) }))
+bad(/deep/, glb((g) => { g.nodes = Array.from({ length: 300 }, (_, i) => (i < 299 ? { children: [i + 1] } : { mesh: 0 })) }))
+bad(/outside the file/, glb((g) => { g.accessors[0].byteOffset = -1e9 }))
+bad(/outside the file/, glb((g) => { g.bufferViews[0].byteOffset = '0' }))
+bad(/not there/, glb((g) => { g.nodes[0].mesh = 99 }))
+bad(/materials; the most/, glb((g) => { g.materials = Array(5000).fill({}) }))
+bad(/only triangles/, glb((g) => { g.meshes[0].primitives[0].mode = 5 }))
+bad(/too much data/, glb((g) => { g.bufferViews.push({ buffer: 0, byteLength: 1_200_000 }); g.accessors.push(...Array(50).fill({ bufferView: 1, componentType: 5126, count: 100_000, type: 'VEC3' })) }, Buffer.alloc(1_200_000))) // 1 MB in the file, 60 MB on the graphics card
+bad(/not a number/, glb(() => {}, (() => { const b = Buffer.alloc(44); b.writeFloatLE(NaN, 4); return b })()))
+bad(/points it does not have/, glb((g) => { g.bufferViews.push({ buffer: 0, byteOffset: 36, byteLength: 6 }); g.accessors.push({ bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' }); g.meshes[0].primitives[0].indices = 1 }, (() => { const b = Buffer.alloc(44); b.writeUInt16LE(60000, 36); return b })()))
+bad(/does not fit together/, glb((g) => { g.animations[0] = { channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }], samplers: [{ input: 1, output: 0 }] }; g.accessors.push({ bufferView: 0, componentType: 5126, count: 3, type: 'SCALAR' }) }))
+assert(!/[\x00-\x1f\x1b]/.test((await check(manifest({ animations: { idle: ['\x1b[2J\n::error::x'] } }))).problems[0])) // it is printed in a terminal and in GitHub's log
+// Broken in a thousand ways: always an answer, and what passes is something three.js can read to the end.
+const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+let seed = 7; const any = n => { seed = (seed * 48271) % 2147483647; return seed % n }
+const junk = [null, -1, 0, 1, 1e308, '0', '__proto__', [], {}, true, 1.5, [0, 0, 0], [0], 'data:,x']
+const rich = (g) => { g.nodes = [{ children: [1], name: 'a' }, { mesh: 0, translation: [0, 1, 0] }]; g.materials = [{ name: 'M', emissiveFactor: [0, 0, 0], pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }]; g.meshes[0].primitives[0].material = 0; g.accessors.push({ bufferView: 0, componentType: 5126, count: 3, type: 'SCALAR' }); g.animations[0] = { name: 'Sit', channels: [{ sampler: 0, target: { node: 1, path: 'translation' } }], samplers: [{ input: 1, output: 0, interpolation: 'LINEAR' }] } }
+let passed = 0; const { error, warn } = console; console.error = console.warn = () => {} // three.js grumbles about what the file lacks
+for (let i = 0; i < 1500; i++) {
+  const b = glb((g) => { rich(g); for (let n = 1 + any(2); n--;) { let o = g; for (;;) { const keys = Object.keys(o); if (!keys.length) break; const k = keys[any(keys.length)]; if (o[k] && typeof o[k] === 'object' && any(4)) { o = o[k]; continue } o[k] = junk[any(junk.length)]; break } } })
+  const { clean, problems } = checkGlb('x.glb', b)
+  assert.equal(!clean, problems.length > 0)
+  if (!clean) continue
+  passed++
+  const read = await Promise.race([new GLTFLoader().parseAsync(clean.buffer, ''), new Promise(r => setTimeout(r, 2000, null))])
+  assert(read?.scene, 'three.js could not read a file that passed')
+}
+Object.assign(console, { error, warn })
+assert(passed > 100 && passed < 1400, `${passed} of 1500 passed`)
 const png = Buffer.alloc(44); png.writeUInt32BE(0x89504E47, 0); png.writeUInt32BE(40000, 16); png.writeUInt32BE(40000, 20)
 bad(/40000 × 40000/, glb((g) => { g.images = [{ bufferView: 0, mimeType: 'image/png' }] }, png))
 

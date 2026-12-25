@@ -34,7 +34,8 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 
 - It looks towards +Z, with Y up. The size does not matter: Crewdeck fits it to the circle.
 - Everything in one file, without Draco or meshopt compression. Pictures are PNG or JPEG.
-- Limits per file: 10 MB, 60 000 triangles, 500 objects (and 500 separate parts to draw), 200 bones, 100 animations, 8 pictures of at most 2048 × 2048. Many
+- Crewdeck keeps only what it knows of a model: objects, triangles, skeletons, animations of position, turn, size and shape keys, materials, PNG and JPEG pictures. Lights, cameras, custom properties, lines and points are left out or refused ([ADR 0039](../explanation/decisions/0039-a-crew-theme-is-rebuilt-before-it-is-read.md)).
+- Limits per file: 10 MB, 60 000 triangles, 200 000 points, 300 materials, 500 objects (and 500 separate parts to draw), 200 bones, 100 animations, 8 pictures of at most 2048 × 2048. Many
   characters are on screen at once, so less is better.
 - Give every animation a name. It repeats, so let it end where it began.
 - Materials with these names get special care:

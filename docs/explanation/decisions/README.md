@@ -44,3 +44,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0036](0036-own-colours-as-a-style-sheet-over-the-defaults.md) | The user's colours are a small style sheet over the defaults | Accepted | 2026-12-25 |
 | [0037](0037-crew-themes-are-data-from-github.md) | Crew themes are data from other people's repositories, checked before they are installed | Accepted | 2026-12-25 |
 | [0038](0038-languages-with-the-english-text-as-the-key.md) | Languages: the English text is the key, one JSON file per language, no package | Accepted | 2026-12-25 |
+| [0039](0039-a-crew-theme-is-rebuilt-before-it-is-read.md) | A Crew theme is rebuilt from known, checked fields before the 3D reader gets it; two crashes bring the robots back | Accepted | 2026-12-25 |

@@ -103,6 +103,14 @@ export async function crewStars(): Promise<Record<string, number>> {
   return stars.of
 }
 
+/** Windows refuses to move a folder while the virus scanner reads the files just written in it: again, for up to 2 seconds. */
+async function move(from: string, to: string) {
+  for (let left = 10; ; left--) {
+    try { return renameSync(from, to) } catch (e: any) { if (!left || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e }
+    await new Promise(r => setTimeout(r, 200))
+  }
+}
+
 let busy = false
 /** From the list or a GitHub address (`repo`), or from a folder of this computer. The same source again = look for a new version. */
 export async function installCrewTheme(body: { repo?: unknown, folder?: unknown }): Promise<{ id: string, unchanged: boolean, themes: CrewThemes }> {
@@ -152,10 +160,10 @@ export async function installCrewTheme(body: { repo?: unknown, folder?: unknown 
     rmSync(fresh, { recursive: true, force: true })
     rmSync(old, { recursive: true, force: true })
     mkdirSync(fresh, { recursive: true })
-    for (const name of ['theme.json', manifest.captain, manifest.helper, ...Object.values(manifest.sounds)]) if (name) writeFileSync(join(fresh, name), files[name]!)
+    for (const name of ['theme.json', manifest.captain, manifest.helper, ...Object.values(manifest.sounds)]) if (name) writeFileSync(join(fresh, name), name === 'theme.json' ? JSON.stringify(manifest) : files[name]!) // what was checked, not what came
     writeFileSync(join(fresh, 'installed.json'), JSON.stringify({ repo, folder, commit, version: Date.now().toString(36), warnings } satisfies Installed))
-    if (existsSync(dir)) renameSync(dir, old)
-    try { renameSync(fresh, dir) } catch (e) { if (existsSync(old)) renameSync(old, dir); throw e }
+    if (existsSync(dir)) await move(dir, old)
+    try { await move(fresh, dir) } catch (e) { if (existsSync(old)) await move(old, dir); throw e }
     rmSync(old, { recursive: true, force: true })
     return { id, unchanged: false, themes: crewThemes() }
   } finally { busy = false }

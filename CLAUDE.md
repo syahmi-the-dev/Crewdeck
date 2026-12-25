@@ -201,7 +201,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
   through `git()` in `server/utils/git.ts`; Claude Code only by `claudeExe()`, no shell; programs get `childEnv()`; a path from
   outside goes through `codePath()` before it is touched. An inline script or an outside address on the page is blocked by its CSP.
 - Every text on screen goes through `tr()`/`trn()` with the text written out (ADR 0038, docs/how-to/translate-crewdeck.md); outside a component as a getter. What the server writes: English there, listed in `shared/serverTexts.ts`. After new texts: `node scripts/i18n.mjs --write`, then translate them in `app/locales/`.
-- Crew themes (ADR 0037) are data only, never code: whatever a theme brings goes through `checkCrewTheme()` (`shared/crewTheme.ts`) before it is kept.
+- Crew themes (ADR 0037) are data only, never code: whatever a theme brings goes through `checkCrewTheme()` (`shared/crewTheme.ts`) before it is kept, and three.js gets only the file `checkGlb()` rebuilt (`clean`, ADR 0039), never the maker's.
 - An approval carries the hash of the whole request as shown (`approvalInput.ts`, ADR 0035). Never approve from the masked copy.
 - The hook must never block or break Claude: async, short timeout, spool on failure, `exit 0`.
   Only exceptions: PermissionRequest waits, and only while remote approval is on; PreToolUse `--gate` (opt-in `--stop`)

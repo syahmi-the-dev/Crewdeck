@@ -39,7 +39,10 @@ themes. GitHub sees the IP address and the names of those themes.
 
 A click on Install or Update of a Crew theme (the robot button in the top bar) downloads that theme from GitHub (`api.github.com` and
 `raw.githubusercontent.com`). GitHub sees the IP address and which theme; nothing is sent about you or your sessions. A theme is
-data, checked before it is kept, and nothing in it can run ([ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)).
+data, checked before it is kept, and nothing in it can run ([ADR 0037](decisions/0037-crew-themes-are-data-from-github.md)). The 3D reader never
+gets the maker's file: it gets a new one, built from only the fields Crewdeck knows, each of them checked, and checked again each time it
+is loaded. A theme that freezes the page twice in a row is replaced by the robots
+([ADR 0039](decisions/0039-a-crew-theme-is-rebuilt-before-it-is-read.md)).
 
 ## Guards on the API
 

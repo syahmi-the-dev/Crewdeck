@@ -2,6 +2,7 @@
 // The robot button in the top bar: who acts for main agents and for subagents, the installed themes, the theme list, and adding one
 // from a GitHub address or a folder (useCrewThemes). Saved at once.
 import { CREW_RANDOM, type CrewTheme } from '#shared/crewTheme'
+import { forgiveTheme, themeTrouble } from '~/lib/themeGuard'
 
 const { data, load, choose, remove, install } = useCrewThemes()
 const toast = useToast()
@@ -66,6 +67,7 @@ async function addFolder() {
     if (path) await add({ folder: path }, 'folder')
   })
 }
+function retry(id: string) { forgiveTheme(id); load().catch(fail) }
 const again = (t: CrewTheme) => add(t.repo ? { repo: t.repo } : { folder: t.folder! }, t.id)
 const used = (id: string) => [data.value.current.captain === id && tr('Main agents'), data.value.current.bolt === id && tr('Subagents')].filter(Boolean).join(' + ')
 // Search over both grids, once there is something to search.
@@ -109,6 +111,10 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [nu
             <span v-if="used(t?.id ?? '')" class="inline-block rounded-md px-1.5 py-0.5 text-[11px] bg-[var(--obs-accent-soft)] text-[var(--obs-accent-ink)]">{{ used(t?.id ?? '') }}</span>
             <p v-if="!t" class="text-muted">{{ tr('Come with Crewdeck.') }}</p>
             <template v-else>
+              <p v-if="themeTrouble[t.id]" role="alert" class="text-red-700 dark:text-red-400">
+                {{ themeTrouble[t.id] === 'stopped' ? tr('It stopped the page twice, so the Robot is shown instead.') : tr('It could not be shown, so the Robot is shown instead.') }}
+                <button type="button" class="underline cursor-pointer" @click="retry(t.id)">{{ tr('Try again') }}</button>
+              </p>
               <p v-if="t.description" class="text-muted line-clamp-2" :title="t.description">{{ t.description }}</p>
               <p class="truncate text-dimmed">{{ tr('By {author}', { author: t.author }) }} · {{ t.licence }}</p>
               <p class="truncate text-dimmed"><a v-if="t.repo" :href="`https://github.com/${t.repo}/tree/${t.commit}`" target="_blank" rel="noopener noreferrer" class="underline" :title="t.repo">{{ t.repo }}</a><span v-else class="font-mono" :title="t.folder ?? ''">{{ t.folder }}</span></p>

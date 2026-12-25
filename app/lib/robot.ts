@@ -12,6 +12,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { blend, fullPose, movesOf } from './robotMoves'
 import type { Eye, Move, Pose, RobotKind } from './robotMoves'
 import { loadPuppet, type Puppet, type PuppetMove } from './crewPuppet'
+import { themeBroken, themeWorks, tryTheme } from './themeGuard'
 import type { CrewTheme } from '#shared/crewTheme'
 
 const TAU = Math.PI * 2
@@ -625,10 +626,15 @@ function createStage() {
       const f = still || !a.from ? 1 : Math.min(1, (now - a.since) / FADE)
       if (a.puppet && a.act) {
         const t = now - a.since
-        a.puppet.pose(still ? { move: a.act.move, t: a.act.move.length / 2 } : { move: a.act.move, t }, f < 1 ? a.act.from : null, f, a.state, tint.copy(a.tintFrom).lerp(a.tint, f), a.color)
-        a.puppet.root.visible = true
-        renderer.render(scene, camera)
-        a.puppet.root.visible = false
+        const puppet = a.puppet
+        try {
+          puppet.pose(still ? { move: a.act.move, t: a.act.move.length / 2 } : { move: a.act.move, t }, f < 1 ? a.act.from : null, f, a.state, tint.copy(a.tintFrom).lerp(a.tint, f), a.color)
+          puppet.root.visible = true
+          renderer.render(scene, camera)
+          const theme = a.theme!
+          if (!shown.has(theme)) { shown.add(theme); setTimeout(() => themeWorks(theme), 3000) }
+        } catch (err) { noTheme(a, a.theme!, err) } // one bad character must not stop the others
+        puppet.root.visible = false
         return
       }
       const rig = rigs[a.kind]
@@ -651,7 +657,16 @@ function createStage() {
 
   // One character per theme and kind, posed again for each agent, like the robots.
   const puppets = new Map<string, Promise<Puppet>>()
+  const shown = new WeakSet<CrewTheme>()
+  /** The robot instead. */
+  function noTheme(a: Actor, theme: CrewTheme, err: unknown) {
+    console.warn(`[crew theme] ${theme.name} could not be shown:`, err)
+    themeBroken(theme)
+    puppets.delete(`${theme.id} ${theme.version} ${a.kind}`)
+    if (a.theme === theme) setTheme(a, null)
+  }
   function setTheme(a: Actor, theme: CrewTheme | null) {
+    if (theme && !tryTheme(theme)) theme = null
     a.theme = theme
     a.puppet = a.act = a.from = null
     a.since = 0
@@ -664,11 +679,7 @@ function createStage() {
     }
     puppets.get(key)!.then((p) => {
       if (a.theme === theme) { a.puppet = p; a.since = 0; a.dirty = true }
-    }, (err) => {
-      console.warn(`[crew theme] ${theme.name} could not be shown:`, err)
-      puppets.delete(key)
-      if (a.theme === theme) setTheme(a, null) // the robot instead
-    })
+    }, err => noTheme(a, theme!, err))
   }
 
   return {

@@ -5,6 +5,7 @@ Changes you will notice, newest first. Settings → General → What's new shows
 ## 0.2.0 (25 December 2026)
 
 - **Crew themes.** Other 3D characters in place of the robots, for main agents and subagents, or a random mix. The robot button in the top bar lists them: Happy Cat, Mad Goose, Smooth Agent. You can make your own.
+- **Safer Crew themes.** A theme is taken apart, checked and rebuilt before it is shown, and one that freezes the page twice is replaced by the robots.
 - **Languages.** English, Bahasa Indonesia, Bahasa Melayu and Simplified Chinese (Settings → General), for the screens, the activity lines, errors and desktop notifications.
 - **The crew cards** show how full each chat's context window is, beside its tokens.
 - **Your own colours.** Background, accent, buttons, and the fill and border of every status (Settings → Colours).

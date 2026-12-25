@@ -3,7 +3,7 @@
 import { AnimationMixer, Box3, Color, Group, LoadingManager, LoopOnce, MathUtils, Mesh, MeshToonMaterial, SkinnedMesh, Vector3 } from 'three'
 import type { AnimationAction, AnimationClip, Material, MeshStandardMaterial, Object3D } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { CREW_FALLBACK, type CrewState, type CrewTheme } from '#shared/crewTheme'
+import { checkGlb, CREW_FALLBACK, type CrewState, type CrewTheme } from '#shared/crewTheme'
 import { outline, tones } from './robot'
 
 /** `clip` null: Crewdeck moves the whole character. `length` in seconds, 0 = no end. */
@@ -36,10 +36,13 @@ export async function loadPuppet(theme: CrewTheme, kind: 'captain' | 'bolt'): Pr
   const view = helper ? theme.helperView : theme.view
   const res = await fetch(`/api/crew-themes/${encodeURIComponent(theme.id)}/${encodeURIComponent(file)}?v=${theme.version}`)
   if (!res.ok) throw new Error(`the file did not load (${res.status})`)
+  // Checked again, here too: it may have been installed by an older Crewdeck or changed since. The reader gets only the rebuilt file.
+  const { clean, problems } = checkGlb(file, new Uint8Array(await res.arrayBuffer()))
+  if (!clean) throw new Error(problems.join('; '))
   // Everything is inside the file: nothing else is fetched.
   const manager = new LoadingManager()
   manager.setURLModifier(url => (url.startsWith('blob:') ? url : 'data:,'))
-  const gltf = await new GLTFLoader(manager).parseAsync(await res.arrayBuffer(), '')
+  const gltf = await new GLTFLoader(manager).parseAsync(clean.buffer as ArrayBuffer, '')
   const model = gltf.scene as Object3D
 
   const tinted: { color: Color }[] = []
