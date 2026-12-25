@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Navbar: shows only when Crewdeck itself needs you: a newer version is online, one is being installed, or it is in and
-// the page or the app must be opened again. Always mounted, so it also polls the server's state for Settings → General
+// Navbar: shows only when Crewdeck itself needs you: a newer version is online, one is being installed, it is in and
+// the page or the app must be opened again, or the install file must run again. Always mounted, so it also polls the server's state for Settings → General
 // (ServerRestart.vue): once a minute, every 1.5 s while the server builds or restarts.
 import type { ServerState } from '#shared/types'
 
@@ -35,6 +35,7 @@ const show = computed(() => {
   if (busy.value) return { label: r.value!.kind === 'update' ? tr('Updating…') : tr('Rebuilding…'), title: tr('Show the progress'), click: open }
   if (r.value?.update.commits.length && !r.value.update.blocked) return { label: tr('Update'), title: tr('A newer Crewdeck is available: see what changed'), click: open }
   if (r.value?.available && r.value.relaunch) return { label: tr('Reopen to finish'), title: tr('Close Crewdeck and open it again to finish the update'), click: open }
+  if (r.value?.available && r.value.reinstall) return { label: tr('Run {file} again', { file: r.value.reinstall }), title: tr('The Claude Code hook is from another version: see what to do'), click: open }
   return null
 })
 </script>

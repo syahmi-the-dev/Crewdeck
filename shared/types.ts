@@ -331,6 +331,8 @@ export interface ServerState {
   startedAt: number
   hostChats: boolean
   relaunch: boolean
+  /** The Claude Code hook on this computer is not this version's: the install file to run again. null = it is fine. */
+  reinstall: string | null
   kind: 'rebuild' | 'update'
   state: 'idle' | 'building' | 'restarting' | 'failed'
   since: number

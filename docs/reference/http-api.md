@@ -108,7 +108,7 @@ Any new endpoint that controls Claude must use `requireDashboardOrigin`. See
 | `GET /api/health` | read | Health check. |
 | `GET /api/hello?nonce=` | read | "Is this Crewdeck?" → `{name, hook, dashboard}`: HMAC-SHA256 of `hook:<nonce>` with the hook token and of `dashboard:<nonce>` with the dashboard key; `null` without that secret or for a nonce that is not 32 to 64 hex characters. |
 | `POST /api/ticket` | header `x-crewdeck-key` | The launcher asks for a ticket that signs a browser in once → `{ticket}`. |
-| `GET /api/server/restart` | read | `{available, startedAt, hostChats, relaunch, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
+| `GET /api/server/restart` | read | `{available, startedAt, hostChats, relaunch, reinstall, kind: rebuild/update, state: idle/building/restarting/failed, since, error, log, update}` (`ServerState`). `log`: the output's last 4 000 characters. `reinstall`: the install file to run again when the installed hook is not this version's, else null. `startedAt`: when this server process started; the page reloads when it changes. `relaunch`: the launcher or chat host changed since it started. `update`: `{checkedAt, commits: [{short, date, subject}], target, blocked, error}` from the last check (at most 50 commits). |
 
 ## Dashboard state changes
 

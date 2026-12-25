@@ -3,7 +3,9 @@
 // about 2 s offline. New Chats keep running on the chat host meanwhile. Only under the launcher (OBSERVER_LAUNCHER).
 // Settings → Updates → Update does the same after getting the new version (scripts/setup.mjs update --in-app).
 import { spawn } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { ServerState } from '#shared/types'
 
 export const RESTART_CODE = 75
@@ -11,7 +13,7 @@ const startedAt = Date.now()
 const s: Pick<ServerState, 'kind' | 'state' | 'since' | 'error' | 'log'> = { kind: 'rebuild', state: 'idle', since: 0, error: null, log: '' }
 
 export function restartState(): ServerState {
-  return { available: !!process.env.OBSERVER_LAUNCHER, startedAt, hostChats: usesHost(), relaunch: launcherChanged(), ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
+  return { available: !!process.env.OBSERVER_LAUNCHER, startedAt, hostChats: usesHost(), relaunch: launcherChanged(), reinstall: oldHook() ? (process.platform === 'win32' ? 'install.cmd' : 'install.command') : null, ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
 }
 
 /** The launcher and the chat host keep running through a restart: did their files change since they started? */
@@ -20,6 +22,15 @@ function launcherChanged() {
   return !!started && ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'tray.mjs', 'tray.ps1'].some((f) => {
     try { return statSync(`scripts/${f}`).mtimeMs > started } catch { return false }
   })
+}
+
+/** Is the installed Claude Code hook another version than ours? Update renews it; a git pull by hand, or a window closed during an
+ *  update, does not. The hook of another copy (its own port) is not ours to judge. Git may have changed the line ends. */
+export function oldHook(root = process.cwd(), home = homedir(), port = process.env.OBSERVER_PORT || '4317') {
+  const read = (...path: string[]) => { try { return readFileSync(join(...path), 'utf8').replace(/\r/g, '') } catch { return null } }
+  const ours = read(root, 'hooks', 'hook.mjs')
+  const reportsTo = /127\.0\.0\.1:(\d+)/.exec(read(home, '.the-observer', 'config.json') ?? '')?.[1]
+  return ours !== null && (!reportsTo || reportsTo === port) && read(home, '.the-observer', 'hook.mjs') !== ours
 }
 
 export function requireLauncher() {

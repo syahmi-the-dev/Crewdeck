@@ -17,6 +17,7 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **An icon beside the Windows clock** shows how many chats need you, without a sound. Click it to bring Crewdeck to the front (Settings → Alerts turns it off).
 - **Sounds** when a chat needs approval, finishes or fails (off; turn them on in the Crew theme window). A theme can bring its own.
 - **Long permission requests** fold, so the buttons stay in view.
+- **A notice when the install file must run again**, because the Claude Code hook on your computer is from another version.
 - **Settings:** Reset this section, the version number, and this list.
 - The Graph view is gone.
 

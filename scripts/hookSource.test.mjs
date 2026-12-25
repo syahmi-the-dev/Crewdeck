@@ -1,11 +1,13 @@
 // Which program a session runs in, from the environment the hook gets (detectSource() in hooks/hook.mjs). The real hook
-// runs from a throwaway folder with no server, so the event lands in its spool file.
+// runs from a throwaway folder with no server, so the event lands in its spool file. Also: when the page asks to run the
+// install file again (oldHook() in server/utils/restart.ts).
 // Run: node scripts/hookSource.test.mjs   (part of npm test)
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createJiti } from 'jiti'
 
 const dir = mkdtempSync(join(tmpdir(), 'obs-source-'))
 copyFileSync(resolve(import.meta.dirname, '../hooks/hook.mjs'), join(dir, 'hook.mjs'))
@@ -31,5 +33,23 @@ const cases = [
 ]
 try {
   for (const [name, env, want] of cases) assert.equal(sourceOf(env), want, name)
+
+  const { oldHook } = await createJiti(resolve(import.meta.dirname, '../x.mjs')).import(resolve(import.meta.dirname, '../server/utils/restart.ts'))
+  const [root, home] = [join(dir, 'copy'), join(dir, 'home')]
+  mkdirSync(join(root, 'hooks'), { recursive: true })
+  mkdirSync(join(home, '.the-observer'), { recursive: true })
+  const old = (installed, port = 4317) => {
+    if (installed === null) rmSync(join(home, '.the-observer', 'hook.mjs'), { force: true })
+    else writeFileSync(join(home, '.the-observer', 'hook.mjs'), installed)
+    writeFileSync(join(home, '.the-observer', 'config.json'), JSON.stringify({ url: `http://127.0.0.1:${port}/api/events` }))
+    return oldHook(root, home, '4317')
+  }
+  assert.equal(old('one\n'), false, 'no hook in this folder: nothing to compare')
+  writeFileSync(join(root, 'hooks', 'hook.mjs'), 'one\n')
+  assert.equal(old('one\n'), false, 'the same hook')
+  assert.equal(old('one\r\n'), false, 'only the line ends differ')
+  assert.equal(old('zero\n'), true, 'another version')
+  assert.equal(old('zero\n', 4400), false, 'the hook of another copy')
+  assert.equal(old(null), true, 'no hook installed')
 } finally { rmSync(dir, { recursive: true, force: true }) }
 console.log('hookSource: ok')

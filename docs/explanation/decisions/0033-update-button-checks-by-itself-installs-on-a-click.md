@@ -40,7 +40,8 @@ Option 3, with the setup script doing the work.
 - A change to `scripts/desk.mjs`, `scripts/deskHost.mjs` or `scripts/paths.mjs` is not loaded by the restart. The server
   compares their change time with the launcher's start, and the page asks to close and open Crewdeck.
 - If the window is closed during an update, the next start finishes it: the launcher rebuilds when the source is newer,
-  and now installs the packages first when their install was cut short. A changed hook then waits for the next update.
+  and now installs the packages first when their install was cut short. A changed hook is not installed then: the server compares
+  the installed `hook.mjs` with its own, and the page asks to run the install file again (added 2026-12-25; also after a `git pull` by hand).
 - After a failed update the next start rebuilds once (about a minute), because the files that were put back are new.
 - A private repository needs Git access on each computer. A copy that did not come from `git clone` can't update itself.
 - The `update` file stays, for when Crewdeck does not start.

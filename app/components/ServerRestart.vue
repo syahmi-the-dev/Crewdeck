@@ -48,6 +48,7 @@ const updateLine = computed(() => {
         </div>
         <p v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</p>
         <p v-if="r.relaunch && !busy" class="text-xs text-warning">{{ tr('Close Crewdeck and open it again to load its new launcher. That ends running New Chats.') }}</p>
+        <p v-if="r.reinstall && !busy" class="text-xs text-warning">{{ tr('The Claude Code hook on this computer is from another version, so sessions may be shown wrongly. Close Crewdeck, then run {file} in its folder.', { file: r.reinstall }) }}</p>
         <p v-if="r.update.blocked" class="text-xs text-warning">{{ trServer(r.update.blocked) }}</p>
         <p v-if="r.update.error" class="text-xs text-error">{{ trServer(r.update.error) }}</p>
         <ul v-if="r.update.commits.length" class="max-h-40 overflow-auto rounded-md bg-elevated p-2 text-xs space-y-1" tabindex="0" :aria-label="tr('New changes')">
