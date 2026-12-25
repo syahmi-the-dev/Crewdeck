@@ -240,17 +240,54 @@ async function activate(t: Tab, lines?: { from: number | null, to: number | null
   // Gone or unreadable: the tab goes (load said why). Not when another tab was clicked meanwhile.
   if (loadSeq === seqAt) tabs.value = tabs.value.filter(x => x !== t)
 }
-function closeTab(t: Tab) {
-  const name = t.path.split(/[\\/]/).pop()
-  if (tabDirty(t) && !window.confirm(tr('Discard your unsaved changes to {name}?', { name }))) return
-  const i = tabs.value.indexOf(t)
-  tabs.value = tabs.value.filter(x => x !== t)
-  if (t.key !== activeKey.value) return
+const closeTab = (t: Tab) => closeTabs([t])
+/** Closes these tabs, asking once when some have unsaved edits. When the one shown goes, `show` or its neighbour comes. */
+function closeTabs(list: Tab[], show?: Tab) {
+  const gone = new Set(list.map(t => t.key))
+  const unsaved = list.filter(tabDirty)
+  const name = unsaved[0]?.path.split(/[\\/]/).pop() ?? ''
+  if (unsaved.length && !window.confirm(unsaved.length === 1 ? tr('Discard your unsaved changes to {name}?', { name }) : tr('Discard your unsaved changes to {n} files?', { n: unsaved.length }))) return
+  const i = tabs.value.findIndex(t => t.key === activeKey.value)
+  const stays = (t: Tab) => !gone.has(t.key)
+  const next = show ?? tabs.value.slice(i + 1).find(stays) ?? tabs.value.slice(0, Math.max(i, 0)).findLast(stays)
+  tabs.value = tabs.value.filter(stays)
+  if (!activeKey.value || !gone.has(activeKey.value)) return
   activeKey.value = null
   dirty.value = false
-  const next = tabs.value[i] ?? tabs.value[i - 1]
   if (next) { activate(next); return }
   clearShown()
+}
+// Right-click on a tab (on the empty strip: only Close all).
+const menuTab = shallowRef<Tab | null>(null)
+const tabMenu = computed(() => {
+  const all = { label: tr('Close all'), disabled: !tabs.value.length, onSelect: () => closeTabs(tabs.value) }
+  const t = tabs.value.find(x => x.key === menuTab.value?.key)
+  if (!t) return [[all]]
+  const at = t.diff?.abs ?? t.path
+  const path = /^[a-z]:\//i.test(at) ? at.replace(/\//g, '\\') : at // as Windows writes it
+  const base = norm(state.value.root).replace(/\/+$/, '') + '/'
+  const inside = base.length > 1 && norm(path).toLowerCase().startsWith(base.toLowerCase())
+  const i = tabs.value.indexOf(t)
+  const right = tabs.value.slice(i + 1)
+  const others = tabs.value.filter(x => x !== t)
+  return [
+    [
+      { label: tr('Copy path'), icon: 'i-lucide-copy', onSelect: () => copyText(path, tr('Path copied')) },
+      ...(inside ? [{ label: tr('Copy relative path'), icon: 'i-lucide-copy', onSelect: () => copyText(norm(path).slice(base.length), tr('Path copied')) }] : []),
+      { label: tr('Show in {app}', { app: fileManager }), icon: 'i-lucide-folder-open', onSelect: () => reveal(path) }
+    ],
+    [
+      { label: tr('Close'), onSelect: () => closeTab(t) },
+      { label: tr('Close others'), disabled: !others.length, onSelect: () => closeTabs(others, t) },
+      { label: tr('Close to the right'), disabled: !right.length, onSelect: () => closeTabs(right, t) },
+      all
+    ]
+  ]
+})
+async function reveal(path: string) {
+  try { await $fetch('/api/gallery/open', { method: 'POST', body: { path, reveal: true } }) } catch (e: any) {
+    toast.add({ title: tr('Not shown in {app}', { app: fileManager }), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
+  }
 }
 /** Nothing open (the last tab closed, or another folder with no tabs). */
 function clearShown() {
@@ -624,27 +661,33 @@ const rangeLabel = computed(() => {
         </div>
       </header>
 
-      <div v-if="tabs.length" class="obs-code-tabs shrink-0 flex items-end overflow-x-auto border-b obs-border obs-surface-2" role="tablist" :aria-label="tr('Open files')">
-        <div
-          v-for="t in tabs" :key="t.key" role="tab" :aria-selected="t.key === activeKey" tabindex="0"
-          class="group relative shrink-0 flex items-center gap-1 h-8 max-w-56 pl-2 pr-1 border-r obs-border cursor-pointer select-none text-[12px]"
-          :class="t.key === activeKey ? 'bg-[var(--obs-surface)] text-highlighted' : 'text-muted hover:text-default hover:bg-elevated/50'"
-          :title="t.diff ? tr('Changes · {label} · {path}', { label: t.diff.label, path: t.diff.path }) : t.path"
-          @click="activate(t)" @keydown.enter.prevent="activate(t)" @mousedown.middle.prevent @auxclick.middle.prevent="closeTab(t)"
-        >
-          <span v-if="t.key === activeKey" class="absolute inset-x-0 top-0 h-0.5 bg-[var(--obs-accent)]" aria-hidden="true" />
-          <UIcon :name="t.diff ? 'i-lucide-file-diff' : 'i-lucide-file-code-2'" class="size-3.5 shrink-0 text-dimmed" />
-          <span class="truncate font-mono" :class="t.diff && 'italic'">{{ tabLabel(t).name }}</span>
-          <span v-if="tabLabel(t).dir" class="truncate text-dimmed text-[11px]">{{ tabLabel(t).dir }}</span>
-          <button
-            type="button" class="relative size-4 shrink-0 grid place-items-center rounded-sm hover:bg-accented"
-            :title="tr('Close ({key} · middle-click)', { key: formatCombo(hotkeys.closeTab) })" :aria-label="tr('Close {name}', { name: tabLabel(t).name })" @click.stop="closeTab(t)"
+      <UContextMenu v-if="tabs.length" :items="tabMenu" size="sm" :ui="{ content: 'z-50 min-w-48' }">
+        <div class="obs-code-tabs shrink-0 flex items-end overflow-x-auto border-b obs-border obs-surface-2" role="tablist" :aria-label="tr('Open files')" @contextmenu.capture="menuTab = null">
+          <UTooltip
+            v-for="t in tabs" :key="t.key" :delay-duration="300" :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'z-50 h-auto max-w-xl py-1', text: 'whitespace-normal break-all font-mono' }"
+            :text="t.diff ? tr('Changes · {label} · {path}', { label: t.diff.label, path: t.diff.path }) : t.path"
           >
-            <span v-if="tabDirty(t)" class="obs-dot bg-amber-500 group-hover:hidden" :aria-label="tr('Unsaved changes')" />
-            <UIcon name="i-lucide-x" class="size-3" :class="tabDirty(t) ? 'hidden group-hover:block' : t.key === activeKey ? '' : 'opacity-0 group-hover:opacity-100'" />
-          </button>
+            <div
+              role="tab" :aria-selected="t.key === activeKey" tabindex="0"
+              class="group relative shrink-0 flex items-center gap-1 h-8 max-w-56 pl-2 pr-1 border-r obs-border cursor-pointer select-none text-[12px]"
+              :class="t.key === activeKey ? 'bg-[var(--obs-surface)] text-highlighted' : 'text-muted hover:text-default hover:bg-elevated/50'"
+              @contextmenu="menuTab = t" @click="activate(t)" @keydown.enter.prevent="activate(t)" @mousedown.middle.prevent @auxclick.middle.prevent="closeTab(t)"
+            >
+              <span v-if="t.key === activeKey" class="absolute inset-x-0 top-0 h-0.5 bg-[var(--obs-accent)]" aria-hidden="true" />
+              <UIcon :name="t.diff ? 'i-lucide-file-diff' : 'i-lucide-file-code-2'" class="size-3.5 shrink-0 text-dimmed" />
+              <span class="truncate font-mono" :class="t.diff && 'italic'">{{ tabLabel(t).name }}</span>
+              <span v-if="tabLabel(t).dir" class="truncate text-dimmed text-[11px]">{{ tabLabel(t).dir }}</span>
+              <button
+                type="button" class="relative size-4 shrink-0 grid place-items-center rounded-sm hover:bg-accented"
+                :title="tr('Close ({key} · middle-click)', { key: formatCombo(hotkeys.closeTab) })" :aria-label="tr('Close {name}', { name: tabLabel(t).name })" @click.stop="closeTab(t)"
+              >
+                <span v-if="tabDirty(t)" class="obs-dot bg-amber-500 group-hover:hidden" :aria-label="tr('Unsaved changes')" />
+                <UIcon name="i-lucide-x" class="size-3" :class="tabDirty(t) ? 'hidden group-hover:block' : t.key === activeKey ? '' : 'opacity-0 group-hover:opacity-100'" />
+              </button>
+            </div>
+          </UTooltip>
         </div>
-      </div>
+      </UContextMenu>
 
       <div v-if="banner" class="shrink-0 flex items-center gap-2 px-3 py-1.5 text-[12.5px] border-b obs-border bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
         <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />

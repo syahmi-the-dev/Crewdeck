@@ -241,7 +241,8 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
                                     A .md file opens rendered (`Markdown.vue`; links resolve from the file's folder), "Show code" switches to
                                     the editor; a request with lines opens in code. Owner's request 2026-12-18.
                                     Tabs under the header (VS Code-like): one per opened file + one reused "Changes" tab for git diffs; click,
-                                    middle-click/× closes, Alt+PageDown/PageUp/W; switching keeps a tab's unsaved text (in memory, not its undo),
+                                    middle-click/× closes, Alt+PageDown/PageUp/W; hover shows the full path, right-click a menu (copy path, copy relative
+                                    path, show in Explorer/Finder, close, others, to the right, all; asks once for unsaved edits); switching keeps a tab's unsaved text (in memory, not its undo),
                                     lines, code/preview and scroll; only closing a dirty tab asks; max 12 (least recently used clean one closes);
                                     per root folder (the active session's), paths + positions in localStorage `obs-code-tabs`. Closing the panel only hides it.
                                     Left rail: Files / Git / Search (`obs-code-mode`). Search (`CodeSearch.vue`, Ctrl+Shift+F, prefilled with a one-line selection):
