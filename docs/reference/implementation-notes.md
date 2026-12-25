@@ -283,7 +283,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/CodePalette.vue        the code panel's VS Code-like picker: files (`/api/code/files`, fuzzy, name matches first) and
                                     symbols (`app/utils/symbols.ts`: per-line patterns, no language server)
   components/CommandMenu.vue        the "/" commands-and-skills list (composables/useCommandPicker.ts), reply box and New Chat
-  components/CrewView.vue           crew view (Live default): session cards with a robot per agent, animated by status
+  components/CrewView.vue           crew view (Live default): session cards with a robot per agent, animated by status; an Ultracode badge under the model while it is on in a running New Chat
   components/CrewBot.vue            one Crew robot (a still icon without WebGL): a 2D canvas filled by the shared stage in lib/robot.ts (three.js, drawn from code,
                                     cartoon shading; the ink outline is each shape drawn again from inside, moved outwards):
                                     one WebGL renderer for all robots (browsers allow ~16 contexts), a cell each, copied over;

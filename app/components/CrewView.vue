@@ -74,10 +74,12 @@ const cards = computed(() => props.sessions.map((s) => {
     ><!-- Not .obs-card: its unlayered border colour would beat the status ring class. The outline matches the robot circle. -->
       <!-- Keyboard highlight: outside the accent outline and its glow, under the profile circle (drawn later). -->
       <span v-if="c.s.id === highlightId" class="pointer-events-none absolute -inset-2.5 rounded-lg border-2 border-dashed border-[var(--ui-text-highlighted)]" aria-hidden="true" />
-      <!-- Top corners, beside the profile circle: model + effort (left), project and source (right). -->
+      <!-- Top corners, beside the profile circle: model + effort and Ultracode while it is on (left), project and source (right). -->
       <div class="absolute top-2 inset-x-2 flex justify-between items-start gap-2 text-[11px]">
-        <span v-if="c.modelEffort" class="max-w-[calc(50%-64px)] truncate rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-toned" :title="c.modelEffort">{{ c.modelEffort }}</span>
-        <span v-else />
+        <span class="max-w-[calc(50%-64px)] flex flex-col items-start gap-1">
+          <span v-if="c.modelEffort" class="max-w-full truncate rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-toned" :title="c.modelEffort">{{ c.modelEffort }}</span>
+          <span v-if="c.s.desk?.alive && c.s.desk.ultracode" class="max-w-full truncate rounded-md border border-violet-300 dark:border-violet-800 bg-violet-100 dark:bg-violet-500/15 px-1.5 py-0.5 text-violet-800 dark:text-violet-300">Ultracode</span>
+        </span>
         <span class="max-w-[calc(50%-64px)] flex flex-col items-end gap-1">
           <span class="max-w-full truncate rounded-md border px-1.5 py-0.5 font-medium" v-bind="projectBadge(c.s.projectColor)" :title="c.s.projectPath">{{ titleCase(c.s.projectName) }}</span>
           <span class="max-w-full flex items-center gap-1">
