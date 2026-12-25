@@ -83,7 +83,12 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum' 0; -webkit-font-smoothing: 
 
 @keyframes obs-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
 @keyframes obs-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+/* The Ko-fi link in Settings: glows softly, and its cup wiggles now and then. Still while pointed at. */
+@keyframes obs-glow { 0%, 100% { filter: brightness(1); box-shadow: 0 0 0 0 rgb(114 164 242 / 0) } 50% { filter: brightness(1.18); box-shadow: 0 0 12px 2px rgb(114 164 242 / .55) } }
+@keyframes obs-cup { 0%, 76%, 100% { transform: none } 80%, 88% { transform: translateY(-1px) rotate(-14deg) } 84%, 92% { transform: translateY(-1px) rotate(14deg) } }
 @media (prefers-reduced-motion: no-preference) {
+  .obs-kofi:not(:hover) { animation: obs-glow 2.4s ease-in-out infinite; }
+  .obs-kofi:not(:hover) .obs-kofi-cup { animation: obs-cup 4.8s ease-in-out infinite; }
   .obs-pulse { animation: obs-pulse 1.6s ease-in-out infinite; }
   .obs-enter { animation: obs-in .25s ease-out; }
   .obs-transition { transition: border-color .3s, background-color .3s, color .3s; }
