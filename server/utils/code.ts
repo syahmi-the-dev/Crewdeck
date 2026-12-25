@@ -93,6 +93,27 @@ export function writeCode(path: string, content: unknown, baseHash: unknown, opt
   return { hash: hashOf(buf), mtime: st.mtimeMs, size: st.size }
 }
 
+/** A file named without its folder ("posts.txt"): in the project's folder, else where the project's chats last wrote
+ *  files (the file itself, then one beside those files). Null when it is in none of them. */
+export function findNamed(rootIn: unknown, refIn: unknown): string | null {
+  const root = codePath(rootIn)
+  const ref = String(refIn ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '')
+  if (!ref || ref.length > 300 || isAbsolute(ref) || ref.includes(':')) return null
+  const file = (p: string) => { try { const f = codePath(p); return statSync(f).isFile() ? f : null } catch { return null } }
+  const here = file(join(root, ref))
+  if (here || ref.split('/').includes('..')) return here
+  const project = root.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  const written = (useDb().prepare(`SELECT f.path, MAX(f.ts) AS ts FROM files_changed f JOIN sessions s ON s.id = f.session_id
+    WHERE s.project_id = ? GROUP BY f.path ORDER BY ts DESC LIMIT 2000`).all(project) as { path: string }[]).map(r => r.path.replace(/\\/g, '/'))
+  const end = `/${ref.toLowerCase()}`
+  const folders = [...new Set(written.map(p => p.slice(0, p.lastIndexOf('/'))))].slice(0, 200)
+  for (const p of [...written.filter(p => p.toLowerCase().endsWith(end)), ...folders.map(d => `${d}/${ref}`)]) {
+    const f = file(p)
+    if (f) return f
+  }
+  return null
+}
+
 export interface TreeEntry { name: string, dir: boolean }
 /** One folder level for the tree (folders first), loaded as folders are opened. */
 export function listDir(path: string): TreeEntry[] {

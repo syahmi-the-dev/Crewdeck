@@ -441,6 +441,8 @@ function chromeByDefault(): boolean {
 // Asks the chat's Claude to rate what it asks approval for; ApprovalPrompt.vue shows it under the options. One line with
 // no double quote or %: it may pass through cmd.exe. Claude Code records the system prompt once per conversation.
 // Claude can't know what the dashboard draws (Markdown.vue).
+/** File names in the answer are links to the code panel, which can only guess the folder of a bare name. */
+const FILE_RULE = 'File paths in `backticks` are links the user can click here. When you tell the user about a file, picture or other attachment, write its full absolute path in backticks (never only its name), one path per pair of backticks.'
 const CHART_RULE = 'This chat draws ```mermaid blocks as diagrams (flowchart, sequence, gantt, pie, xychart, mindmap and others): use one when a picture explains it better than text.'
 const RISK_RULE = 'When you ask the user with AskUserQuestion to approve or choose an action, rate its risk (low, medium, high or very high) and set metadata.source to risk:<level>|<short reason>, for example risk:high|deletes 3 remote branches. Crewdeck shows it under the options.'
 
@@ -464,7 +466,7 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   if (effort) args.push('--effort', effort)
   if (chromeByDefault()) args.push('--chrome')
   const nextStep = nextStepArgs()
-  args.push(...nextStep, '--append-system-prompt', [CHART_RULE, RISK_RULE, ...(nextStep.length ? [NEXT_STEP_RULE] : [])].join(' '))
+  args.push(...nextStep, '--append-system-prompt', [CHART_RULE, FILE_RULE, RISK_RULE, ...(nextStep.length ? [NEXT_STEP_RULE] : [])].join(' '))
   const wt = resume ? null : worktrees.get(id)
   if (wt) args.push('--worktree', wt.name)
   const fork = resume ? null : forks.get(id)

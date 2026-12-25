@@ -152,9 +152,15 @@ function applyRange() {
 
 // A new request from the chat (or the tree): open that file at those lines. Same file: only move the highlight.
 async function openTarget() {
-  const t = state.value.target
+  let t = state.value.target
   if (!t) return
   await nextTick()
+  if (t.ref) {
+    const asked = state.value.seq
+    const found = await $fetch<{ path: string } | null>('/api/code/find', { query: { root: state.value.root, ref: t.ref } }).catch(() => null)
+    if (asked !== state.value.seq) return // another file was asked for meanwhile
+    if (found) t = { ...t, path: found.path }
+  }
   const same = file.value && norm(file.value.path).toLowerCase() === norm(t.path).toLowerCase()
   if (same) {
     if (t.from) showCode.value = true

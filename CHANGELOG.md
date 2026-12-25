@@ -17,6 +17,7 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **An icon beside the Windows clock** shows how many chats need you, without a sound. Click it to bring Crewdeck to the front (Settings → Alerts turns it off).
 - **Remote Control** says when its connection is lost, connects again once by itself, and has a Reconnect button. It stays on after Rewind.
 - **Chats that are still running** stay on the board after a day of quiet (Filter → Show idle sessions).
+- **Files in the chat are easier to open.** New Chats write full paths, pictures, videos and PDFs are links too, and a bare name also opens a file outside the chat's folder if Claude wrote files there.
 - **Sounds** when a chat needs approval, finishes or fails (off; turn them on in the Crew theme window). A theme can bring its own.
 - **History** no longer lists chats where nothing was asked, nor Crewdeck's own checks of your plan usage.
 - **Long permission requests** fold, so the buttons stay in view.
