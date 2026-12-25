@@ -41,12 +41,12 @@ const rows = computed(() => {
 
 <template>
   <span v-if="basic" class="inline-flex shrink-0 items-center gap-1.5 tnum" :class="tone" role="img" :aria-label="tr('Context {n}% full', { n: pct })" :title="title">
-    <span class="h-1.5 w-10 overflow-hidden rounded-full bg-accented"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
+    <span class="h-1.5 w-10 translate-y-px overflow-hidden rounded-full bg-accented"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
     {{ pct }}%
   </span>
   <UPopover v-else v-model:open="open" :content="{ align: 'end', side: 'top' }" :ui="{ content: 'rounded-xl' }">
     <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="tr('Context {n}% full', { n: pct })" :title="title">
-      <span class="h-2 w-7 overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
+      <span class="h-2 w-7 translate-y-px overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
       {{ pct }}%
     </button>
     <template #content>
