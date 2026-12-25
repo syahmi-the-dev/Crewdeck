@@ -56,6 +56,8 @@ export interface CrewTheme extends CrewManifest {
   repo: string | null
   folder: string | null
   commit: string | null
+  /** Tells two versions apart, 7 characters: of the GitHub commit, or of the files themselves for a folder. '' = a folder read before this was kept. */
+  hash: string
   warnings: string[]
 }
 /** An entry of crew-themes.json. Name and author can be left out: they follow from the address (`crewRepo`). */
@@ -79,7 +81,8 @@ export function crewDraw(who: string, ids: string[]): string {
 export interface CrewThemes {
   current: CrewChoice
   installed: CrewTheme[]
-  list: (CrewListEntry & { id: string, installed: boolean, update: boolean })[]
+  /** `installed`: exactly this version. An older one may be there too. */
+  list: (CrewListEntry & { id: string, installed: boolean })[]
 }
 
 const REPO_NAME = /^([A-Za-z0-9][A-Za-z0-9-]{0,38})\/crewdeck-theme-([a-z0-9]+(?:-[a-z0-9]+)*)$/

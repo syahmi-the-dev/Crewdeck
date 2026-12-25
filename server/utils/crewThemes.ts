@@ -1,13 +1,15 @@
 // Crew themes (ADR 0037): characters made by others, in place of the robots. Installed into <data folder>/crew-themes/<id>.
 // A theme is data: it is checked (shared/crewTheme.ts) before anything is kept, nothing in it runs, and nothing is
-// downloaded before a click; opening the window only asks GitHub for the stars. A new version replaces the old one only when it is good.
+// downloaded before a click; opening the window only asks GitHub for the stars. A new version from GitHub is kept beside the old one
+// (its commit is part of the id); a folder read again replaces itself, and only when it is good.
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { checkCrewTheme, checkManifest, crewRepo, CREW_LIMITS, CREW_RANDOM, type CrewListEntry, type CrewTheme, type CrewThemes } from '#shared/crewTheme'
 import shipped from '../../crew-themes.json'
 
-const ID = /^[a-z0-9][a-z0-9._-]{0,150}$/
+const ID = /^[a-z0-9][a-z0-9._@-]{0,150}$/
 const REPO = /^(?:https:\/\/github\.com\/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/
 const SHA = /^[0-9a-f]{40}$/
 const MAX = CREW_LIMITS.fileMb * 1048576
@@ -15,12 +17,13 @@ const MAX = CREW_LIMITS.fileMb * 1048576
 const root = () => join(dataDir(), 'crew-themes')
 const refuse = (statusMessage: string, problems: string[] = [], statusCode = 422) => createError({ statusCode, statusMessage, data: { problems } })
 const repoId = (repo: string) => repo.toLowerCase().replace('/', '--')
+const sameRepo = (t: CrewTheme, repo: string) => t.repo?.toLowerCase() === repo.toLowerCase()
 const themeList = () => (shipped.themes as (Partial<CrewListEntry> & Pick<CrewListEntry, 'repo' | 'commit'>)[]).flatMap((t): CrewListEntry[] => {
   const named = crewRepo(t.repo)
   return named && SHA.test(t.commit) ? [{ description: '', licence: '', ...named, ...t }] : []
 }).sort((a, b) => a.name.localeCompare(b.name))
 
-interface Installed { repo: string | null, folder: string | null, commit: string | null, version: string, warnings: string[] }
+interface Installed { repo: string | null, folder: string | null, commit: string | null, files?: string, version: string, warnings: string[] }
 
 function readInstalled(id: string): CrewTheme | null {
   try {
@@ -28,22 +31,19 @@ function readInstalled(id: string): CrewTheme | null {
     const about = JSON.parse(readFileSync(join(dir, 'installed.json'), 'utf8')) as Installed
     const { manifest } = checkManifest(readFileSync(join(dir, 'theme.json'), 'utf8'))
     if (!manifest || ![manifest.captain, manifest.helper].every(f => !f || existsSync(join(dir, f)))) return null
-    return { ...manifest, ...about, id }
+    return { ...manifest, ...about, id, hash: (about.commit ?? about.files ?? '').slice(0, 7) }
   } catch { return null }
 }
 
 export function crewThemes(): CrewThemes {
   const ids = existsSync(root()) ? readdirSync(root()).filter(n => ID.test(n)) : []
-  const installed = ids.map(readInstalled).filter((t): t is CrewTheme => !!t).sort((a, b) => a.name.localeCompare(b.name))
+  const installed = ids.map(readInstalled).filter((t): t is CrewTheme => !!t).sort((a, b) => a.name.localeCompare(b.name) || parseInt(b.version, 36) - parseInt(a.version, 36)) // of one theme the last installed first
   const have = (id: string) => (id === CREW_RANDOM || installed.some(t => t.id === id) ? id : '')
   const s = getSettings()
   return {
     current: { captain: have(s.crewTheme), bolt: have(s.crewSubagentTheme) },
     installed,
-    list: themeList().map((t) => {
-      const have = installed.find(i => i.id === repoId(t.repo))
-      return { ...t, id: repoId(t.repo), installed: !!have, update: !!have && have.commit !== t.commit }
-    })
+    list: themeList().map(t => ({ ...t, id: repoId(t.repo), installed: installed.some(i => i.commit === t.commit && sameRepo(i, t.repo)) }))
   }
 }
 
@@ -121,6 +121,7 @@ export async function installCrewTheme(body: { repo?: unknown, folder?: unknown 
     let commit: string | null = null
     let repo: string | null = null
     let folder: string | null = null
+    let older = false
     let read: (name: string) => Promise<Uint8Array | null>
     if (body.folder != null) {
       const dir = codePath(body.folder)
@@ -144,14 +145,18 @@ export async function installCrewTheme(body: { repo?: unknown, folder?: unknown 
       const newest = listed ? null : await get(`https://api.github.com/repos/${repo}/commits/HEAD`, { accept: 'application/vnd.github.sha' })
       commit = listed?.commit ?? (newest ? new TextDecoder().decode(newest).trim() : null)
       if (!commit || !SHA.test(commit)) throw refuse('This repository was not found. It must be public and have files in it.', [], 404)
-      const have = readInstalled(id)
-      if (have?.commit === commit) return { id, unchanged: true, themes: crewThemes() }
+      const themes = crewThemes()
+      const versions = themes.installed.filter(t => sameRepo(t, repo!))
+      const have = versions.find(t => t.commit === commit)
+      if (have) return { id: have.id, unchanged: true, themes }
+      older = versions.length > 0
+      id += `@${commit.slice(0, 7)}`
       read = name => get(`https://raw.githubusercontent.com/${repo}/${commit}/${name}`)
     }
     if (!ID.test(id)) throw refuse('This name cannot be used', [], 400)
 
     const { manifest, problems, warnings, files } = await checkCrewTheme(read)
-    if (!manifest) throw refuse(readInstalled(id) ? 'The new version is not a good Crew theme: the one you have stays' : 'This is not a good Crew theme: nothing was installed', problems)
+    if (!manifest) throw refuse(older || readInstalled(id) ? 'The new version is not a good Crew theme: the one you have stays' : 'This is not a good Crew theme: nothing was installed', problems)
 
     if (repo && !crewRepo(repo)) warnings.push('Its repository is not called "crewdeck-theme-…". The theme list takes only that name.')
 
@@ -160,8 +165,14 @@ export async function installCrewTheme(body: { repo?: unknown, folder?: unknown 
     rmSync(fresh, { recursive: true, force: true })
     rmSync(old, { recursive: true, force: true })
     mkdirSync(fresh, { recursive: true })
-    for (const name of ['theme.json', manifest.captain, manifest.helper, ...Object.values(manifest.sounds)]) if (name) writeFileSync(join(fresh, name), name === 'theme.json' ? JSON.stringify(manifest) : files[name]!) // what was checked, not what came
-    writeFileSync(join(fresh, 'installed.json'), JSON.stringify({ repo, folder, commit, version: Date.now().toString(36), warnings } satisfies Installed))
+    const print = createHash('sha256')
+    for (const name of ['theme.json', manifest.captain, manifest.helper, ...Object.values(manifest.sounds)]) {
+      if (!name) continue
+      const data = name === 'theme.json' ? JSON.stringify(manifest) : files[name]! // what was checked, not what came
+      print.update(data)
+      writeFileSync(join(fresh, name), data)
+    }
+    writeFileSync(join(fresh, 'installed.json'), JSON.stringify({ repo, folder, commit, files: print.digest('hex'), version: Date.now().toString(36), warnings } satisfies Installed))
     if (existsSync(dir)) await move(dir, old)
     try { await move(fresh, dir) } catch (e) { if (existsSync(old)) await move(old, dir); throw e }
     rmSync(old, { recursive: true, force: true })

@@ -18,7 +18,7 @@ const starsOf = (t: { repo: string | null }) => (t.repo ? stars.value[t.repo.toL
 const byStars = <T extends { repo: string | null }>(themes: T[]) => [...themes].sort((a, b) => (starsOf(b) ?? -1) - (starsOf(a) ?? -1))
 
 const ROBOTS = '-' // a select can't have an empty value
-const options = computed(() => [{ label: tr('Robot (built in)'), value: ROBOTS }, { label: tr('Random'), value: CREW_RANDOM }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
+const options = computed(() => [{ label: tr('Robot (built in)'), value: ROBOTS }, { label: tr('Random'), value: CREW_RANDOM }, ...data.value.installed.map(t => ({ label: t.hash ? `${t.name} · ${t.hash}` : t.name, value: t.id }))])
 const random = computed(() => [data.value.current.captain, data.value.current.bolt].includes(CREW_RANDOM))
 const pick = (kind: 'captain' | 'bolt') => computed({
   get: () => data.value.current[kind] || ROBOTS,
@@ -68,6 +68,8 @@ async function addFolder() {
   })
 }
 function retry(id: string) { forgiveTheme(id); load().catch(fail) }
+/** The badge's hover text: which version this is, and since when it is here. */
+const versionTitle = (t: CrewTheme) => [t.commit ? tr('Commit {commit}', { commit: t.commit }) : tr('Made from the files of the folder'), tr('installed {time}', { time: formatDateTime(parseInt(t.version, 36)) })].join(', ')
 const again = (t: CrewTheme) => add(t.repo ? { repo: t.repo } : { folder: t.folder! }, t.id)
 const used = (id: string) => [data.value.current.captain === id && tr('Main agents'), data.value.current.bolt === id && tr('Subagents')].filter(Boolean).join(' + ')
 // Search over both grids, once there is something to search.
@@ -76,15 +78,15 @@ const searchable = computed(() => data.value.installed.length + data.value.list.
 const found = (...texts: string[]) => texts.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
 const more = computed(() => byStars(data.value.list.filter(t => !t.installed)))
 const moreFound = computed(() => more.value.filter(t => found(t.name, t.author, t.description, t.repo)))
-const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [null] : []), ...byStars(data.value.installed).filter(t => found(t.name, t.author, t.description, t.repo ?? ''))])
+const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [null] : []), ...byStars(data.value.installed).filter(t => found(t.name, t.author, t.description, t.repo ?? '', t.hash))])
 </script>
 
 <template>
   <div class="space-y-6">
     <section class="space-y-2">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <label class="flex items-center gap-2 text-highlighted">{{ tr('Main agents') }} <USelect v-model="captain" :items="options" size="sm" class="w-48" :aria-label="tr('Crew theme of main agents')" /></label>
-        <label class="flex items-center gap-2 text-highlighted">{{ tr('Subagents') }} <USelect v-model="bolt" :items="options" size="sm" class="w-48" :aria-label="tr('Crew theme of subagents')" /></label>
+        <label class="flex items-center gap-2 text-highlighted">{{ tr('Main agents') }} <USelect v-model="captain" :items="options" size="sm" class="w-56" :aria-label="tr('Crew theme of main agents')" /></label>
+        <label class="flex items-center gap-2 text-highlighted">{{ tr('Subagents') }} <USelect v-model="bolt" :items="options" size="sm" class="w-56" :aria-label="tr('Crew theme of subagents')" /></label>
         <UInput v-if="searchable" v-model="search" type="search" size="sm" icon="i-lucide-search" class="w-56 sm:ml-auto" :placeholder="tr('Search themes')" :aria-label="tr('Search themes')" />
       </div>
       <p v-if="random" class="text-xs text-muted">{{ tr('Random: every chat and every subagent gets one of the installed themes or the Robot, and keeps it.') }}</p>
@@ -105,6 +107,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [nu
           </span>
           <div class="flex items-center gap-1">
             <span class="min-w-0 flex-1 truncate font-medium text-highlighted" :title="t?.name">{{ t?.name ?? tr('Robot') }}</span>
+            <span v-if="t?.hash" class="shrink-0 rounded-md border obs-border px-1.5 font-mono text-[11px] leading-4 text-muted" :title="versionTitle(t!)">{{ t?.hash }}</span>
             <CrewThemeStars v-if="t?.repo && starsOf(t) !== null" :repo="t.repo" :stars="starsOf(t)!" />
           </div>
           <div class="flex-1 space-y-1 text-xs">
@@ -124,7 +127,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [nu
           <div class="flex items-center gap-1 min-h-6">
             <UButton v-if="data.current.captain !== (t?.id ?? '') || data.current.bolt !== (t?.id ?? '')" size="xs" color="neutral" variant="outline" :loading="busy === `use ${t?.id}`" @click="run(`use ${t?.id}`, () => choose({ captain: t?.id ?? '', bolt: t?.id ?? '' }))">{{ tr('Use for all') }}</UButton>
             <template v-if="t">
-              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" class="ml-auto" :loading="busy === t.id" :title="t.repo ? tr('Look for a new version. A broken one is not installed.') : tr('Read the folder again')" :aria-label="tr('Update {name}', { name: t.name })" @click="again(t)" />
+              <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" class="ml-auto" :loading="busy === t.id" :title="t.repo ? tr('Look for a new version. It is added beside this one; you choose which one to use.') : tr('Read the folder again')" :aria-label="tr('Update {name}', { name: t.name })" @click="again(t)" />
               <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-trash-2" :loading="busy === `remove ${t.id}`" :title="tr('Remove from Crewdeck (its GitHub page or folder stays)')" :aria-label="tr('Remove {name}', { name: t.name })" @click="run(`remove ${t.id}`, () => remove(t.id))" />
             </template>
           </div>
@@ -147,6 +150,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [nu
           <img :src="`/crew-themes/${t.id}.webp`" alt="" width="600" height="400" loading="lazy" class="w-full h-auto rounded-md bg-elevated">
           <div class="flex items-center gap-1">
             <span class="min-w-0 flex-1 truncate font-medium text-highlighted" :title="t.name">{{ t.name }}</span>
+            <span class="shrink-0 rounded-md border obs-border px-1.5 font-mono text-[11px] leading-4 text-muted" :title="tr('Commit {commit}', { commit: t.commit })">{{ t.commit.slice(0, 7) }}</span>
             <CrewThemeStars v-if="starsOf(t) !== null" :repo="t.repo" :stars="starsOf(t)!" />
           </div>
           <div class="flex-1 space-y-1 text-xs">

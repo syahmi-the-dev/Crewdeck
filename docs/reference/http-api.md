@@ -118,7 +118,7 @@ Not control of Claude, but they change what the dashboard does (settings switch 
 |---|---|---|
 | `PUT /api/settings` | origin | Save settings (only the keys in [settings.md](settings.md)). |
 | `PUT /api/crew-themes/current` | origin | `{captain?, bolt?}`: the theme of main agents and of subagents; `""` = the robots, `random` = each agent its own. 404 when it is not installed. |
-| `POST /api/crew-themes/install` | origin | `{repo}` (GitHub address or `owner/name`) or `{folder}`: checks a theme and installs or updates it → `{id, unchanged, themes}`. 422 with `data.problems` when it is not good (the old one stays), 404 not found, 409 while another install runs, 502 when GitHub does not answer. |
+| `POST /api/crew-themes/install` | origin | `{repo}` (GitHub address or `owner/name`) or `{folder}`: checks a theme and installs it (another commit of a repository goes beside the ones you have, a folder replaces itself) → `{id, unchanged, themes}`. 422 with `data.problems` when it is not good (the old one stays), 404 not found, 409 while another install runs, 502 when GitHub does not answer. |
 | `DELETE /api/crew-themes/:id` | origin | Removes an installed theme; where it was in use the robots come back. |
 | `POST /api/projects/rename` | origin | Set a project's display name. |
 | `POST /api/open-url` | origin | `{url}`: opens an `http(s)` link in the default browser (`explorer.exe <url>`), because the dashboard window's own Edge profile is signed in nowhere. 400 for any other scheme. The dashboard sends every external link click here (`app/plugins/external-links.client.ts`). |

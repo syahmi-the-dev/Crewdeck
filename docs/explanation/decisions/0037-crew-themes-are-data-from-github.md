@@ -27,8 +27,10 @@ Option 3: **data only, never code**.
 - **Checked before anything is kept** (`checkCrewTheme`): the format, the names of files and animations, the size of the files,
   triangles, bones and pictures, no address of another file inside, and no part that claims to be bigger than the file.
 - **A version is one exact commit.** The list names the commit that was looked at; a repository that is not in the list is
-  read at its newest commit at the moment of the click. A new version is checked beside the old one and swapped in only when it
-  is good, so a broken repository can't break an installed theme.
+  read at its newest commit at the moment of the click. A new version is checked first and then kept beside the old one
+  (changed 2026-12-25 at the owner's request; before, it replaced it), so a broken repository can't break an installed theme and you can go
+  back. A badge with the first 7 characters of the commit tells them apart. Nothing switches to the new one by itself. A folder read again
+  replaces itself: its badge comes from the contents of its files.
 - **No theme is fetched before a click** on Install or Update. Opening the window asks GitHub only for the number of stars, in one request for
   all themes, to put the most starred ones first (added 2026-12-25 at the owner's request). The list ships with Crewdeck, and so does the picture of each theme in it (`public/crew-themes/`): looking at the list loads no picture from the network.
 - **An agreed repository name**, `crewdeck-theme-<name>`: people can find themes by it, and the list can show a name and an author from the
@@ -42,5 +44,5 @@ Option 3: **data only, never code**.
 - A status without its own animation borrows one (`CREW_FALLBACK`); a model without animations is moved as a whole.
 - The robots stay as code and are the fallback: a theme that is missing or damaged shows them.
 - Updates of a listed theme arrive with a new Crewdeck version, because the list names the commit.
-- No checksum is stored: the commit already fixes the contents.
+- Every kept version takes its own space (up to about 20 MB) until it is removed, and Random draws from all of them.
 - What a character looks like is not judged by a program. Someone looks at a theme before it enters the list.

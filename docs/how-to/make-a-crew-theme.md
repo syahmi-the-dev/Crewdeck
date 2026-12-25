@@ -90,7 +90,7 @@ agents make a sound. Use sounds you made or may share.
 
 1. `node scripts/crew-theme.mjs <your folder>` says what is wrong, in the same words as the menu.
 2. The robot button in the top bar → **From a folder…** installs it from your disk. Look at every status with **Show as**.
-3. After a change, click the update button on its card. A version with a problem is not installed; the old one stays.
+3. After a change, click the update button on its card: the folder is read again. A version with a problem is not installed; the old one stays. The badge beside the name changes with the files, so you can see that the new ones are in.
 
 ## 5. Share it
 
@@ -108,4 +108,4 @@ letters, 600 × 400, at most 60 KB, for example your theme in six statuses. Crew
 `node scripts/crew-theme.mjs --list` downloads every theme of the list at its commit (which must be in the main branch of the maker's repository) and checks it. GitHub runs both on your pull request.
 The list shows the most starred themes on GitHub first.
 
-For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status.
+For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status. People who have the old version keep it; the new one is installed beside it, and the badge shows its commit.

@@ -332,7 +332,7 @@ scripts/tray.mjs, tray.ps1  the icon beside the Windows clock (a PowerShell chil
                          queue, click = window to the front, Quit = closes the window, which stops Crewdeck. Setting `trayIcon`. Not on macOS.
                          The server tells the launcher what to show (server/plugins/tray.ts, process.send), so no key goes over the port
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
-  utils/crewThemes.ts    installed Crew themes in <data folder>/crew-themes/<id>/ (+ installed.json): `owner--name` or `folder--name`; checked by
+  utils/crewThemes.ts    installed Crew themes in <data folder>/crew-themes/<id>/ (+ installed.json): `owner--name@<7 of the commit>` (versions stay side by side; before 2026-12-25 `owner--name`, still read) or `folder--name` (replaced); badge = `hash`; checked by
                          shared/crewTheme.ts, rebuilt from known fields (`cleanModel`, ADR 0039), written to `.new-<id>`, then swapped (again for 2 s: Windows' virus scanner holds new files). List: crew-themes.json (shipped; names `crewdeck-theme-<name>`, exact commit)
   utils/update.ts        Crewdeck's own updates: check (git fetch) and what blocks one; restart.ts runs it and "Rebuild and restart" (ADR 0033)
 scripts/setup.mjs        install / update (also --in-app) / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
