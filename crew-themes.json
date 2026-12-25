@@ -3,21 +3,21 @@
   "themes": [
     {
       "repo": "syahmi-the-dev/crewdeck-theme-happy-cat",
-      "commit": "5a8c955101e07f9a45c6c6ecbfc78324107d4d15",
+      "commit": "135111c38d3e219196715377721774c7e94a9960",
       "licence": "MIT",
       "description": "An orange tabby, with grey kittens as subagents."
     },
     {
       "repo": "syahmi-the-dev/crewdeck-theme-mad-goose",
-      "commit": "1bf54676f3e22c045cfc90bf134093f4d4961d89",
+      "commit": "fd4d91f7e41781de1a7aa17846b4684e774895e9",
       "licence": "MIT",
       "description": "A goose in a rage, with furious goslings as subagents."
     },
     {
       "repo": "syahmi-the-dev/crewdeck-theme-smooth-agent",
-      "commit": "9a56cd79281c65369dc46cc4c93e691218cdb12e",
+      "commit": "ca5c3db34696593eedf470b9aee1b83bafe14aa6",
       "licence": "MIT",
-      "description": "A secret agent who never loses his cool, with gadget technicians as subagents."
+      "description": "A secret agent who never loses his cool, with an old gadget maker as subagent."
     }
   ]
 }
