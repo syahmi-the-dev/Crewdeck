@@ -29,7 +29,8 @@ The terminal look stays available: Settings → General → Chat look.
 ## Consequences
 
 - The chat has rounder corners (8 to 16 px) than the rest of the dashboard (4 px).
-- Left out, because headless Claude Code or Crewdeck has nothing behind them: Continue in cloud, voice input, the
-  Ultracode switch, running a code block, and Bypass permissions (the server refuses that mode).
+- Left out, because headless Claude Code or Crewdeck has nothing behind them: Continue in cloud, voice input,
+  running a code block, and Bypass permissions (the server refuses that mode). The Ultracode switch was left out too
+  until 2026-12-25: headless Claude Code takes it as a setting (implementation notes §4c).
 - "Add a folder path" only writes the path in the message: a running headless chat takes no extra folder.
 - Sessions that are not a running New Chat get the same box without the model, mode, MCP and Remote Control controls.

@@ -535,6 +535,7 @@
   "Folder not found": "Folder tidak ditemukan",
   "Folder not found: {path}": "Folder tidak ditemukan: {path}",
   "For a code change of your own: builds beside the running app, then swaps it in (about 2 s offline).": "Untuk perubahan kode Anda sendiri: membangun di samping aplikasi yang berjalan, lalu menggantikannya (sekitar 2 dtk offline).",
+  "For big coding tasks: Claude plans the work and runs many agents. Uses far more tokens.": "Untuk tugas coding besar: Claude merencanakan pekerjaan dan menjalankan banyak agen. Memakai jauh lebih banyak token.",
   "Fork from here": "Cabangkan dari sini",
   "Fork: a New Chat that knows everything up to this reply. This session stays as it is.": "Cabang: Obrolan Baru yang tahu semuanya sampai balasan ini. Sesi ini tetap seperti semula.",
   "Forked into a New Chat": "Dicabangkan ke Obrolan Baru",

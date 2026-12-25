@@ -18,6 +18,8 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **Remote Control** says when its connection is lost, connects again once by itself, and has a Reconnect button. It stays on after Rewind.
 - **Chats that are still running** stay on the board after a day of quiet (Filter → Show idle sessions).
 - **Default model and effort** for new chats (Settings → General). A chat keeps its own model and effort until you change them, also after Crewdeck was closed.
+- **Ultracode** in New Chats: a switch in the New chat window and under Effort in the chat, for models that have it. Claude plans the work and runs many agents, which uses far more tokens. Off for every new chat; a chat keeps it until you turn it off.
+- **A chat you close** always shows as ended. Some stayed on Your turn.
 - **Tabs in the code panel** show the full path when you point at them, and have a right-click menu: copy path, close, close others, close to the right, close all.
 - **Files in the chat are easier to open.** New Chats write full paths, pictures, videos and PDFs are links too, and a bare name also opens a file outside the chat's folder if Claude wrote files there.
 - **Sounds** when a chat needs approval, finishes or fails (off; turn them on in the Crew theme window). A theme can bring its own.

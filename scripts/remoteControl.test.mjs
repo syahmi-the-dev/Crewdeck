@@ -42,8 +42,12 @@ const host = http.createServer(async (req, res) => {
   if (req.url === '/end' || req.url === '/kill') { if (!c.exited) { c.exited = true; emit({ id: c.id, t: 'exit', code: 0 }) } return }
   for (const l of String(b.data ?? '').split('\n').filter(Boolean)) {
     const m = JSON.parse(l)
+    if (m.type === 'user') c.prompted = true
     if (m.type !== 'control_request') continue
     let response = { subtype: 'success', request_id: m.request_id, response: {} }
+    // As Claude Code 2.1.358: an effort sent alone turns Ultracode off.
+    if (m.request.subtype === 'apply_flag_settings') { const s = m.request.settings; if (s.effortLevel) c.effort = s.effortLevel; c.ultra = s.ultracode ?? (s.effortLevel ? false : c.ultra); c.ultraBeforePrompt ??= !c.prompted }
+    if (m.request.subtype === 'get_settings') response.response = { applied: { ...(c.effort ? { effort: c.effort } : {}), ultracode: !!c.ultra, ultracodeRequested: !!c.ultra, ultracodeAvailable: true } }
     if (m.request.subtype === 'remote_control') {
       c.asked.push(m.request.enabled)
       if (c.refuse) response = { subtype: 'error', request_id: m.request_id, error: 'no connection' }
@@ -173,6 +177,27 @@ try {
   assert.equal(again.args[again.args.indexOf('--model') + 1], 'sonnet')
   assert.equal(A.args.includes('--effort'), false, 'none chosen: the default stays')
   ok('the model and effort of a chat are back when it resumes after a restart')
+
+  const { id: u } = await post('/api/desk/start', { cwd: project, model: 'opus', effort: 'low', ultracode: true, mode: 'default', prompt: 'hello' })
+  const U = await wait('started', () => chats.get(u))
+  await wait('Ultracode shown', async () => (await desk(u))?.ultracode)
+  assert.equal(U.ultraBeforePrompt, true, 'on before the first message')
+  await post(`/api/desk/${u}/settings`, { effort: 'max' })
+  await wait('effort shown', async () => (await desk(u)).effort === 'max')
+  assert.equal(U.ultra, true, 'another effort leaves it on')
+  await assert.rejects(post(`/api/desk/${u}/settings`, { ultracode: 'yes' }), /Not a valid/)
+  const keptUltra = () => sql('SELECT desk_ultracode AS u FROM sessions WHERE id = ?', u).u
+  await wait('kept', () => keptUltra() === 1)
+  await stop()
+  U.exited = true
+  await start()
+  await post(`/api/desk/${u}/send`, { text: 'again' })
+  const U2 = await wait('resumed', () => chats.get(u) !== U && chats.get(u))
+  await wait('on again', () => U2.ultra)
+  await post(`/api/desk/${u}/settings`, { ultracode: false })
+  await wait('off', async () => !(await desk(u)).ultracode && keptUltra() === 0)
+  assert.equal(chats.get(c).ultra ?? false, false, 'a chat without it is not touched')
+  ok('Ultracode: on from the first message, kept with another effort and after a restart, and off again')
 
   const put = async (body) => { const r = await fetch(`${base}/api/settings`, { method: 'PUT', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify(body) }); const s = await r.json(); return [s.newChatModel, s.newChatEffort] }
   assert.deepEqual(await put({ newChatModel: 'opus', newChatEffort: 'high' }), ['opus', 'high'])

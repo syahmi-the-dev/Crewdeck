@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// Under a running New Chat's message box: its model and effort ("Opus 5.6 High"), like in Claude Desktop. The number
+// Under a running New Chat's message box: its model, effort and Ultracode ("Opus 5.6 High · Ultracode"), like in Claude Desktop. The number
 // keys pick a model while the menu is open; older models are under "More models". A change counts from the next turn.
-const props = defineProps<{ desk: { model: string | null, effort: string | null } }>()
-const emit = defineEmits<{ set: [body: { model?: string, effort?: string }] }>()
+const props = defineProps<{ desk: { model: string | null, effort: string | null, ultracode?: boolean, ultraAvailable?: boolean } }>()
+const emit = defineEmits<{ set: [body: { model?: string, effort?: string, ultracode?: boolean }] }>()
 const open = ref(false)
 
 const list = useDeskModels()
 // Until Claude Code's own list is there: the names that always work.
-const FALLBACK = ['opus', 'fable', 'sonnet', 'haiku'].map(v => ({ value: v, id: v, label: titleCase(v), effort: null, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], older: false }))
+const FALLBACK = ['opus', 'fable', 'sonnet', 'haiku'].map(v => ({ value: v, id: v, label: titleCase(v), effort: null, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], older: false, ultracode: false }))
 const models = computed(() => list.value.length ? list.value.filter(m => m.value !== 'default') : FALLBACK)
 const running = computed(() => (props.desk.model ?? '').replace(/\[.*\]$/, ''))
 const current = computed(() => models.value.find(m => m.id === running.value || m.value === running.value) ?? (list.value.length ? undefined : models.value.find(m => running.value.includes(m.value))))
@@ -35,7 +35,14 @@ const items = computed(() => {
             label: effort.value ? tr('Effort ({effort})', { effort: effort.value }) : tr('Effort'),
             children: [
               [{ type: 'label' as const, label: tr('More effort: more thorough, slower, more tokens'), class: 'font-normal text-muted text-xs' }],
-              efforts.map(e => ({ label: EFFORTS[e] ?? e, type: 'checkbox' as const, checked: e === props.desk.effort, badge: e === current.value?.effort ? tr('Default') : undefined, onSelect: () => emit('set', { effort: e }) }))
+              efforts.map(e => ({ label: EFFORTS[e] ?? e, type: 'checkbox' as const, checked: e === props.desk.effort, badge: e === current.value?.effort ? tr('Default') : undefined, onSelect: () => emit('set', { effort: e }) })),
+              ...(props.desk.ultraAvailable
+                ? [[{
+                    label: 'Ultracode', description: tr('For big coding tasks: Claude plans the work and runs many agents. Uses far more tokens.'), slot: 'ultra' as const,
+                    type: 'checkbox' as const, checked: !!props.desk.ultracode, ui: { itemTrailingIcon: 'hidden', itemDescription: 'whitespace-normal max-w-56' },
+                    onSelect: (e: Event) => { e.preventDefault(); emit('set', { ultracode: !props.desk.ultracode }) } // the menu stays open: the switch shows Claude's answer
+                  }]]
+                : [])
             ]
           }]
         : []),
@@ -58,11 +65,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 
 <template>
   <UDropdownMenu v-model:open="open" :items="items" size="sm" :content="{ side: 'top', align: 'end' }" :ui="{ content: 'min-w-56 rounded-xl' }">
-    <button type="button" class="obs-chat-chip" :title="tr('Model and effort for the next turn')" :aria-label="tr('Model and effort: {model} {effort}', { model: label, effort: effort ?? '' })">
-      <span class="text-highlighted">{{ label }}</span><span v-if="effort">{{ effort }}</span>
+    <button type="button" class="obs-chat-chip" :title="tr('Model and effort for the next turn')" :aria-label="tr('Model and effort: {model} {effort}', { model: label, effort: [effort, desk.ultracode ? 'Ultracode' : null].filter(Boolean).join(' · ') })">
+      <span class="text-highlighted">{{ label }}</span><span v-if="effort">{{ effort }}</span><span v-if="desk.ultracode" class="text-violet-700 dark:text-violet-400">· Ultracode</span>
     </button>
     <template #item-label="{ item }">
       {{ item.label }}<span v-if="(item as any).badge" class="ml-1.5 rounded bg-elevated px-1 py-px text-[10.5px] text-muted">{{ (item as any).badge }}</span>
+    </template>
+    <template #ultra-trailing>
+      <span class="flex h-4 w-7 items-center rounded-full p-0.5 transition-colors" :class="desk.ultracode ? 'bg-violet-600 dark:bg-violet-500' : 'bg-accented'">
+        <span class="size-3 rounded-full bg-white transition-transform" :class="desk.ultracode ? 'translate-x-3' : ''" />
+      </span>
     </template>
   </UDropdownMenu>
 </template>

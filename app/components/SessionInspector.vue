@@ -353,7 +353,7 @@ const DESK_MODES = [
 ]
 const modeItems = computed(() => DESK_MODES.map(m => ({ ...m, type: 'checkbox' as const, checked: m.value === s.value?.desk?.mode, onSelect: () => setDesk({ mode: m.value }) })))
 const modeLabel = computed(() => DESK_MODES.find(m => m.value === s.value?.desk?.mode)?.label ?? s.value?.desk?.mode ?? '')
-async function setDesk(body: { model?: string, mode?: string, effort?: string }) {
+async function setDesk(body: { model?: string, mode?: string, effort?: string, ultracode?: boolean }) {
   try {
     await $fetch(`/api/desk/${props.sessionId}/settings`, { method: 'POST', body })
   } catch (e: any) {
@@ -455,6 +455,11 @@ async function sendReply() {
   if (deskLive.value && !chosen.length && /^\/(remote-control|rc)$/i.test(text)) {
     reply.value = ''
     return remote.value?.toggle(true)
+  }
+  const ultra = deskLive.value && !chosen.length ? /^\/effort\s+ultracode(?:\s+(on|off))?$/i.exec(text) : null
+  if (ultra) {
+    reply.value = ''
+    return setDesk({ ultracode: ultra[1]?.toLowerCase() !== 'off' })
   }
   // "/model x" and "/effort x" in a New Chat switch it at once, like the dropdowns (no turn needed).
   const sw = deskLive.value && !chosen.length ? /^\/(model|effort)\s+(\S+)$/.exec(text) : null

@@ -31,6 +31,10 @@ interface Driven {
   controls: Map<string, { what: Control, value?: string, done?: (r: any) => void }>
   /** The effort Claude Code really runs at (`get_settings` → `applied.effort`), also when none was chosen. */
   applied: string | null
+  /** Ultracode (Claude Code's own switch beside the effort) is wanted; Claude Code keeps it off, but remembered, on a
+   *  model without it. `ultraAvailable`: it can be on here (model, plan, settings), from `get_settings`. */
+  ultracode: boolean
+  ultraAvailable: boolean
   /** Slash commands and skills, from Claude Code's answer to `initialize`. */
   commands: CommandInfo[] | null
   /** The block being streamed (--include-partial-messages); `seq` counts finished messages. */
@@ -68,10 +72,10 @@ interface Driven {
   closing?: boolean
 }
 
-type Control = 'model' | 'mode' | 'effort' | 'init' | 'context' | 'btw' | 'settings' | 'ask' | 'mcp'
+type Control = 'model' | 'mode' | 'effort' | 'ultracode' | 'init' | 'context' | 'btw' | 'settings' | 'ask' | 'mcp'
 const driven = new Map<string, Driven>()
 
-export interface DeskView { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued: DeskQueued[], remote: string | null, remoteLost: RemoteLost | null, chrome: boolean, movedTo?: string | null }
+export interface DeskView { alive: boolean, model: string | null, effort: string | null, ultracode: boolean, ultraAvailable: boolean, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued: DeskQueued[], remote: string | null, remoteLost: RemoteLost | null, chrome: boolean, movedTo?: string | null }
 
 // The context window and auto-compact point Claude Code last reported (any Desk chat), used to judge other sessions,
 // whose fill level comes from their transcript. Kept in the settings table (`context_window`).
@@ -114,9 +118,9 @@ export function deskView(sessionId: string): DeskView | null {
   if (!d && movedTo.has(sessionId)) {
     let to = movedTo.get(sessionId)!
     for (let i = 0; i < 20 && movedTo.has(to); i++) to = movedTo.get(to)!
-    return { alive: false, model: null, effort: null, mode: 'default', error: null, live: null, seq: 0, btw: [], queued: [], remote: null, remoteLost: null, chrome: false, movedTo: to }
+    return { alive: false, model: null, effort: null, ultracode: false, ultraAvailable: false, mode: 'default', error: null, live: null, seq: 0, btw: [], queued: [], remote: null, remoteLost: null, chrome: false, movedTo: to }
   }
-  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, queued: d.exited || d.closing ? [] : queuedView(d), remote: d.exited || d.closing || d.link?.lost ? null : d.link?.url ?? null, remoteLost: d.exited || d.closing ? null : d.link?.lost ?? null, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
+  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, ultracode: d.ultracode && d.ultraAvailable, ultraAvailable: d.ultraAvailable, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, queued: d.exited || d.closing ? [] : queuedView(d), remote: d.exited || d.closing || d.link?.lost ? null : d.link?.url ?? null, remoteLost: d.exited || d.closing ? null : d.link?.lost ?? null, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
 }
 // Worded and cut like the prompt hook stores it, so the panel sees when the same message is in the conversation.
 const queuedView = (d: Driven): DeskQueued[] => [...d.queued].map(([key, q]) => {
@@ -150,6 +154,14 @@ function toCommands(list: unknown): CommandInfo[] {
 // shortcut: one copy for all folders, though a project's settings can give other per-model efforts; key by folder if that bites.
 let models: any[] | null = null
 let seenSettings: any = null
+/** Ultracode is allowed here (plan, settings); asked while a model with "xhigh" runs: only those have it (all 16 models
+ *  tried, 2.1.358). */
+let ultraAllowed = false
+const hasUltra = (m: any) => Array.isArray(m?.supportedEffortLevels) && m.supportedEffortLevels.includes('xhigh')
+function keepSettings(s: any) {
+  seenSettings = s
+  if (hasUltra(models?.find(m => m.resolvedModel === s?.applied?.model))) ultraAllowed = s.applied.ultracodeAvailable === true
+}
 function keepModels(list: unknown) {
   const main = Array.isArray(list) ? list.filter(m => typeof m?.value === 'string' && typeof m?.displayName === 'string') : []
   if (main.some(m => !m.overflow)) models = main
@@ -172,6 +184,7 @@ export async function deskModels(): Promise<DeskModel[]> {
     effort: defaultEffort(m),
     efforts: Array.isArray(m.supportedEffortLevels) ? m.supportedEffortLevels.map(String) : [],
     older: !!m.overflow,
+    ultracode: ultraAllowed && hasUltra(m),
   }))
 }
 function askSettings(d: Driven) {
@@ -296,8 +309,10 @@ function onLine(d: Driven, m: Record<string, any>) {
       d.chrome = chrome
     } else if (c.what === 'settings') {
       if (r.subtype !== 'success') return
-      seenSettings = r.response
+      keepSettings(r.response)
       d.applied = r.response?.applied?.effort ?? null
+      d.ultraAvailable = r.response?.applied?.ultracodeAvailable === true
+      d.ultracode = r.response?.applied?.ultracodeRequested ?? d.ultracode
       keepChoice(d)
     } else if (c.what === 'btw') {
       const b = d.btw.find(x => x.id === c.value)
@@ -310,7 +325,10 @@ function onLine(d: Driven, m: Record<string, any>) {
       d.context = ctx
       useDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
         .run('context_window', JSON.stringify({ max: ctx.max, compactAt: ctx.compactAt }))
-    } else if (r.subtype !== 'success') d.error = `Could not change the ${c.what}: ${r.error ?? 'refused'}`
+    } else if (r.subtype !== 'success') {
+      d.error = `Could not change the ${c.what}: ${r.error ?? 'refused'}`
+      if (c.what === 'ultracode') askSettings(d)
+    }
     else if (c.what === 'model') {
       d.model = r.response?.model || c.value || d.model
       keepChoice(d)
@@ -318,6 +336,7 @@ function onLine(d: Driven, m: Record<string, any>) {
     }
     else if (c.what === 'mode') d.mode = r.response?.mode || c.value || d.mode
     else if (c.what === 'effort') { d.applied = d.effort = c.value ?? null; keepChoice(d) }
+    else if (c.what === 'ultracode') { d.ultracode = c.value === 'on'; keepChoice(d) }
     publishSession(d.id)
     return
   }
@@ -375,6 +394,7 @@ function onLine(d: Driven, m: Record<string, any>) {
     d.live = null
     publishSoon(d)
     askContext(d)
+    askSettings(d) // effort or Ultracode may have been changed in the Claude app
     askChrome(d)
   }
   if (m.type === 'result' && d.interrupting) {
@@ -410,7 +430,7 @@ const worktrees = new Map<string, { name: string, from: string }>()
  *  (`--resume <from> --resume-session-at <at> --fork-session`). Kept until the process answers, for a retry. */
 const forks = new Map<string, { from: string, at: string }>()
 
-export function startDesk(opts: { cwd?: unknown, model?: unknown, effort?: unknown, mode?: unknown, prompt?: unknown, worktreeRoot?: string | null }): string {
+export function startDesk(opts: { cwd?: unknown, model?: unknown, effort?: unknown, ultracode?: unknown, mode?: unknown, prompt?: unknown, worktreeRoot?: string | null }): string {
   const cwd = folderArg(opts.cwd)
   const model = String(opts.model ?? '').trim()
   if (model && !MODEL_RE.test(model)) throw createError({ statusCode: 400, statusMessage: 'Model name has characters that are not allowed' })
@@ -429,7 +449,7 @@ export function startDesk(opts: { cwd?: unknown, model?: unknown, effort?: unkno
     worktrees.set(id, { name, from: cwd })
     sessionCwd = `${opts.worktreeRoot.replace(/[\\/]+$/, '')}/.claude/worktrees/${name}`
   }
-  const d = spawnDesk(id, cwd, model || null, effort, mode, false)
+  const d = spawnDesk(id, cwd, model || null, effort, opts.ultracode === true, mode, false)
   // Create the session row now, so its panel can open at once; the hooks fill in the rest as they arrive.
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind: 'desk.start', ts: Date.now(), sessionId: id, agentId: null, cwd: sessionCwd, source: 'Desk', model: model || null, permissionMode: mode, raw: {} })
   writeUser(d, { type: 'user', message: { role: 'user', content: prompt } })
@@ -461,7 +481,7 @@ function nextStepArgs(): string[] {
 }
 
 /** Start (or, with `resume`, continue under the same session id) a Claude Code process for a Desk chat. */
-function spawnDesk(id: string, cwd: string, model: string | null, effort: string | null, mode: string, resume: boolean, attempt = 0): Driven {
+function spawnDesk(id: string, cwd: string, model: string | null, effort: string | null, ultracode: boolean, mode: string, resume: boolean, attempt = 0): Driven {
   const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
     '--permission-prompt-tool', 'stdio', '--permission-mode', mode, resume ? '--resume' : '--session-id', id,
     // Live text and a readable summary of Claude's thinking, as the Claude Code app shows them.
@@ -480,15 +500,16 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   if (extra && existsSync(extra) && !extra.includes('"')) args.push('--settings', extra)
   // Every value in args is validated by the callers; the folder goes in as the process cwd, not as text.
   const child = usesHost() ? spawnOnHost(id, args, cwd) : spawnClaude(args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { OBSERVER_DESK: '1', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' } })
-  const d = newDriven(id, cwd, child, model, effort, mode, resume, attempt)
+  const d = newDriven(id, cwd, child, model, effort, ultracode, mode, resume, attempt)
   wire(d)
   const init = randomUUID()
   d.controls.set(init, { what: 'init' })
   write(d, { type: 'control_request', request_id: init, request: { subtype: 'initialize' } })
+  if (ultracode) sendUltracode(d, true) // before the first message, so that turn has it
   return d
 }
-function newDriven(id: string, cwd: string, child: ChildProcess, model: string | null, effort: string | null, mode: string, resume: boolean, attempt: number): Driven {
-  const d: Driven = { id, cwd, child, model, effort, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], link: null, chrome: false }
+function newDriven(id: string, cwd: string, child: ChildProcess, model: string | null, effort: string | null, ultracode: boolean, mode: string, resume: boolean, attempt: number): Driven {
+  const d: Driven = { id, cwd, child, model, effort, ultracode, ultraAvailable: false, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], link: null, chrome: false }
   driven.set(id, d)
   return d
 }
@@ -556,7 +577,7 @@ function wire(d: Driven) {
         d.error = `Claude Code could not start (${reason}). Updating? Retrying in ${wait} s…`
         d.retryTimer = setTimeout(() => {
           if (driven.get(id) !== d || !d.retryTimer) return
-          const next = spawnDesk(id, cwd, d.model, d.effort, d.mode, resume, attempt + 1)
+          const next = spawnDesk(id, cwd, d.model, d.effort, d.ultracode, d.mode, resume, attempt + 1)
           for (const m of d.unsent) writeUser(next, m)
         }, wait * 1000)
       } else {
@@ -565,6 +586,12 @@ function wire(d: Driven) {
     } else {
       // Died mid-turn (killed, crashed, closed while working): no Stop hook will come, so end the turn here.
       endDeadTurn(id)
+      // Closed here: Claude's own SessionEnd hook does not always arrive (seen on 2.1.358). Unless the chat runs again.
+      if (d.closing) setTimeout(() => {
+        if (driven.get(id) !== d) return
+        const s = useDb().prepare('SELECT status FROM sessions WHERE id = ?').get(id) as { status: string } | undefined
+        if (s && s.status !== 'ended') applyEvent({ runtime: 'claude-code', kind: 'session.ended', rawKind: 'desk.closed', ts: Date.now(), sessionId: id, agentId: null, cwd: null, reason: 'other', raw: {} })
+      }, 2000)
     }
     publishSession(id)
   }
@@ -587,7 +614,7 @@ export async function restoreDesks() {
       if (sid !== c.id) movedTo.set(c.id, sid)
       const s = useDb().prepare('SELECT permission_mode FROM sessions WHERE id = ?').get(sid) as { permission_mode: string | null } | undefined
       const kept = keptChoice(sid)
-      const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, kept.model, kept.effort, s?.permission_mode ?? 'default', true, 0)
+      const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, kept.model, kept.effort, kept.ultracode, s?.permission_mode ?? 'default', true, 0)
       d.started = c.started
       setLink(d, c.link ?? (c.remote ? { url: c.remote, lost: null } : null))
       for (const q of c.queued ?? []) {
@@ -660,7 +687,7 @@ function resumeDesk(sessionId: string): Driven {
   const model = prev?.model ?? keptChoice(sessionId).model
   const mode = prev?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : 'default')
   // A chat that never started has no conversation to resume: start it under its id instead.
-  return spawnDesk(sessionId, s.root_path, model, prev?.effort ?? keptChoice(sessionId).effort, mode, Boolean(s.transcript_path) || prev?.started === true)
+  return spawnDesk(sessionId, s.root_path, model, prev?.effort ?? keptChoice(sessionId).effort, prev?.ultracode ?? keptChoice(sessionId).ultracode, mode, Boolean(s.transcript_path) || prev?.started === true)
 }
 
 /** A prompt typed in the dashboard: a real user turn. Claude queues it if a turn is still running. */
@@ -726,20 +753,34 @@ export function interruptDesk(sessionId: string) {
   write(d, { type: 'control_request', request_id: randomUUID(), request: { subtype: 'interrupt' } })
 }
 
-/** The model and effort a chat runs at, for when it goes on after Crewdeck was closed: they change only when the user
+/** The model, effort and Ultracode a chat runs at, for when it goes on after Crewdeck was closed: they change only when the user
  *  changes them, not when a default does. */
 function keepChoice(d: Driven) {
-  useDb().prepare('UPDATE sessions SET desk_model = COALESCE(?, desk_model), desk_effort = COALESCE(?, desk_effort) WHERE id = ?')
-    .run(d.model && d.model !== 'default' ? d.model : null, d.applied ?? d.effort, d.id)
+  useDb().prepare('UPDATE sessions SET desk_model = COALESCE(?, desk_model), desk_effort = COALESCE(?, desk_effort), desk_ultracode = ? WHERE id = ?')
+    .run(d.model && d.model !== 'default' ? d.model : null, d.applied ?? d.effort, d.ultracode ? 1 : 0, d.id)
 }
 /** What a chat is resumed with: kept by keepChoice(), else (a chat from before that, or from the IDE) as its last turn ran. */
-function keptChoice(id: string): { model: string | null, effort: string | null } {
+function keptChoice(id: string): { model: string | null, effort: string | null, ultracode: boolean } {
   const r = useDb().prepare(`SELECT COALESCE(s.desk_model, s.model) AS model, COALESCE(s.desk_effort,
-    (SELECT u.effort FROM usage u WHERE u.session_id = s.id AND u.agent_id = s.id ORDER BY u.ts DESC LIMIT 1)) AS effort FROM sessions s WHERE s.id = ?`).get(id) as { model: string | null, effort: string | null } | undefined
+    (SELECT u.effort FROM usage u WHERE u.session_id = s.id AND u.agent_id = s.id ORDER BY u.ts DESC LIMIT 1)) AS effort, s.desk_ultracode AS ultracode FROM sessions s WHERE s.id = ?`).get(id) as { model: string | null, effort: string | null, ultracode: number } | undefined
   return {
     model: r?.model && MODEL_RE.test(r.model) ? r.model : null,
-    effort: (DESK_EFFORTS as readonly string[]).includes(r?.effort ?? '') ? r!.effort : null
+    effort: (DESK_EFFORTS as readonly string[]).includes(r?.effort ?? '') ? r!.effort : null,
+    ultracode: !!r?.ultracode
   }
+}
+function sendUltracode(d: Driven, on: boolean) {
+  const request_id = randomUUID()
+  d.controls.set(request_id, { what: 'ultracode', value: on ? 'on' : 'off' })
+  write(d, { type: 'control_request', request_id, request: { subtype: 'apply_flag_settings', settings: { ultracode: on } } })
+}
+/** Ultracode on or off in a running chat, from the next turn. */
+export function setUltracode(sessionId: string, on: unknown) {
+  const d = alive(sessionId)
+  const what = 'ultracode'
+  if (typeof on !== 'boolean') throw createError({ statusCode: 400, statusMessage: `Not a valid ${what}` })
+  d.error = null
+  sendUltracode(d, on)
 }
 /** Switch a running chat's model, effort or permission mode; the next turn uses it. Applied when Claude confirms. */
 export function setDesk(sessionId: string, what: 'model' | 'mode' | 'effort', value: unknown) {
@@ -750,10 +791,11 @@ export function setDesk(sessionId: string, what: 'model' | 'mode' | 'effort', va
   const request_id = randomUUID()
   d.controls.set(request_id, { what, value: v })
   d.error = null
-  // Effort has no control of its own: it is the effortLevel setting, applied as a flag-settings overlay.
+  // Effort has no control of its own: it is the effortLevel setting, applied as a flag-settings overlay. Sent alone it
+  // turns Ultracode off (2.1.358).
   const request = what === 'model' ? { subtype: 'set_model', model: v }
     : what === 'mode' ? { subtype: 'set_permission_mode', mode: v }
-    : { subtype: 'apply_flag_settings', settings: { effortLevel: v } }
+    : { subtype: 'apply_flag_settings', settings: { effortLevel: v, ...(d.ultracode ? { ultracode: true } : {}) } }
   write(d, { type: 'control_request', request_id, request })
 }
 
@@ -845,7 +887,7 @@ export function continueDesk(targetIn: unknown, fromIdIn?: unknown): string {
   if (fromId && fromId !== target) closeIfAlive(fromId)
   const model = d?.model ?? keptChoice(target).model
   const mode = d?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : settingsMode(s.root_path))
-  spawnDesk(target, s.root_path, model, d?.effort ?? keptChoice(target).effort, mode, true)
+  spawnDesk(target, s.root_path, model, d?.effort ?? keptChoice(target).effort, d?.ultracode ?? keptChoice(target).ultracode, mode, true)
   publishSession(target)
   return target
 }
@@ -948,7 +990,7 @@ function openFork(from: string, s: ForkSource, prev: Driven | undefined, at: str
   const model = prev?.model ?? keptChoice(from).model
   const mode = prev?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : 'default')
   if (at) forks.set(id, { from, at })
-  spawnDesk(id, s.root_path, model, prev?.effort ?? keptChoice(from).effort, mode, false)
+  spawnDesk(id, s.root_path, model, prev?.effort ?? keptChoice(from).effort, prev?.ultracode ?? keptChoice(from).ultracode, mode, false)
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind, ts: Date.now(), sessionId: id, agentId: null, cwd: s.root_path, source: 'Desk', model, permissionMode: mode, raw: {} })
   // The conversation view takes your lines from `messages`: the kept ones come along.
   db.prepare('INSERT INTO messages (session_id, ts, role, via, text, attachments) SELECT ?, ts, role, via, text, attachments FROM messages WHERE session_id = ? AND ts < ?').run(id, from, before)
@@ -1089,7 +1131,7 @@ export function probeCommands(cwdIn: unknown): Promise<CommandInfo[]> {
         keepModels(r.response?.models)
         cmds = toCommands(r.response?.commands)
       } else if (r.request_id === 'settings') {
-        if (r.subtype === 'success') seenSettings = r.response
+        if (r.subtype === 'success') keepSettings(r.response)
         finish(cmds)
       }
     })

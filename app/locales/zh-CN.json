@@ -535,6 +535,7 @@
   "Folder not found": "找不到文件夹",
   "Folder not found: {path}": "找不到文件夹：{path}",
   "For a code change of your own: builds beside the running app, then swaps it in (about 2 s offline).": "用于你自己的代码更改：在运行中的应用旁构建，然后替换（约离线 2 秒）。",
+  "For big coding tasks: Claude plans the work and runs many agents. Uses far more tokens.": "适合大型编码任务：Claude 会规划工作并运行多个代理。会使用多得多的 token。",
   "Fork from here": "从此处分叉",
   "Fork: a New Chat that knows everything up to this reply. This session stays as it is.": "分叉：新聊天会知道截至此回复的全部内容。当前会话保持不变。",
   "Forked into a New Chat": "已分叉到新聊天",

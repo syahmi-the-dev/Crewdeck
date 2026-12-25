@@ -158,6 +158,17 @@ try {
   assert.ok(cmds.some(c => c.name === 'compact' && c.kind === 'command'), 'built-in commands are listed')
   await post(`/api/desk/${id}/settings`, { effort: 'medium' })
   await wait(async () => (await detail(id)).session.desk?.effort === 'medium', 30000, 'effort switched')
+  // Ultracode, off again before the next turn. If this fails after a Claude Code update, its rules changed.
+  const ultra = on => wait(async () => { const k = (await detail(id)).session.desk; return !!k?.ultracode === on && k }, 30000, `Ultracode ${on ? 'on' : 'off'}`)
+  await post(`/api/desk/${id}/settings`, { ultracode: true })
+  await ultra(true)
+  await post(`/api/desk/${id}/settings`, { effort: 'low' })
+  await wait(async () => (await detail(id)).session.desk?.effort === 'low', 30000, 'effort low')
+  await new Promise(r => setTimeout(r, 2000))
+  assert.equal((await ultra(true)).effort, 'low', 'another effort leaves Ultracode on')
+  await post(`/api/desk/${id}/settings`, { ultracode: false })
+  await ultra(false)
+  console.log('ultracode ok')
 
   await post(`/api/desk/${id}/settings`, { model: 'sonnet' })
   await wait(async () => /sonnet/.test((await detail(id)).session.desk?.model ?? ''), 30000, 'model switched')

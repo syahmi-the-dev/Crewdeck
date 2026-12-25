@@ -18,7 +18,9 @@ const MODES = computed(() => [
   ...Object.entries(MODE_LABELS).map(([value, label]) => ({ label, value }))
 ])
 
-const form = reactive({ cwd: '', model: 'default', effort: 'default', mode: 'settings', prompt: '', worktree: false })
+const form = reactive({ cwd: '', model: 'default', effort: 'default', ultracode: false, mode: 'settings', prompt: '', worktree: false })
+const deskModels = useDeskModels()
+const canUltracode = computed(() => !!deskModels.value.find(m => m.value === form.model)?.ultracode)
 // What "Claude Code default" means for the chosen folder (its own .claude/settings can differ).
 watch(() => form.cwd, async (cwd) => {
   settingsMode.value = null
@@ -44,7 +46,7 @@ watch(open, async (v) => {
   error.value = ''
   files.value = []
   const saved = JSON.parse(localStorage.getItem('tod-new-chat') || '{}')
-  Object.assign(form, { model: saved.model ?? 'default', effort: saved.effort ?? 'default', mode: 'settings', prompt: '' })
+  Object.assign(form, { model: saved.model ?? 'default', effort: saved.effort ?? 'default', ultracode: false, mode: 'settings', prompt: '' })
   if (!form.cwd) form.cwd = saved.cwd ?? ''
   try {
     const { newChatModel, newChatEffort } = await $fetch<ObserverSettings>('/api/settings')
@@ -91,7 +93,7 @@ async function start() {
     const attachments = await uploadFiles(files.value)
     const { id } = await $fetch<{ id: string }>('/api/desk/start', {
       method: 'POST',
-      body: { cwd: form.cwd, prompt: form.prompt, model: form.model === 'default' ? '' : form.model, effort: form.effort === 'default' ? '' : form.effort, mode: form.mode, worktree: form.worktree, attachments }
+      body: { cwd: form.cwd, prompt: form.prompt, model: form.model === 'default' ? '' : form.model, effort: form.effort === 'default' ? '' : form.effort, ultracode: form.ultracode && canUltracode.value, mode: form.mode, worktree: form.worktree, attachments }
     })
     localStorage.setItem('tod-new-chat', JSON.stringify({ cwd: form.cwd, model: form.model, effort: form.effort }))
     open.value = false
@@ -120,8 +122,8 @@ watch(asked, (cwd) => {
   open.value = true
   asked.value = null
 })
-// Templates (this browser): a saved folder, model, effort, mode and first message. A click fills the form.
-interface Template { name: string, cwd: string, model: string, effort: string, mode: string, prompt: string }
+// Templates (this browser): a saved folder, model, effort, Ultracode, mode and first message. A click fills the form.
+interface Template { name: string, cwd: string, model: string, effort: string, ultracode?: boolean, mode: string, prompt: string }
 const TEMPLATES_KEY = 'observer:chat-templates'
 const templates = ref<Template[]>([])
 onMounted(() => { try { templates.value = JSON.parse(localStorage.getItem(TEMPLATES_KEY) || '[]') } catch { templates.value = [] } })
@@ -129,14 +131,14 @@ watch(templates, t => localStorage.setItem(TEMPLATES_KEY, JSON.stringify(t)), { 
 const naming = ref(false)
 const templateName = ref('')
 function useTemplate(t: Template) {
-  Object.assign(form, { cwd: t.cwd, model: t.model, effort: t.effort, mode: t.mode, prompt: t.prompt })
+  Object.assign(form, { cwd: t.cwd, model: t.model, effort: t.effort, ultracode: !!t.ultracode, mode: t.mode, prompt: t.prompt })
   nextTick(() => promptWrap.value?.querySelector('textarea')?.focus())
 }
 function saveTemplate() {
   const name = templateName.value.trim()
   naming.value = false
   if (!name) return
-  const t: Template = { name, cwd: form.cwd, model: form.model, effort: form.effort, mode: form.mode, prompt: form.prompt }
+  const t: Template = { name, cwd: form.cwd, model: form.model, effort: form.effort, ultracode: form.ultracode && canUltracode.value, mode: form.mode, prompt: form.prompt }
   const i = templates.value.findIndex(x => x.name.toLowerCase() === name.toLowerCase())
   if (i >= 0) templates.value.splice(i, 1, t)
   else templates.value.push(t)
@@ -190,6 +192,7 @@ const hotkeys = useHotkeys()
           <UButton icon="i-lucide-paperclip" size="sm" color="neutral" variant="outline" :title="tr('Attach files or photos (or paste or drag them here)')" @click="fileInput?.click()">{{ tr('Attach') }}</UButton>
           <USelect v-model="form.model" :items="MODELS" size="sm" class="w-44" :aria-label="tr('Model')" />
           <USelect v-model="form.effort" :items="EFFORTS" size="sm" class="w-48" :aria-label="tr('Effort')" />
+          <UCheckbox v-if="canUltracode" v-model="form.ultracode" label="Ultracode" size="sm" :title="tr('For big coding tasks: Claude plans the work and runs many agents. Uses far more tokens.')" />
           <USelect v-model="form.mode" :items="MODES" size="sm" class="w-60" :aria-label="tr('Permission mode')" />
           <UCheckbox v-model="form.worktree" :label="tr('Own git worktree')" size="sm" :title="tr('Claude Code makes a new git worktree for this chat (.claude/worktrees/chat-…, branch worktree-chat-…) so its changes stay apart from your working copy. The folder must be in a git repository. The worktree stays after the chat; remove it with git worktree remove.')" />
           <span class="flex-1" />

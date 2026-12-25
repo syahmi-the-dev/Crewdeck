@@ -61,7 +61,7 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
   finish its current step, report and stop. **Pause all** in the navbar pauses every working session.
 - **New chat.** Start Claude Code in any folder from the dashboard, with model, effort and permission mode. Attach
   files with the button, by pasting or by dragging them in. These chats
-  are fully driven from the browser: messages, approvals, interrupt, switching model or mode mid-chat, `/` commands
+  are fully driven from the browser: messages, approvals, interrupt, switching model, effort, Ultracode or mode mid-chat, `/` commands
   and skills, `/btw` side questions, a context-window gauge.
 - **Code panel.** Click a file name in the conversation to open it beside the chat, with the changed lines
   highlighted; browse the session's folder and edit files.
