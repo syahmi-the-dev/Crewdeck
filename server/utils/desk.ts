@@ -284,6 +284,7 @@ function onLine(d: Driven, m: Record<string, any>) {
       askContext(d)
       askSettings(d)
       askChrome(d)
+      keepEffort(d)
       // Remote Control was on when this chat's process ended, or in the chat this one was rewound from: on again.
       if (!d.link && (useDb().prepare('SELECT desk_remote FROM sessions WHERE id = ?').get(d.id) as { desk_remote?: number } | undefined)?.desk_remote) {
         remoteDesk(d.id, true).catch((err) => { d.error = `Remote Control not turned on again: ${(err as Error).message}`; publishSession(d.id) })
@@ -314,7 +315,7 @@ function onLine(d: Driven, m: Record<string, any>) {
       askSettings(d) // a per-model effort setting can change the effort too
     }
     else if (c.what === 'mode') d.mode = r.response?.mode || c.value || d.mode
-    else if (c.what === 'effort') d.applied = d.effort = c.value ?? null
+    else if (c.what === 'effort') { d.applied = d.effort = c.value ?? null; keepEffort(d) }
     publishSession(d.id)
     return
   }
@@ -508,6 +509,7 @@ function followClear(d: Driven, newId: string) {
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind: 'desk.clear', ts, sessionId: newId, agentId: null, cwd: d.cwd, source: 'Desk', model: d.model, permissionMode: d.mode, raw: {} })
   const prev = useDb().prepare('SELECT status FROM sessions WHERE id = ?').get(old) as { status: string } | undefined
   if (prev && prev.status !== 'ended') applyEvent({ runtime: 'claude-code', kind: 'session.ended', rawKind: 'desk.clear', ts, sessionId: old, agentId: null, cwd: d.cwd, reason: 'clear', raw: {} })
+  keepEffort(d)
   moveRemote(old, newId) // the connection itself goes on (measured, 2.1.358)
   publishSession(old)
   publishSession(newId)
@@ -581,7 +583,7 @@ export async function restoreDesks() {
       if (c.exited || driven.has(sid)) continue
       if (sid !== c.id) movedTo.set(c.id, sid)
       const s = useDb().prepare('SELECT model, permission_mode FROM sessions WHERE id = ?').get(sid) as { model: string | null, permission_mode: string | null } | undefined
-      const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, s?.model ?? null, null, s?.permission_mode ?? 'default', true, 0)
+      const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, s?.model ?? null, keptEffort(sid), s?.permission_mode ?? 'default', true, 0)
       d.started = c.started
       setLink(d, c.link ?? (c.remote ? { url: c.remote, lost: null } : null))
       for (const q of c.queued ?? []) {
@@ -653,7 +655,7 @@ function resumeDesk(sessionId: string): Driven {
   const model = prev?.model ?? (s.model && MODEL_RE.test(s.model) ? s.model : null)
   const mode = prev?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : 'default')
   // A chat that never started has no conversation to resume: start it under its id instead.
-  return spawnDesk(sessionId, s.root_path, model, prev?.effort ?? null, mode, Boolean(s.transcript_path) || prev?.started === true)
+  return spawnDesk(sessionId, s.root_path, model, prev?.effort ?? keptEffort(sessionId), mode, Boolean(s.transcript_path) || prev?.started === true)
 }
 
 /** A prompt typed in the dashboard: a real user turn. Claude queues it if a turn is still running. */
@@ -719,6 +721,14 @@ export function interruptDesk(sessionId: string) {
   write(d, { type: 'control_request', request_id: randomUUID(), request: { subtype: 'interrupt' } })
 }
 
+/** The effort chosen for a chat, remembered for a resume after Crewdeck was closed (the model's default is not). */
+function keepEffort(d: Driven) {
+  if (d.effort) useDb().prepare('UPDATE sessions SET desk_effort = ? WHERE id = ?').run(d.effort, d.id)
+}
+function keptEffort(id: string): string | null {
+  const v = (useDb().prepare('SELECT desk_effort FROM sessions WHERE id = ?').get(id) as { desk_effort: string | null } | undefined)?.desk_effort
+  return v && (DESK_EFFORTS as readonly string[]).includes(v) ? v : null
+}
 /** Switch a running chat's model, effort or permission mode; the next turn uses it. Applied when Claude confirms. */
 export function setDesk(sessionId: string, what: 'model' | 'mode' | 'effort', value: unknown) {
   const d = alive(sessionId)
@@ -823,7 +833,7 @@ export function continueDesk(targetIn: unknown, fromIdIn?: unknown): string {
   if (fromId && fromId !== target) closeIfAlive(fromId)
   const model = d?.model ?? (s.model && MODEL_RE.test(s.model) ? s.model : null)
   const mode = d?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : settingsMode(s.root_path))
-  spawnDesk(target, s.root_path, model, d?.effort ?? null, mode, true)
+  spawnDesk(target, s.root_path, model, d?.effort ?? keptEffort(target), mode, true)
   publishSession(target)
   return target
 }
@@ -926,7 +936,7 @@ function openFork(from: string, s: ForkSource, prev: Driven | undefined, at: str
   const model = prev?.model ?? (s.model && MODEL_RE.test(s.model) ? s.model : null)
   const mode = prev?.mode ?? ((DESK_MODES as readonly string[]).includes(s.permission_mode ?? '') ? s.permission_mode! : 'default')
   if (at) forks.set(id, { from, at })
-  spawnDesk(id, s.root_path, model, prev?.effort ?? null, mode, false)
+  spawnDesk(id, s.root_path, model, prev?.effort ?? keptEffort(from), mode, false)
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind, ts: Date.now(), sessionId: id, agentId: null, cwd: s.root_path, source: 'Desk', model, permissionMode: mode, raw: {} })
   // The conversation view takes your lines from `messages`: the kept ones come along.
   db.prepare('INSERT INTO messages (session_id, ts, role, via, text, attachments) SELECT ?, ts, role, via, text, attachments FROM messages WHERE session_id = ? AND ts < ?').run(id, from, before)

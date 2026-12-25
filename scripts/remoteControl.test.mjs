@@ -36,7 +36,7 @@ const host = http.createServer(async (req, res) => {
   let raw = ''
   for await (const x of req) raw += x
   const b = raw ? JSON.parse(raw) : {}
-  if (req.url === '/spawn') { const c = { id: b.id, sid: b.id, link: null, asked: [] }; chats.set(b.id, c); json({ pid: 1 }); setTimeout(() => out(c, initLine(c)), 50); return }
+  if (req.url === '/spawn') { const c = { id: b.id, sid: b.id, args: b.args, link: null, asked: [] }; chats.set(b.id, c); json({ pid: 1 }); setTimeout(() => out(c, initLine(c)), 50); return }
   json({ ok: true })
   const c = chats.get(b.id)
   if (req.url === '/end' || req.url === '/kill') { if (!c.exited) { c.exited = true; emit({ id: c.id, t: 'exit', code: 0 }) } return }
@@ -150,10 +150,21 @@ try {
   sql("UPDATE sessions SET last_event_at = ?, status = 'idle' WHERE id IN (?, ?)", Date.now() - 48 * 3600_000, a, c)
   assert.equal(await onBoard(c), true, 'quiet for two days, still running')
   assert.equal(await onBoard(a), false, 'quiet for two days, not running')
+  await post(`/api/desk/${c}/settings`, { effort: 'high' })
+  await wait('effort kept', () => sql('SELECT desk_effort AS e FROM sessions WHERE id = ?', c).e === 'high')
   B.exited = true
   emit({ id: B.id, t: 'exit', code: 0 })
   await wait('off the board', async () => !await onBoard(c))
   ok('a running chat stays on the board after a day, an ended one does not')
+
+  await stop()
+  await start()
+  await post(`/api/desk/${c}/send`, { text: 'again' })
+  const again = await wait('resumed', () => chats.get(c))
+  assert.ok(again.args.includes(c))
+  assert.equal(again.args[again.args.indexOf('--effort') + 1], 'high')
+  assert.equal(A.args.includes('--effort'), false, 'none chosen: the default stays')
+  ok('the chosen effort is back when the chat resumes after a restart')
 } catch (err) { failed = true; console.log('FAIL', err) } finally {
   await stop().catch(() => {})
   host.closeAllConnections()
