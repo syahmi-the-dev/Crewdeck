@@ -17,7 +17,7 @@ const starsOf = (t: { repo: string | null }) => (t.repo ? stars.value[t.repo.toL
 const byStars = <T extends { repo: string | null }>(themes: T[]) => [...themes].sort((a, b) => (starsOf(b) ?? -1) - (starsOf(a) ?? -1))
 
 const ROBOTS = '-' // a select can't have an empty value
-const options = computed(() => [{ label: tr('Robots (built in)'), value: ROBOTS }, { label: tr('Random'), value: CREW_RANDOM }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
+const options = computed(() => [{ label: tr('Robot (built in)'), value: ROBOTS }, { label: tr('Random'), value: CREW_RANDOM }, ...data.value.installed.map(t => ({ label: t.name, value: t.id }))])
 const random = computed(() => [data.value.current.captain, data.value.current.bolt].includes(CREW_RANDOM))
 const pick = (kind: 'captain' | 'bolt') => computed({
   get: () => data.value.current[kind] || ROBOTS,
@@ -74,7 +74,7 @@ const searchable = computed(() => data.value.installed.length + data.value.list.
 const found = (...texts: string[]) => texts.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
 const more = computed(() => byStars(data.value.list.filter(t => !t.installed)))
 const moreFound = computed(() => more.value.filter(t => found(t.name, t.author, t.description, t.repo)))
-const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robots')) ? [null] : []), ...byStars(data.value.installed).filter(t => found(t.name, t.author, t.description, t.repo ?? ''))])
+const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robot')) ? [null] : []), ...byStars(data.value.installed).filter(t => found(t.name, t.author, t.description, t.repo ?? ''))])
 </script>
 
 <template>
@@ -85,7 +85,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robots')) ? [n
         <label class="flex items-center gap-2 text-highlighted">{{ tr('Subagents') }} <USelect v-model="bolt" :items="options" size="sm" class="w-48" :aria-label="tr('Crew theme of subagents')" /></label>
         <UInput v-if="searchable" v-model="search" type="search" size="sm" icon="i-lucide-search" class="w-56 sm:ml-auto" :placeholder="tr('Search themes')" :aria-label="tr('Search themes')" />
       </div>
-      <p v-if="random" class="text-xs text-muted">{{ tr('Random: every chat and every subagent gets one of the installed themes or the robots, and keeps it.') }}</p>
+      <p v-if="random" class="text-xs text-muted">{{ tr('Random: every chat and every subagent gets one of the installed themes or the Robot, and keeps it.') }}</p>
       <USwitch :model-value="sounds.on.value" size="sm" :label="tr('Sounds')" :description="tr('When a chat needs approval, finishes or fails. A theme can bring its own.')" @update:model-value="sounds.set" />
     </section>
 
@@ -102,7 +102,7 @@ const cards = computed<(CrewTheme | null)[]>(() => [...(found(tr('Robots')) ? [n
             <span class="size-12 rounded-full border-[3px] overflow-hidden" :class="[boltLook.ring, boltLook.fill]"><CrewBot kind="bolt" :state="state.bolt" color="#7dd3fc" :theme="t" /></span>
           </span>
           <div class="flex items-center gap-1">
-            <span class="min-w-0 flex-1 truncate font-medium text-highlighted" :title="t?.name">{{ t?.name ?? tr('Robots') }}</span>
+            <span class="min-w-0 flex-1 truncate font-medium text-highlighted" :title="t?.name">{{ t?.name ?? tr('Robot') }}</span>
             <CrewThemeStars v-if="t?.repo && starsOf(t) !== null" :repo="t.repo" :stars="starsOf(t)!" />
           </div>
           <div class="flex-1 space-y-1 text-xs">

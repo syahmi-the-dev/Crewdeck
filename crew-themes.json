@@ -2,7 +2,7 @@
   "about": "The Crew themes shown behind the robot button in the top bar. To add yours: docs/how-to/make-a-crew-theme.md. repo = owner/name on GitHub, commit = the exact version that was looked at. The repository must be called crewdeck-theme-<name>; name and author follow from it when they are left out. Its picture: public/crew-themes/<owner>--<repository>.webp.",
   "themes": [
     {
-      "repo": "syahmi-the-dev/crewdeck-theme-cat",
+      "repo": "syahmi-the-dev/crewdeck-theme-happy-cat",
       "commit": "a88723c841229fecd063adb5f156dedaa6ee892b",
       "licence": "MIT",
       "description": "An orange tabby, with grey kittens as subagents."

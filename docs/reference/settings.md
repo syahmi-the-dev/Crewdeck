@@ -44,7 +44,7 @@ A saved family without `cacheRead` (saved before cache prices existed) is replac
 
 **Reset this section** (at the bottom of the window) puts the open section back to its defaults. Settings of the table above go back in the form: Save keeps
 it, Discard undoes it. What this browser keeps (General, Colours, Shortcuts) changes at once, with an Undo for a few seconds. The language stays. The Crew
-themes are not part of it: choose Robots in their own window.
+themes are not part of it: choose Robot in their own window.
 
 ## Not in this table
 
