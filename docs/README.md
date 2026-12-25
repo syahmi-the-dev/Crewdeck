@@ -80,6 +80,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `server/api/**`, `server/utils/auth.ts` | reference/http-api.md, explanation/privacy-and-security.md, how-to/add-an-api-endpoint.md |
 | `server/utils/db.ts` | reference/database.md, how-to/add-a-database-column.md |
 | `shared/types.ts` (settings), `server/utils/settings.ts` | reference/settings.md |
+| `server/utils/backup.ts`, `server/api/backup.*.ts` | reference/settings.md, reference/http-api.md, explanation/privacy-and-security.md, how-to/install-and-run.md |
 | `server/utils/reducer.ts`, `server/plugins/observer.ts`, `app/utils/status.ts` | reference/status-model.md, explanation/architecture.md; colours: how-to/change-the-ui.md |
 | `server/utils/mask.ts`, `server/api/files/**`, anything that stores text | explanation/privacy-and-security.md |
 | `server/utils/replies.ts` | explanation/remote-control.md |

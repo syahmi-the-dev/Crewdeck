@@ -322,7 +322,9 @@ server/
   adapters/types.ts      RuntimeAdapter + NormalisedEvent    adapters/claude-code/  mapping + transcript reader
   utils/reducer.ts       the state machine (core)            utils/views.ts  JSON views
   utils/db.ts            schema (CREATE IF NOT EXISTS)       utils/mask.ts   secret masking
-  plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
+  plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders, backup check (every 5 min)
+  utils/backup.ts        copies of the database (better-sqlite3 `backup()`, in steps while the server goes on): when one is due, which old ones go
+  api/events/[id].get.ts one event's hook payload, asked for when it is opened in Raw events (the session detail leaves payloads out)
   utils/approvalInput.ts the whole input of open approvals, in memory, with its hash (ADR 0035)
   utils/dashboardKey.ts  key, cookie and tickets of the dashboard (middleware/dashboardKey.ts; api/hello, api/ticket; ADR 0034)
   utils/childEnv.ts      environment for programs we start, without our own secrets

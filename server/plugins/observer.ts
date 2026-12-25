@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, renameSync, unlinkSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { RAW_DAYS } from '#shared/types'
 
 function spoolDir() {
   return process.env.OBSERVER_SPOOL_DIR || join(homedir(), '.the-observer')
@@ -98,8 +99,10 @@ function usageSweep() {
 
 function retention() {
   const db = useDb()
-  const cutoff = Date.now() - getSettings().retentionDays * 86_400_000
+  const days = getSettings().retentionDays
+  const cutoff = Date.now() - days * 86_400_000
   db.prepare('DELETE FROM events WHERE ts < ?').run(cutoff)
+  trimRawEvents(Math.min(days, RAW_DAYS))
   db.prepare('DELETE FROM tool_calls WHERE started_at < ?').run(cutoff)
   db.prepare('DELETE FROM bg_tasks WHERE started_at < ?').run(cutoff)
   db.prepare('DELETE FROM approvals WHERE requested_at < ?').run(cutoff)
@@ -140,6 +143,8 @@ export default defineNitroPlugin((nitroApp) => {
   setInterval(safe(usageSweep, 'usage sweep'), 30_000)
   setTimeout(safe(retention, 'retention'), 5_000)
   setInterval(safe(retention, 'retention'), 6 * 3600_000)
+  setTimeout(safe(autoBackup, 'backup'), 30_000)
+  setInterval(safe(autoBackup, 'backup'), 5 * 60_000)
   setTimeout(safe(autoCheckUpdate, 'update check'), 10_000)
   setInterval(safe(autoCheckUpdate, 'update check'), 3600_000) // asks once a day; hourly, so a PC that slept catches up
   console.log(`[observer] ready · data in ${dataDir()}`)

@@ -70,7 +70,9 @@ the browser" switches, so a DNS-rebinding page must not be able to turn them on.
   `originalFile`, ...) become their size; `structuredPatch` becomes "[N diff hunks]". An early version leaked file
   bodies from tool **results**; fixed in b2eec44.
 - Prompt storage can be turned off (`storePrompts`).
-- Retention deletes events, messages and reply files after `retentionDays` (default 30).
+- Retention deletes events, messages and reply files after `retentionDays` (default 30), and the full hook data after 3 days.
+- Backups ([backup.ts](../../server/utils/backup.ts)) are copies of the whole database, so they hold masked prompts and replies that retention has
+  since deleted from the database itself, until the copy goes too. They stay in the data folder unless another folder is chosen; one that syncs sends them to that service, and Settings says so.
 - Attachments are read on demand from their folders on the host, never copied into the database. `/api/files` accepts
   only `<root>/<folder>/<name>` and sends a sandbox CSP, so an attached SVG can't run script on the dashboard's origin.
 - The conversation view reads the transcript on demand and masks what it sends; it is never stored.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { version } from '~~/package.json'
-import { DEFAULT_SETTINGS, type ObserverSettings } from '#shared/types'
+import { DEFAULT_SETTINGS, RAW_DAYS, type BackupState, type ObserverSettings } from '#shared/types'
 
 const PRICE_FIELDS = [
   { key: 'input', label: tr('Base input'), step: 0.25 },
@@ -24,7 +24,12 @@ const form = ref<ObserverSettings | null>(null)
 watch(settings, (v) => { if (v) form.value = JSON.parse(JSON.stringify(v)) }, { immediate: true })
 const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== JSON.stringify(settings.value))
 async function save() {
-  await $fetch('/api/settings', { method: 'PUT', body: form.value })
+  try {
+    await $fetch('/api/settings', { method: 'PUT', body: form.value })
+  } catch (e: any) { // e.g. a backup folder on another computer
+    toast.add({ title: tr('Not saved'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
+    return
+  }
   await refresh()
   toast.add({ title: tr('Settings saved'), icon: 'i-lucide-check', duration: 1800 })
 }
@@ -60,6 +65,29 @@ async function askNotify() {
   if (typeof Notification === 'undefined') return
   notifyPermission.value = await Notification.requestPermission()
 }
+// Backup (server/utils/backup.ts): it goes by the saved settings, so "Back up now" waits until the form is saved.
+const { data: backup, refresh: refreshBackup } = useFetch<BackupState>('/api/backup', { key: 'settings-backup' })
+const backingUp = ref(false)
+const BACKUP_ITEMS = [{ label: tr('Off'), value: 'off' }, { label: tr('Every day'), value: 'day' }, { label: tr('Every week'), value: 'week' }]
+const HOUR_ITEMS = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, '0')}:00`, value: h }))
+async function chooseBackupFolder() {
+  try {
+    const { path } = await $fetch<{ path: string | null }>('/api/folders/pick', { method: 'POST', body: { from: form.value?.backupFolder || backup.value?.folder } })
+    if (path && form.value) form.value.backupFolder = path
+  } catch (e: any) {
+    toast.add({ title: tr('Could not choose a folder'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
+  }
+}
+async function backUpNow() {
+  backingUp.value = true
+  try {
+    backup.value = await $fetch<BackupState>('/api/backup', { method: 'POST' })
+  } catch (e: any) {
+    toast.add({ title: tr('No copy made'), description: errorText(e), color: 'error', icon: 'i-lucide-triangle-alert' })
+  } finally {
+    backingUp.value = false
+  }
+}
 const models = useModelItems()
 const efforts = useEffortItems(() => form.value?.newChatModel ?? 'last')
 const modelItems = computed(() => [{ label: tr('Last model used'), value: 'last' }, ...models.value])
@@ -79,6 +107,7 @@ const sections = [
   { value: 'claude', label: 'Claude Code' }
 ]
 const section = ref('general')
+watch(section, (v) => { if (v === 'data') refreshBackup() })
 
 // Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
 // once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
@@ -87,7 +116,7 @@ const SAVED: Record<string, (keyof ObserverSettings)[]> = {
   alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
-  data: ['retentionDays', 'storePrompts', 'showDiffs', 'checkUpdates'],
+  data: ['retentionDays', 'backupEvery', 'backupHour', 'backupKeep', 'backupFolder', 'storePrompts', 'showDiffs', 'checkUpdates'],
   cost: ['showCost', 'pricing']
 }
 const { colors, set: setColors } = useColors()
@@ -317,11 +346,45 @@ const whatsNew = useWhatsNewOpen()
           <!-- Data -->
           <div v-else-if="section === 'data'" class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <label class="w-56 text-highlighted" for="ret">{{ tr('Keep raw events for') }}</label>
+              <label class="w-56 text-highlighted" for="ret">{{ tr('Keep events for') }}</label>
               <UInputNumber id="ret" v-model="form.retentionDays" :min="1" :max="3650" size="sm" class="w-28" />
               <span class="text-muted">{{ tr('days') }}</span>
             </div>
-            <p class="text-xs text-dimmed -mt-2">{{ tr('Session summaries and token totals are kept.') }}</p>
+            <p class="text-xs text-dimmed -mt-2">{{ tr('Session summaries and token totals are kept.') }} {{ tr('The full hook data of an event (session panel → Raw events) is kept for {n} days.', { n: RAW_DAYS }) }}</p>
+            <section class="space-y-3 rounded-md border obs-border bg-[var(--ui-bg)] p-3">
+              <div>
+                <h3 class="font-semibold text-highlighted">{{ tr('Backup') }}</h3>
+                <p class="text-xs text-muted">{{ tr('A copy of the database: history, analytics and settings. If the computer is off at that time, the copy is made when Crewdeck runs again.') }}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-32 text-highlighted">{{ tr('Make a copy') }}</span>
+                <USelect v-model="form.backupEvery" :items="BACKUP_ITEMS" size="sm" class="w-36" :aria-label="tr('Make a copy')" />
+                <template v-if="form.backupEvery !== 'off'">
+                  <span class="text-muted">{{ tr('at') }}</span>
+                  <USelect v-model="form.backupHour" :items="HOUR_ITEMS" size="sm" class="w-24" :aria-label="tr('Time of the backup')" />
+                </template>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="w-32 text-highlighted" for="bfolder">{{ tr('Folder') }}</label>
+                <UInput id="bfolder" v-model="form.backupFolder" :placeholder="backup?.folder" :title="form.backupFolder || backup?.folder" size="sm" class="flex-1 min-w-48" />
+                <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-folder-open" @click="chooseBackupFolder">{{ tr('Choose…') }}</UButton>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="w-32 text-highlighted" for="bkeep">{{ tr('Keep the last') }}</label>
+                <UInputNumber id="bkeep" v-model="form.backupKeep" :min="1" :max="30" size="sm" class="w-28" />
+                <span class="text-muted">{{ tr('copies (Crewdeck deletes its older ones in this folder)') }}</span>
+              </div>
+              <p class="text-xs text-dimmed">{{ tr('Another drive also helps when this one breaks. The copies hold your prompts and replies: in a folder that syncs (OneDrive, iCloud) they leave this computer.') }}</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-database-backup" :loading="backingUp || backup?.running" :disabled="dirty" :title="dirty ? tr('Save your changes first') : undefined" @click="backUpNow">{{ tr('Back up now') }}</UButton>
+                <span v-if="backup" class="min-w-0 break-all text-xs text-muted">{{ backup.at ? tr('Last copy {ago}: {file} ({size} MB)', { ago: formatAgo(backup.at, now), file: backup.file, size: (backup.size / 1048576).toFixed(1) }) : tr('No copy made yet') }}</span>
+              </div>
+              <p v-if="backup?.error" class="break-words text-xs text-error">{{ trServer(backup.error) }}</p>
+              <details class="text-xs text-muted">
+                <summary class="cursor-pointer hover:text-highlighted">{{ tr('Go back to a copy') }}</summary>
+                <p class="mt-1.5 max-w-prose">{{ tr('Close Crewdeck. Move observer.db, observer.db-wal and observer.db-shm out of {folder}. Put the copy there, name it observer.db, and open Crewdeck.', { folder: backup?.dataDir ?? '' }) }}</p>
+              </details>
+            </section>
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
                 <div class="text-highlighted">{{ tr('Store prompts') }}</div>

@@ -54,6 +54,8 @@ The files end in `.cmd` on Windows and `.command` on macOS; the steps name the W
 | Get the newest version | **Update** in the navbar (shown when there is one) or Settings → General → Updates: the running app stays up until the new build is ready ([ADR 0033](../explanation/decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). If Crewdeck does not start: `update.cmd` (`git pull --ff-only`, then the install steps; close Crewdeck first). |
 | Move the folder | Run `install.cmd` again (it is safe to repeat) |
 | Wipe all recorded data | Close the window, then delete `observer.db` in `%LOCALAPPDATA%\the-observer\data` |
+| Choose when and where the database is backed up | Settings → Data → Backup |
+| Go back to a backup | Close the window. Move `observer.db`, `observer.db-wal` and `observer.db-shm` out of `%LOCALAPPDATA%\the-observer\data`, put the copy there, name it `observer.db`, and start Crewdeck |
 | Uninstall | `uninstall.cmd`: removes the hook and the shortcuts of this folder; deletes the history only when you type `delete`. Only the hook: `node hooks/install.mjs --uninstall` |
 
 ## Turn on the optional features

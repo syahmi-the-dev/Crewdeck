@@ -28,5 +28,11 @@
     "tailwindcss": "^4.3.5",
     "three": "^0.188.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "^11.0.11"
+    },
+    "tar": "^8.2.1"
   }
 }

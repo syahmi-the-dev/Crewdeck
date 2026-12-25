@@ -98,6 +98,7 @@ export const SERVER_TEXTS = [
   'The update failed (exit code {code}). The running app is unchanged.',
   'The build failed (exit code {code}). The running app is unchanged.',
   'Folder not found: {path}',
+  'No copy made in {folder}: {error}',
   'Not a valid regular expression: {error}',
   'Too large to open here ({n} MB; up to 5 MB)',
   'Still open in {program}: end it there first (/exit), or wait until it shows Idle',

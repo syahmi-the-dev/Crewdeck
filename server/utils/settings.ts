@@ -33,6 +33,10 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.unresponsiveMinutes = Math.max(1, Math.min(240, Number(next.unresponsiveMinutes) || 10))
   next.idleMinutes = Math.max(1, Math.min(1440, Number(next.idleMinutes) || 30))
   next.retentionDays = Math.max(1, Math.min(3650, Number(next.retentionDays) || 30))
+  next.backupEvery = ['off', 'day', 'week'].includes(next.backupEvery) ? next.backupEvery : 'day'
+  next.backupHour = Math.max(0, Math.min(23, Math.round(Number(next.backupHour) || 0)))
+  next.backupKeep = Math.max(1, Math.min(30, Math.round(Number(next.backupKeep) || 3)))
+  next.backupFolder = typeof next.backupFolder === 'string' ? next.backupFolder.trim() : ''
   next.remoteApproval = next.remoteApproval === true
   next.remoteApprovalLong = next.remoteApprovalLong !== false
   next.replyFromBrowser = next.replyFromBrowser === true

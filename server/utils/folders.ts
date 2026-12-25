@@ -35,7 +35,7 @@ public static class ObserverFolderPicker {
     var d = (IFileOpenDialog)new FileOpenDialog();
     uint fos; d.GetOptions(out fos);
     d.SetOptions(fos | 0x20 | 0x40); // FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM
-    d.SetTitle("Choose a project folder for Claude Code");
+    d.SetTitle("Choose a folder");
     if (!string.IsNullOrEmpty(from)) {
       try { IShellItem f; SHCreateItemFromParsingName(from, IntPtr.Zero, typeof(IShellItem).GUID, out f); d.SetFolder(f); } catch {}
     }
@@ -73,8 +73,8 @@ function run(exe: string, from: string): Promise<string | null> {
 /** macOS' own dialog. Cancelled: osascript fails with error -128, which counts as nothing chosen. */
 async function runMac(from: string): Promise<string | null> {
   const lines = ['on run argv', 'activate', 'if (item 1 of argv) is "" then',
-    'return POSIX path of (choose folder with prompt "Choose a project folder for Claude Code")', 'else',
-    'return POSIX path of (choose folder with prompt "Choose a project folder for Claude Code" default location (POSIX file (item 1 of argv)))', 'end if', 'end run']
+    'return POSIX path of (choose folder with prompt "Choose a folder")', 'else',
+    'return POSIX path of (choose folder with prompt "Choose a folder" default location (POSIX file (item 1 of argv)))', 'end if', 'end run']
   try {
     const out = await osascript(lines, [from && existsSync(from) ? from : ''], 10 * 60_000)
     return out.length > 1 ? out.replace(/\/$/, '') : out || null

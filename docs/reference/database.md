@@ -12,7 +12,8 @@ are no migration files.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `events` | `id` | Every normalised event: kind, tool, one-line summary, tone, masked payload. Feeds the timeline and Live activity. |
+| `events` | `id` | Every normalised event: kind, tool, one-line summary, tone. Feeds the timeline and Live activity. `payload` is always null since 2026-12-26 (kept so that an older Crewdeck can open the file). |
+| `event_raw` | `event_id` | The masked hook payload of an event (up to 8000 characters), for Raw events. Kept 3 days ([ADR 0040](../explanation/decisions/0040-raw-hook-data-in-its-own-table.md)). |
 | `projects` | `id` (lowercased, forward-slash `cwd`) | Folder path, name, optional `display_name`, first and last activity. `hidden_at`: see below. `color`: `#rrggbb`, chosen on Projects or given automatically (`ensureProjectColor()` in [palette.ts](../../server/utils/palette.ts): a hue far from the others) when the project has no colour in `OBSERVER_PROJECT_PALETTE`; null = the palette's colour. |
 | `sessions` | `id` | Runtime, project, source (`Desk` for a New Chat), model, permission mode, status and since when, last prompt and message, title, transcript path, turns, time waited for you. Reply columns: `reply_waiter`, `reply_until`, `reply_text`, `reply_files`. Stop and Pause columns: `stop_gate` (0 no gate, 1 gate, 2 gate that can also pause), `stop_requested`, `pause_requested`. New Chat columns: `desk_remote` (Remote Control wanted again on a resume), `desk_model` and `desk_effort` (what it runs at, for a resume; null = not known yet), `desk_ultracode` (1 = Ultracode on, turned on again on a resume). |
 | `agents` | `id` | Main agent and subagents: parent, type, description, spawning tool call, status, final message, transcript path. `pause_told`: when this agent got the Pause instruction. |
@@ -24,7 +25,7 @@ are no migration files.
 | `transcript_offsets` | `path` | How far each transcript file has been read. |
 | `files_changed` | `id` | Paths written or edited, by which tool. |
 | `messages` | `id` | Conversation view: role (`user`/`assistant`), `via` (`ide`/`observer`), masked text, `attachments` JSON. |
-| `settings` | `key` | `app` = the settings JSON ([settings.md](settings.md)); `limits` = the latest plan usage reading; `context_window` = `{max, compactAt}` a New Chat last got from Claude Code (`get_context_usage`), used for other sessions' context gauge. |
+| `settings` | `key` | `app` = the settings JSON ([settings.md](settings.md)); `limits` = the latest plan usage reading; `context_window` = `{max, compactAt}` a New Chat last got from Claude Code (`get_context_usage`), used for other sessions' context gauge; `backup` = the last copy made. |
 
 ## Columns with more than one writer
 
@@ -38,5 +39,7 @@ are no migration files.
 
 - Never store file contents. Write and Edit content becomes its size; see [mask.ts](../../server/utils/mask.ts).
 - Every stored string goes through `mask.ts` first.
-- Retention (every 6 hours) deletes rows older than `retentionDays`.
+- Retention (every 6 hours) deletes rows older than `retentionDays`, and `event_raw` rows after 3 days.
+- Something large that is kept for a shorter time than its row gets its own table: setting a column to null gives no space back.
+- The write log (`observer.db-wal`) goes back to 16 MB after a larger write (`journal_size_limit`).
 - `add` is an SQLite keyword: never use it as a column alias.

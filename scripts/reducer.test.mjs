@@ -4,9 +4,11 @@
 // Covers event → state only. The timers (Unresponsive, Idle, missed SubagentStop) live in server/plugins/observer.ts
 // and are checked by `replay.mjs --check` against a running server.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
+import Database from 'better-sqlite3'
 import { createJiti } from 'jiti' // shortcut: jiti comes with Nuxt, not package.json; add it as a devDependency if Nuxt drops it
 
 const root = resolve(import.meta.dirname, '..')
@@ -363,6 +365,73 @@ check('project id = lowercased, forward-slash cwd', () => {
     hook('private', 'SessionEnd', { reason: 'other' })
     saveSettings({ storePrompts: true })
     assert.ok(listed('private'), 'work without stored text')
+  })
+}
+
+check('the hook data has its own table; an old database is split', () => {
+  const raw = id => db.prepare('SELECT payload FROM event_raw WHERE event_id = ?').get(id)?.payload
+  hook('raw', 'SessionStart', { source: 'startup' }, Date.now() - 4 * 86_400_000)
+  hook('raw', 'UserPromptSubmit', { prompt: 'hello' })
+  const [old, now] = db.prepare("SELECT id, payload FROM events WHERE session_id = 'raw' ORDER BY id").all()
+  assert.ok(JSON.parse(raw(now.id)).hook_event_name === 'UserPromptSubmit' && raw(old.id))
+  assert.equal(now.payload, null)
+
+  const dir = mkdtempSync(join(tmpdir(), 'obs-old-'))
+  const file = join(dir, 'observer.db')
+  db.prepare('VACUUM INTO ?').run(file)
+  const o = new Database(file)
+  o.exec("DROP TABLE event_raw; UPDATE events SET payload = '{\"was\":\"here\"}'")
+  o.close()
+  // Another process: db.ts keeps one connection for good.
+  const code = `import { createJiti } from 'jiti'
+    const { useDb } = await createJiti(${JSON.stringify(join(root, 'x.mjs'))}, { alias: { '#shared': ${JSON.stringify(join(root, 'shared'))} } }).import(${JSON.stringify(join(root, 'server/utils/db.ts'))})
+    const d = useDb(); const n = s => d.prepare(s).get().n
+    console.log(JSON.stringify([n('SELECT COUNT(payload) n FROM events'), n('SELECT COUNT(*) n FROM events'), d.prepare('SELECT event_id FROM event_raw').all().map(r => r.event_id)]))`
+  const [left, events, kept] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, encoding: 'utf8', timeout: 20_000, env: { ...process.env, OBSERVER_DATA_DIR: dir } }))
+  assert.equal(left, 0)
+  assert.equal(events, db.prepare('SELECT COUNT(*) n FROM events').get().n)
+  assert.ok(kept.includes(now.id) && !kept.includes(old.id), 'only the last 3 days are kept')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+check('retention deletes the hook data, not the event', () => {
+  trimRawEvents(0)
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM event_raw').get().n, 0)
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM events WHERE session_id = 'raw'").get().n, 2)
+})
+
+{
+  const { backupDue, backupNow } = await jiti.import(join(root, 'server/utils/backup.ts'))
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m)
+  const day = { backupEvery: 'day', backupHour: 12 }
+  check('backup: when a copy is due', () => {
+    assert.ok(backupDue(0, day, at(26, 9)), 'never made one')
+    assert.ok(!backupDue(at(25, 12, 1).getTime(), day, at(26, 11, 59)))
+    assert.ok(backupDue(at(25, 12, 1).getTime(), day, at(26, 12)))
+    assert.ok(backupDue(at(20, 12, 1).getTime(), day, at(26, 9)), 'the computer was off')
+    assert.ok(!backupDue(at(20, 12, 1).getTime(), { ...day, backupEvery: 'week' }, at(26, 13)))
+    assert.ok(backupDue(at(20, 12, 1).getTime(), { ...day, backupEvery: 'week' }, at(27, 12)))
+    assert.ok(!backupDue(0, { ...day, backupEvery: 'off' }, at(26, 13)))
+  })
+  const dir = join(dataDir, 'copies')
+  mkdirSync(dir)
+  const other = 'crewdeck-2020-01-01-120000.db'
+  writeFileSync(join(dir, other), 'not made by this Crewdeck')
+  saveSettings({ backupFolder: dir, backupKeep: 2 })
+  const states = []
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, 1010)) // names go by the second
+    states.push(await backupNow())
+  }
+  saveSettings({ backupFolder: join(dir, other) }) // a file, not a folder
+  const bad = await backupNow()
+  check('backup: the copy opens, only our own old copies are deleted, a failure keeps the last one', () => {
+    assert.deepEqual(readdirSync(dir).sort(), [other, ...states.slice(1).map(s => basename(s.file))])
+    const copy = new Database(states[2].file)
+    assert.equal(copy.prepare('SELECT COUNT(*) n FROM events').get().n, db.prepare('SELECT COUNT(*) n FROM events').get().n)
+    copy.close()
+    assert.equal(states[2].error, '')
+    assert.ok(bad.error && bad.file === states[2].file)
   })
 }
 

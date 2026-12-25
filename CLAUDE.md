@@ -139,6 +139,7 @@ server/
   adapters/claude-code/  the only place that knows hook payload and transcript shapes (chat.ts = conversation reader)
   utils/reducer.ts       the state machine (core)        utils/views.ts   SQLite → SessionView JSON
   utils/db.ts            schema (CREATE IF NOT EXISTS)   utils/mask.ts    secret masking
+  utils/backup.ts        copies of the database (Settings → Data)
   utils/desk.ts          New Chat driver                 utils/deskHost.ts  client of the chat host
   utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
   utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, update, …

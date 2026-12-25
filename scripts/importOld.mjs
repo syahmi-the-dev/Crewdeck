@@ -101,6 +101,7 @@ db.transaction(() => {
       if (t === 'agents' && (r.status === 'working' || r.status === 'needs_approval')) { r.status = 'stopped'; r.ended_at = r.ended_at ?? r.started_at }
       if (t === 'tool_calls' && r.ended_at == null) r.ended_at = r.started_at
       if (t === 'approvals' && r.resolved_at == null) { r.resolved_at = r.requested_at; r.remote_until = null }
+      if (t === 'events') r.payload = null // older than Crewdeck keeps it (server/utils/db.ts)
       const use = target.filter(c => c in r)
       n += db.prepare(`INSERT OR IGNORE INTO ${t} (${use.join(',')}) VALUES (${use.map(() => '?').join(',')})`).run(...use.map(c => r[c])).changes
     }

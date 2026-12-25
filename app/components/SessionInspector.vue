@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ActivityEvent, Attachment, ChatEntry, DeskLive, DeskQueued, SessionView, TaskItem } from '#shared/types'
-import { totalTokens, WORKING_STATUSES } from '#shared/types'
+import { RAW_DAYS, totalTokens, WORKING_STATUSES } from '#shared/types'
 
 // `docked`: shown as a pane of the Live overview instead of the slide-over (no close button).
 const props = defineProps<{ sessionId: string, docked?: boolean }>()
@@ -18,7 +18,7 @@ interface Detail {
   tasks: TaskItem[]
   files: { path: string, tool: string, agent_id: string, ts: number, edits: number }[]
   approvals: { id: number, tool_name: string | null, input_summary: string | null, requested_at: number, resolved_at: number | null, outcome: string | null }[]
-  timeline: { id: number, ts: number, agent_id: string | null, kind: string, tool_name: string | null, summary: string, tone: string, payload: unknown }[]
+  timeline: { id: number, ts: number, agent_id: string | null, kind: string, tool_name: string | null, summary: string, tone: string }[]
   usageByModel: { model: string | null, input: number, output: number, cacheRead: number, cacheWrite: number }[]
   messages: { id: number, ts: number, role: 'user' | 'assistant', via: 'ide' | 'observer' | null, text: string, attachments: Attachment[] }[]
   /** Your messages and Claude's thinking, text and tool calls, oldest first (server/api/sessions/[id].get.ts). */
@@ -199,11 +199,19 @@ const sideOpen = ref(true)
 onMounted(() => { sideOpen.value = localStorage.getItem('observer:inspector-side') !== 'closed' })
 watch(sideOpen, v => localStorage.setItem('observer:inspector-side', v ? 'open' : 'closed'))
 const timeline = computed(() => (detail.value?.timeline ?? []).filter(e => !hideTools.value || !['tool.started', 'tool.finished'].includes(e.kind)))
-const openRaw = ref<Set<number>>(new Set())
-const toggleRaw = (id: number) => {
-  const n = new Set(openRaw.value)
-  n.has(id) ? n.delete(id) : n.add(id)
-  openRaw.value = n
+// Raw events: the text of each open one, fetched when it is opened.
+const openRaw = ref<Record<number, string>>({})
+async function toggleRaw(id: number) {
+  if (id in openRaw.value) { delete openRaw.value[id]; return }
+  openRaw.value[id] = tr('Loading…')
+  let text: string
+  try {
+    const { payload } = await $fetch<{ payload: unknown }>(`/api/events/${id}`)
+    text = payload === null ? tr('No hook data for this event: it is kept for {n} days, and what Crewdeck adds itself has none.', { n: RAW_DAYS }) : JSON.stringify(payload, null, 2)
+  } catch (e) {
+    text = errorText(e)
+  }
+  if (id in openRaw.value) openRaw.value[id] = text
 }
 
 const tokenRows = computed(() => {
@@ -1029,15 +1037,15 @@ const kindIcon = (k: string) => ({
 
         <!-- Raw -->
         <div v-else-if="tab === 'raw'" class="space-y-1.5">
-          <p class="text-xs text-muted mb-2">{{ tr('Hook payloads as stored. Secrets are masked and file contents are replaced by their size.') }}</p>
+          <p class="text-xs text-muted mb-2">{{ tr('Hook payloads as stored, kept for {n} days. Secrets are masked and file contents are replaced by their size.', { n: RAW_DAYS }) }}</p>
           <div v-for="e in detail.timeline" :key="e.id" class="obs-card">
-            <button type="button" class="w-full flex items-center gap-3 px-3 py-2 text-left text-xs" @click="toggleRaw(e.id)">
-              <UIcon :name="openRaw.has(e.id) ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5 text-muted" />
+            <button type="button" class="w-full flex items-center gap-3 px-3 py-2 text-left text-xs" :aria-expanded="e.id in openRaw" @click="toggleRaw(e.id)">
+              <UIcon :name="e.id in openRaw ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5 text-muted" />
               <span class="tnum text-dimmed">{{ formatClock(e.ts, true) }}</span>
-              <span class="font-mono text-highlighted">{{ (e.payload as any)?.hook_event_name ?? e.kind }}</span>
+              <span class="font-mono text-highlighted">{{ e.kind }}</span>
               <span class="truncate text-muted">{{ e.summary }}</span>
             </button>
-            <pre v-if="openRaw.has(e.id)" class="px-3 pb-3 text-[11px] leading-relaxed font-mono overflow-x-auto text-muted">{{ JSON.stringify(e.payload, null, 2) }}</pre>
+            <pre v-if="e.id in openRaw" class="px-3 pb-3 text-[11px] leading-relaxed font-mono overflow-x-auto text-muted">{{ openRaw[e.id] }}</pre>
           </div>
         </div>
       </div>

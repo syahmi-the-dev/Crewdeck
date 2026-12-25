@@ -223,6 +223,12 @@ export interface ObserverSettings {
   unresponsiveMinutes: number
   idleMinutes: number
   retentionDays: number
+  /** Copies of the database (server/utils/backup.ts): how often, at which full hour, and how many to keep. */
+  backupEvery: 'off' | 'day' | 'week'
+  backupHour: number
+  backupKeep: number
+  /** Folder for the copies, '' = `backups` in the data folder. */
+  backupFolder: string
   /** Let the PermissionRequest hook wait for an Approve/Deny from the dashboard. */
   remoteApproval: boolean
   /** How long the hook waits for a browser decision before leaving it to the normal prompt (terminal sessions). */
@@ -258,6 +264,12 @@ export interface ObserverSettings {
   /** USD per million tokens by model family (matched against the model id), used only for the optional API-equivalent estimate. */
   pricing: Record<string, ModelPrice>
 }
+
+/** The full hook data of an event (session panel → Raw events) is kept this many days; the event itself for `retentionDays`. */
+export const RAW_DAYS = 3
+
+/** Settings → Data → Backup. `at` 0 = no copy made yet; `error` = why the last try failed ('' = it worked). */
+export interface BackupState { at: number, file: string, size: number, error: string, running: boolean, folder: string, dataDir: string }
 
 /** USD per million tokens. cacheWrite5m / cacheWrite1h: writing to the 5-minute / 1-hour prompt cache; cacheRead: cache hits. */
 export interface ModelPrice { input: number, output: number, cacheWrite5m: number, cacheWrite1h: number, cacheRead: number }
@@ -356,6 +368,10 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   unresponsiveMinutes: 10,
   idleMinutes: 30,
   retentionDays: 30,
+  backupEvery: 'day',
+  backupHour: 12,
+  backupKeep: 3,
+  backupFolder: '',
   remoteApproval: false,
   remoteApprovalSeconds: 60,
   remoteApprovalLong: true,

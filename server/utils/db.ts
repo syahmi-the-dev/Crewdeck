@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { RAW_DAYS } from '#shared/types'
 
 type DB = Database.Database
 let db: DB | null = null
@@ -178,6 +179,29 @@ export function dataDir() {
   return resolve(process.env.OBSERVER_DATA_DIR || './data')
 }
 
+/** The hook payloads have a table of their own: emptying a column gives no space back, deleting rows does. Before 2026-12-26 they
+ *  were in `events.payload`, which stays (always null) so that an older Crewdeck can still open this file. */
+function splitRawEvents(db: DB) {
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'event_raw'").get()) return
+  const moved = db.transaction(() => {
+    db.exec('CREATE TABLE event_raw (event_id INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
+    db.prepare('INSERT INTO event_raw SELECT id, payload FROM events WHERE payload IS NOT NULL AND ts >= ?').run(Date.now() - RAW_DAYS * 86_400_000)
+    return db.prepare('UPDATE events SET payload = NULL WHERE payload IS NOT NULL').run().changes
+  })()
+  if (!moved) return
+  try {
+    db.exec('VACUUM') // once: a few seconds for some hundred MB
+    db.pragma('wal_checkpoint(TRUNCATE)')
+  } catch (err) {
+    console.error('[observer] the database was not made smaller', (err as Error).message) // e.g. disk full: it still works
+  }
+}
+
+/** Ids follow the order of arrival, so everything before the first event to keep can go. */
+export function trimRawEvents(days: number) {
+  useDb().prepare('DELETE FROM event_raw WHERE event_id < COALESCE((SELECT MIN(id) FROM events WHERE ts >= ?), 9e18)').run(Date.now() - days * 86_400_000)
+}
+
 export function useDb(): DB {
   if (db) return db
   const dir = dataDir()
@@ -186,7 +210,9 @@ export function useDb(): DB {
   db.pragma('journal_mode = WAL')
   db.pragma('synchronous = NORMAL')
   db.pragma('foreign_keys = OFF')
+  db.pragma('journal_size_limit = 16777216') // the write log goes back to 16 MB after a big write
   db.exec(SCHEMA)
+  splitRawEvents(db)
   // Columns added after the first release: CREATE IF NOT EXISTS does not add them to old tables.
   const cols = new Set((db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[]).map(c => c.name))
   if (!cols.has('title')) db.exec('ALTER TABLE sessions ADD COLUMN title TEXT')

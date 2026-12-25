@@ -13,8 +13,8 @@ export default defineEventHandler((event) => {
   const tasks = db.prepare('SELECT task_id AS id, title, active_form AS activeForm, status FROM tasks WHERE session_id = ? ORDER BY position').all(id)
   const files = db.prepare(`SELECT path, tool, agent_id, MAX(ts) AS ts, COUNT(*) AS edits FROM files_changed WHERE session_id = ? GROUP BY path ORDER BY ts DESC LIMIT 300`).all(id)
   const approvals = db.prepare('SELECT * FROM approvals WHERE session_id = ? ORDER BY requested_at DESC LIMIT 100').all(id)
-  const timeline = (db.prepare('SELECT id, ts, agent_id, kind, tool_name, summary, tone, payload FROM events WHERE session_id = ? ORDER BY ts DESC, id DESC LIMIT 1500').all(id) as any[])
-    .map(e => ({ ...e, payload: e.payload ? safeParse(e.payload) : null }))
+  // Without the hook data: megabytes, asked again about every second while Claude works. GET /api/events/:id has it.
+  const timeline = db.prepare('SELECT id, ts, agent_id, kind, tool_name, summary, tone FROM events WHERE session_id = ? ORDER BY ts DESC, id DESC LIMIT 1500').all(id)
   const usageByModel = db.prepare('SELECT model, SUM(input) AS input, SUM(output) AS output, SUM(cache_read) AS cacheRead, SUM(cache_write) AS cacheWrite FROM usage WHERE session_id = ? GROUP BY model').all(id)
   // The last 30 lines of the conversation, oldest first.
   const messages = (db.prepare('SELECT id, ts, role, via, text, attachments FROM messages WHERE session_id = ? ORDER BY ts DESC, id DESC LIMIT 30').all(id) as any[])
@@ -44,12 +44,4 @@ function buildChat(id: string, messages: any[]): ChatEntry[] {
   // A command typed in Claude Code may also have reached the prompt hook: keep one copy.
   const dup = (i: ChatEntry) => i.kind === 'user' && users.some(u => u.kind === 'user' && u.text === i.text && Math.abs(u.ts - i.ts) < 10_000)
   return [...users, ...items.filter(i => i.ts >= from && !dup(i)).slice(-400)].sort((a, b) => a.ts - b.ts)
-}
-
-function safeParse(s: string) {
-  try {
-    return JSON.parse(s)
-  } catch {
-    return s
-  }
 }

@@ -708,8 +708,9 @@ export function applyEvent(ev: NormalisedEvent): void {
     const { _observer, ...rest } = ev.raw as Row
     let payload = JSON.stringify(maskDeep(rest, 400))
     if (payload.length > 8000) payload = `${payload.slice(0, 8000)}…`
-    const info = db.prepare('INSERT INTO events (ts, runtime, session_id, agent_id, kind, tool_name, summary, tone, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(ts, ev.runtime, sid, isSub ? agentKey : null, feedKind, tool?.name ?? null, summary, tone, payload)
+    const info = db.prepare('INSERT INTO events (ts, runtime, session_id, agent_id, kind, tool_name, summary, tone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(ts, ev.runtime, sid, isSub ? agentKey : null, feedKind, tool?.name ?? null, summary, tone)
+    db.prepare('INSERT INTO event_raw (event_id, payload) VALUES (?, ?)').run(info.lastInsertRowid, payload)
     // A subagent's tool calls go to the feed too (Activity → Subagent actions); the main agent's stay out.
     if (FEED_KINDS.has(feedKind) || (isSub && feedKind === 'tool.started')) {
       feed = eventView(db.prepare('SELECT e.*, p.id AS project_id, COALESCE(p.display_name, p.name) AS project_name FROM events e JOIN sessions s ON s.id = e.session_id LEFT JOIN projects p ON p.id = s.project_id WHERE e.id = ?').get(info.lastInsertRowid) as Row)

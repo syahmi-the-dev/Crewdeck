@@ -26,6 +26,8 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **History** no longer lists chats where nothing was asked, nor Crewdeck's own checks of your plan usage.
 - **Long permission requests** fold, so the buttons stay in view.
 - **A notice when the install file must run again**, because the Claude Code hook on your computer is from another version.
+- **Backup.** A copy of the database every day or every week, at the hour and in the folder you choose (Settings → Data), or at once with Back up now. On from the start: every day at 12:00, the last 3 copies.
+- **A smaller database.** The full hook data of an event (session panel → Raw events) is kept for 3 days instead of 30, and the session panel loads less. The first start after this update takes a few seconds longer.
 - **Settings:** Reset this section, the version number, and this list.
 - The Graph view is gone.
 
