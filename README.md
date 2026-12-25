@@ -34,6 +34,8 @@ you can read the conversation, approve or deny, reply, stop a session, or start 
   Main agents and subagents can have different ones, or **Random** gives every chat its own. Sounds are optional. The robot button in the top
   bar installs them from the theme list, a GitHub address or a folder. A theme is checked first, and nothing in it can run.
 
+  ![The crew board with Random: a cat, a goose, a secret agent and the robot, each acting out its status](docs/images/crew-random.png)
+
   ![The Crew theme window](docs/images/crew-themes.png)
 - **Your language and colours.** English, Bahasa Indonesia, Bahasa Melayu and Simplified Chinese; your own background,
   accent, buttons and colour per status; your own keyboard shortcuts. Every section of Settings can be reset.
