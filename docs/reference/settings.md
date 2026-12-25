@@ -24,6 +24,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `usageWarnPercent` | `90` | 0–100 (rounded) | Notification when the 5-hour window, the week or a model's week reaches this much of the plan limit, once per window (needs `windowsAlerts`). `0` = off. |
 | `checkUpdates` | `true` | boolean | Look for a newer Crewdeck 10 s after the start and once a day (`git fetch`). Off: only **Check now** looks (Settings → Data). |
 | `language` | `en` | `en`, `id`, `ms`, `zh-CN` | Language of the desktop notifications. The page sets it when a language is chosen in a browser; the page's own language stays in that browser. |
+| `newChatModel`, `newChatEffort` | `last` | `last`, `default`, a model / `low` … `max` | What the New chat window opens with (Settings → General): as in the last new chat, Claude Code's own default, or a fixed one. Chats that exist keep theirs. |
 | `crewTheme`, `crewSubagentTheme` | `""` | id of an installed theme | Who acts for main agents and for subagents (robot button in the top bar). `""` = the robots; `random` = every chat and every subagent its own, drawn from its id (`crewDraw`), so it never changes by itself. Set through `PUT /api/crew-themes/current`, not here. |
 | `pricing` | see below | per family | Prices in USD per million tokens, for the cost estimate. |
 

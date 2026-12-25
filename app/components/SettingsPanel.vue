@@ -60,6 +60,10 @@ async function askNotify() {
   if (typeof Notification === 'undefined') return
   notifyPermission.value = await Notification.requestPermission()
 }
+const models = useModelItems()
+const efforts = useEffortItems(() => form.value?.newChatModel ?? 'last')
+const modelItems = computed(() => [{ label: tr('Last model used'), value: 'last' }, ...models.value])
+const effortItems = computed(() => [{ label: tr('Last effort used'), value: 'last' }, ...efforts.value])
 const themes = [{ value: 'light', label: tr('Light'), icon: 'i-lucide-sun' }, { value: 'dark', label: tr('Dark'), icon: 'i-lucide-moon' }, { value: 'system', label: tr('System'), icon: 'i-lucide-monitor' }]
 
 const sections = [
@@ -79,6 +83,7 @@ const section = ref('general')
 // Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
 // once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
 const SAVED: Record<string, (keyof ObserverSettings)[]> = {
+  general: ['newChatModel', 'newChatEffort'],
   alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
@@ -99,18 +104,20 @@ const here = {
   shortcuts: { get: () => ({ ...hotkeys.value }), set: (v: Record<string, string>) => { hotkeys.value = { ...v } }, standard: ALL_DEFAULTS }
 } as Record<string, { get: () => any, set: (v: any) => void, standard: any }>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-const canReset = computed(() => {
+function ownChanged() {
   const own = here[section.value]
-  if (own) { const now = own.get(); return Object.keys(own.standard).some(k => !same(now[k], own.standard[k])) || Object.keys(now).some(k => !(k in own.standard)) }
-  return !!form.value && !!SAVED[section.value]?.some(k => !same(form.value![k], DEFAULT_SETTINGS[k]))
+  if (!own) return false
+  const now = own.get()
+  return Object.keys(own.standard).some(k => !same(now[k], own.standard[k])) || Object.keys(now).some(k => !(k in own.standard))
+}
+const canReset = computed(() => {
+  return ownChanged() || !!form.value && !!SAVED[section.value]?.some(k => !same(form.value![k], DEFAULT_SETTINGS[k]))
 })
 function resetSection() {
+  const standard = JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+  for (const k of SAVED[section.value] ?? []) (form.value as any)[k] = standard[k]
   const own = here[section.value]
-  if (!own) {
-    const standard = JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
-    for (const k of SAVED[section.value] ?? []) (form.value as any)[k] = standard[k]
-    return
-  }
+  if (!own || !ownChanged()) return
   const before = own.get()
   own.set(own.standard)
   toast.add({
@@ -169,6 +176,12 @@ const whatsNew = useWhatsNewOpen()
           <div class="flex flex-wrap items-center gap-3">
             <span class="w-44 text-highlighted">{{ tr('Tips') }}</span>
             <USwitch v-model="chatTips" size="sm" :label="tr('Show commands worth knowing above the message box')" />
+          </div>
+          <div v-if="form" class="flex flex-wrap items-center gap-3">
+            <span class="w-44 text-highlighted">{{ tr('New chats start with') }}</span>
+            <USelect v-model="form.newChatModel" :items="modelItems" size="sm" class="w-48" :aria-label="tr('Model')" />
+            <USelect v-model="form.newChatEffort" :items="effortItems" size="sm" class="w-48" :aria-label="tr('Effort')" />
+            <span class="text-xs text-dimmed">{{ tr('Chats you already have keep their own model and effort. More effort uses more tokens.') }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <span class="w-44 text-highlighted">{{ tr('Version') }}</span>

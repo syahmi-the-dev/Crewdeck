@@ -248,6 +248,9 @@ export interface ObserverSettings {
   checkUpdates: boolean
   /** Language of the desktop notifications: the one last chosen in the dashboard (the page itself keeps it per browser). */
   language: string
+  /** What the New chat window opens with: 'last' = as in the last new chat, 'default' = Claude Code's own, else a model / an effort. */
+  newChatModel: string
+  newChatEffort: string
   /** Crew themes for main agents and for subagents, '' = the robots. Set through /api/crew-themes/current only. */
   crewTheme: string
   crewSubagentTheme: string
@@ -365,6 +368,8 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   gitCommits: 30,
   checkUpdates: true,
   language: 'en',
+  newChatModel: 'last',
+  newChatEffort: 'last',
   crewTheme: '',
   crewSubagentTheme: '',
   // API list prices of the newest model in each family (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-14):

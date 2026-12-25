@@ -4,7 +4,7 @@ import type { ObserverSettings } from '#shared/types'
 export default defineEventHandler(async (event) => {
   requireDashboardOrigin(event)
   const body = await readBody<Partial<ObserverSettings>>(event)
-  const allowed: (keyof ObserverSettings)[] = ['showCost', 'storePrompts', 'unresponsiveMinutes', 'idleMinutes', 'retentionDays', 'remoteApproval', 'remoteApprovalSeconds', 'remoteApprovalLong', 'replyFromBrowser', 'showDiffs', 'windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon', 'gitCommits', 'checkUpdates', 'language', 'pricing']
+  const allowed: (keyof ObserverSettings)[] = ['showCost', 'storePrompts', 'unresponsiveMinutes', 'idleMinutes', 'retentionDays', 'remoteApproval', 'remoteApprovalSeconds', 'remoteApprovalLong', 'replyFromBrowser', 'showDiffs', 'windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon', 'gitCommits', 'checkUpdates', 'language', 'newChatModel', 'newChatEffort', 'pricing']
   const patch: Partial<ObserverSettings> = {}
   for (const k of allowed) if (k in (body ?? {})) (patch as any)[k] = (body as any)[k]
   return saveSettings(patch)

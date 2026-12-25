@@ -28,7 +28,7 @@ let epoch = 0
 const emit = ev => stream?.write(`${JSON.stringify(ev)}\n`)
 const out = (c, m) => emit({ id: c.id, t: 'out', line: JSON.stringify(m) })
 const bridge = (c, m) => { const line = { type: 'system', subtype: 'bridge_state', session_id: c.sid, ...m }; c.link = afterBridgeState(c.link, line); out(c, line) }
-const initLine = c => ({ type: 'system', subtype: 'init', session_id: c.sid })
+const initLine = c => ({ type: 'system', subtype: 'init', session_id: c.sid, model: 'claude-haiku-5-5' })
 const host = http.createServer(async (req, res) => {
   const json = (o) => { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(o)) }
   if (req.url === '/events') { res.writeHead(200); res.write('{"t":"ping"}\n'); stream = res; return }
@@ -151,7 +151,14 @@ try {
   assert.equal(await onBoard(c), true, 'quiet for two days, still running')
   assert.equal(await onBoard(a), false, 'quiet for two days, not running')
   await post(`/api/desk/${c}/settings`, { effort: 'high' })
-  await wait('effort kept', () => sql('SELECT desk_effort AS e FROM sessions WHERE id = ?', c).e === 'high')
+  await post(`/api/desk/${c}/settings`, { model: 'sonnet' })
+  const kept = () => { const r = sql('SELECT desk_model AS m, desk_effort AS e FROM sessions WHERE id = ?', c); return `${r.m} ${r.e}` }
+  await wait('model and effort kept', () => kept() === 'sonnet high')
+  await stop()
+  await start()
+  await wait('picked up again', async () => (await desk(c))?.alive)
+  assert.equal((await desk(c)).model, 'sonnet', 'not the model of the line from before the switch')
+  assert.equal(kept(), 'sonnet high')
   B.exited = true
   emit({ id: B.id, t: 'exit', code: 0 })
   await wait('off the board', async () => !await onBoard(c))
@@ -163,8 +170,14 @@ try {
   const again = await wait('resumed', () => chats.get(c))
   assert.ok(again.args.includes(c))
   assert.equal(again.args[again.args.indexOf('--effort') + 1], 'high')
+  assert.equal(again.args[again.args.indexOf('--model') + 1], 'sonnet')
   assert.equal(A.args.includes('--effort'), false, 'none chosen: the default stays')
-  ok('the chosen effort is back when the chat resumes after a restart')
+  ok('the model and effort of a chat are back when it resumes after a restart')
+
+  const put = async (body) => { const r = await fetch(`${base}/api/settings`, { method: 'PUT', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify(body) }); const s = await r.json(); return [s.newChatModel, s.newChatEffort] }
+  assert.deepEqual(await put({ newChatModel: 'opus', newChatEffort: 'high' }), ['opus', 'high'])
+  assert.deepEqual(await put({ newChatModel: 'a b; c', newChatEffort: 'huge' }), ['last', 'last'])
+  ok('the model and effort new chats start with')
 } catch (err) { failed = true; console.log('FAIL', err) } finally {
   await stop().catch(() => {})
   host.closeAllConnections()

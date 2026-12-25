@@ -44,6 +44,8 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.gitCommits = Math.max(5, Math.min(500, Math.round(Number(next.gitCommits) || 30)))
   next.checkUpdates = next.checkUpdates !== false
   next.language = /^[a-z]{2}(-[A-Z]{2})?$/.test(String(next.language)) ? next.language : 'en'
+  next.newChatModel = /^[\w.[\]-]{1,80}$/.test(String(next.newChatModel)) ? String(next.newChatModel) : 'last'
+  next.newChatEffort = ['default', 'low', 'medium', 'high', 'xhigh', 'max'].includes(next.newChatEffort) ? next.newChatEffort : 'last'
   // Terminal sessions may not show their prompt while the hook waits: keep this short.
   next.remoteApprovalSeconds = Math.max(10, Math.min(300, Number(next.remoteApprovalSeconds) || 60))
   useDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')

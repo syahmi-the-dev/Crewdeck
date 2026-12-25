@@ -195,7 +195,8 @@ export function useDb(): DB {
   if (!cols.has('cwd')) db.exec('ALTER TABLE sessions ADD COLUMN cwd TEXT')
   // 1 while a New Chat has Remote Control on: a resumed chat turns it on again.
   if (!cols.has('desk_remote')) db.exec('ALTER TABLE sessions ADD COLUMN desk_remote INTEGER NOT NULL DEFAULT 0')
-  // The effort chosen for a New Chat (null: Claude Code's default), for when it is resumed.
+  // The model and effort a New Chat runs at, for when it is resumed (null: not known yet).
+  if (!cols.has('desk_model')) db.exec('ALTER TABLE sessions ADD COLUMN desk_model TEXT')
   if (!cols.has('desk_effort')) db.exec('ALTER TABLE sessions ADD COLUMN desk_effort TEXT')
   if (!cols.has('title_custom')) db.exec('ALTER TABLE sessions ADD COLUMN title_custom INTEGER NOT NULL DEFAULT 0')
   // Reply from the browser: the waiting Stop hook's id, until when it waits, and a reply not yet picked up.

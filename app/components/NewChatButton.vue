@@ -1,27 +1,16 @@
 <script setup lang="ts">
+import type { ObserverSettings } from '#shared/types'
+
 // Navbar "New chat": starts Claude Code in a folder with a first message (server/utils/desk.ts), then opens its panel.
-// The last folder, model and effort are kept in this browser. The permission mode starts at "Claude Code default" each
+// It opens with the model and effort chosen in Settings → General, else the last ones (kept in this browser, like the folder). The permission mode starts at "Claude Code default" each
 // time: the defaultMode from Claude Code's settings for that folder (server: settingsMode()).
 const open = ref(false)
 const { open: inspect } = useInspector()
 const busy = ref(false)
 const error = ref('')
 
-const FALLBACK_MODELS = [
-  { label: tr('Default model'), value: 'default' }, { label: 'Opus', value: 'opus' }, { label: 'Sonnet', value: 'sonnet' },
-  { label: 'Haiku', value: 'haiku' }, { label: 'Fable', value: 'fable' }
-]
-const deskModels = useDeskModels()
-const MODELS = computed(() => deskModels.value.length ? deskModels.value.filter(m => !m.older) : FALLBACK_MODELS)
-const EFFORT_LEVELS = [
-  { label: tr('Low'), value: 'low' }, { label: tr('Medium'), value: 'medium' },
-  { label: tr('High'), value: 'high' }, { label: tr('Extra high'), value: 'xhigh' }, { label: tr('Max'), value: 'max' }
-]
-// "Default effort (High)": what Claude Code runs the chosen model at when no effort is given (its settings).
-const EFFORTS = computed(() => {
-  const def = EFFORT_LEVELS.find(e => e.value === deskModels.value.find(m => m.value === form.model)?.effort)?.label
-  return [{ label: def ? tr('Default effort ({effort})', { effort: def }) : tr('Default effort'), value: 'default' }, ...EFFORT_LEVELS]
-})
+const MODELS = useModelItems()
+const EFFORTS = useEffortItems(() => form.model)
 const MODE_LABELS: Record<string, string> = { default: tr('Ask before acting'), acceptEdits: tr('Accept edits'), plan: tr('Plan first'), auto: tr('Auto') }
 const settingsMode = ref<string | null>(null)
 const MODES = computed(() => [
@@ -57,6 +46,11 @@ watch(open, async (v) => {
   const saved = JSON.parse(localStorage.getItem('tod-new-chat') || '{}')
   Object.assign(form, { model: saved.model ?? 'default', effort: saved.effort ?? 'default', mode: 'settings', prompt: '' })
   if (!form.cwd) form.cwd = saved.cwd ?? ''
+  try {
+    const { newChatModel, newChatEffort } = await $fetch<ObserverSettings>('/api/settings')
+    if (newChatModel !== 'last') form.model = newChatModel
+    if (newChatEffort !== 'last') form.effort = newChatEffort
+  } catch {}
   try {
     const list = await $fetch<{ path: string, name: string }[]>('/api/projects')
     allProjects = list
