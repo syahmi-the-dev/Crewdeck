@@ -225,7 +225,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
   components/AnsweredQuestions.vue  an answered AskUserQuestion in the conversation: question, your answer, all options on click
                                     (`answers` of the chat entry, from the transcript's `toolUseResult`; a declined one stays a tool line)
   components/ModelMenu.vue          model + effort button under the message box (running New Chat)
-  components/ContextGauge.vue       context gauge there, with what fills the window (colours `--viz-cat-1…8` in main.css)
+  components/ContextGauge.vue       context gauge there, with what fills the window; `basic` = bar and % only, on the Crew card (colours `--viz-cat-1…8` in main.css)
   components/CodePanel.vue          code panel (left): file names in the chat (`code`, file links, Read/Edit/Write lines; Edit
                                     opens at its first changed lines) open here (`useCodePanel()`), CodeMirror 6 (`app/lib/codemirror.ts`,
                                     loaded on demand: syntax colours, folding, search), the range highlighted and the rest dimmed,

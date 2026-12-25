@@ -157,7 +157,9 @@ const cards = computed(() => props.sessions.map((s) => {
 
       <!-- min-h-9: the footer keeps its height with or without the Hide button. -->
       <div class="mt-auto border-t obs-border pl-4 pr-2 py-1.5 min-h-9 flex items-center gap-2 text-xs text-muted">
-        <span class="flex-1 min-w-0 truncate tnum">{{ [formatDuration((c.s.endedAt ?? now) - c.s.startedAt), tr('{n} tokens', { n: formatTokens(totalTokens(c.s.tokens)) })].filter(Boolean).join(' · ') }}</span>
+        <span class="min-w-0 truncate tnum">{{ [formatDuration((c.s.endedAt ?? now) - c.s.startedAt), tr('{n} tokens', { n: formatTokens(totalTokens(c.s.tokens)) })].filter(Boolean).join(' · ') }}</span>
+        <ContextGauge v-if="c.s.context" basic :context="c.s.context" />
+        <span class="flex-1" />
         <PinButton :id="c.s.id" />
         <UButton v-if="canHide(c.s)" size="xs" color="neutral" variant="ghost" icon="i-lucide-eye-off" :loading="hiding === c.s.id" :title="tr('Move to Idle and off the board. A new event in the session brings it back.')" @click="hide(c.s.id)">{{ tr('Hide') }}</UButton>
       </div>

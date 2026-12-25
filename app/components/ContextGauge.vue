@@ -4,8 +4,9 @@ import type { ContextPart, ContextUsage } from '#shared/types'
 // How full the main agent's context window is, like the gauge under Claude Desktop's message box. The percentage
 // counts toward the auto-compact point (where Claude Code summarises the chat), or the whole window when that is off.
 // Amber from 70 %, red from 90 %. A click lists what fills it (`parts`, a running New Chat only).
+// `basic`: only the bar and the percentage, nothing to click (Crew card).
 // `canCompact`: offer "Compact session" (New Chat only: other sessions can't run /compact).
-const props = defineProps<{ context: ContextUsage, canCompact?: boolean }>()
+const props = defineProps<{ context: ContextUsage, canCompact?: boolean, basic?: boolean }>()
 const emit = defineEmits<{ compact: [] }>()
 const open = ref(false)
 
@@ -13,6 +14,7 @@ const limit = computed(() => props.context.compactAt ?? props.context.max)
 const pct = computed(() => Math.min(100, Math.round(props.context.used / limit.value * 100)))
 const tone = computed(() => pct.value >= 90 ? 'text-red-600 dark:text-red-400' : pct.value >= 70 ? 'text-amber-600 dark:text-amber-400' : '')
 const colour = computed(() => pct.value >= 90 ? 'var(--color-red-500)' : pct.value >= 70 ? 'var(--color-amber-500)' : 'var(--viz-series-1)')
+const title = computed(() => props.context.compactAt ? tr('Context {n}% of the way to auto-compact', { n: pct.value }) : tr('Context {n}% of the way to full', { n: pct.value }))
 const share = (n: number) => { const p = n / props.context.max * 100; return p > 0 && p < 0.1 ? '<0.1%' : `${p.toFixed(1)}%` }
 
 // Each kind keeps its colour (the chart palette's fixed order, main.css); the bar draws them in this order.
@@ -38,8 +40,12 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <UPopover v-model:open="open" :content="{ align: 'end', side: 'top' }" :ui="{ content: 'rounded-xl' }">
-    <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="tr('Context {n}% full', { n: pct })" :title="context.compactAt ? tr('Context {n}% of the way to auto-compact', { n: pct }) : tr('Context {n}% of the way to full', { n: pct })">
+  <span v-if="basic" class="inline-flex shrink-0 items-center gap-1.5 tnum" :class="tone" role="img" :aria-label="tr('Context {n}% full', { n: pct })" :title="title">
+    <span class="h-1.5 w-10 overflow-hidden rounded-full bg-accented"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
+    {{ pct }}%
+  </span>
+  <UPopover v-else v-model:open="open" :content="{ align: 'end', side: 'top' }" :ui="{ content: 'rounded-xl' }">
+    <button type="button" class="obs-chat-chip tnum" :class="tone" :aria-label="tr('Context {n}% full', { n: pct })" :title="title">
       <span class="h-2 w-7 overflow-hidden rounded-full bg-accented" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: `${pct}%`, background: colour }" /></span>
       {{ pct }}%
     </button>
