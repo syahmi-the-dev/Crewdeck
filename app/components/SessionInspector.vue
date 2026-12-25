@@ -551,7 +551,7 @@ const plusItems = computed(() => [[
   ? [[
       { label: tr('Plugins and MCP servers'), icon: 'i-lucide-plug', onSelect: then(() => mcp.value?.show()) },
       { label: tr('Permission mode ({mode})', { mode: modeLabel.value }), icon: 'i-lucide-shield', children: modeItems.value, ui: { content: MENU_UI.content } },
-      { label: s.value?.desk?.remote ? tr('Remote Control (on)') : tr('Remote Control (off)'), icon: 'i-lucide-smartphone', onSelect: then(() => remote.value?.show()) }
+      { label: s.value?.desk?.remoteLost ? tr('Remote Control (disconnected)') : s.value?.desk?.remote ? tr('Remote Control (on)') : tr('Remote Control (off)'), icon: 'i-lucide-smartphone', onSelect: then(() => remote.value?.show()) }
     ]]
   : [])])
 // + menu → Slash commands: same as typing "/" at the caret. A draft stays.
@@ -837,15 +837,21 @@ const kindIcon = (k: string) => ({
               <div class="relative rounded-2xl border obs-border bg-[var(--ui-bg-muted)] focus-within:border-[var(--ui-border-accented)] focus-within:ring-1 focus-within:ring-[var(--ui-border-accented)]">
                 <template v-if="deskLive">
                   <DeskMcp ref="mcp" :session-id="sessionId" />
-                  <DeskRemote ref="remote" :session-id="sessionId" :url="s.desk?.remote ?? null" />
+                  <DeskRemote ref="remote" :session-id="sessionId" :url="s.desk?.remote ?? null" :lost="s.desk?.remoteLost" />
                 </template>
                 <!-- What this chat is connected to, like the badges by Claude Code's input box in the IDE. -->
-                <div v-if="deskLive && (s.desk?.remote || s.desk?.chrome)" class="flex flex-wrap items-center gap-1.5 px-3 pt-2">
+                <div v-if="deskLive && (s.desk?.remote || s.desk?.remoteLost || s.desk?.chrome)" class="flex flex-wrap items-center gap-1.5 px-3 pt-2">
                   <button
                     v-if="s.desk?.remote" type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-[var(--obs-accent-soft)] text-highlighted ring-1 ring-[var(--obs-accent)]/50 hover:ring-[var(--obs-accent)]"
                     :title="tr('Remote Control is on: this chat is also in the Claude app and on claude.ai. Click for the link or to turn it off.')" @click="remote?.show()"
                   >
                     <span class="size-1.5 rounded-full bg-green-500 animate-pulse" aria-hidden="true" /><UIcon name="i-lucide-smartphone" class="size-3" />Remote Control
+                  </button>
+                  <button
+                    v-else-if="s.desk?.remoteLost" type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/50 hover:ring-amber-500"
+                    :title="tr('The Claude app can’t reach this chat. Click to connect it again.')" @click="remote?.show()"
+                  >
+                    <UIcon name="i-lucide-unplug" class="size-3" />{{ tr('Remote Control disconnected') }}
                   </button>
                   <span
                     v-if="s.desk?.chrome" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-elevated text-highlighted ring-1 ring-[var(--ui-border)]"

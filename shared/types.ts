@@ -102,7 +102,7 @@ export interface SessionView {
   /** How full the main agent's context window is. `exact`: Claude Code's own count (New Chat); else the last reply's
    *  input tokens from the transcript. `compactAt`: where auto-compact starts (null = off); `asOf` = when measured. */
   context: ContextUsage | null
-  desk: { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued?: DeskQueued[], remote?: string | null, chrome?: boolean, movedTo?: string | null } | null
+  desk: { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued?: DeskQueued[], remote?: string | null, remoteLost?: 'dropped' | 'elsewhere' | 'policy' | null, chrome?: boolean, movedTo?: string | null } | null
   /** Stop from the dashboard (hooks/install.mjs --stop): `available` while tool calls wait for the hook's answer,
    *  `requested` once pressed (the next tool call ends the turn). */
   stop: 'available' | 'requested' | null

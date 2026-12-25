@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
+import { afterBridgeState, remoteLink, type RemoteLink, type RemoteLost } from '#shared/remoteLink'
 import type { CommandInfo, ContextUsage, DeskBtw, DeskModel, DeskLive, DeskQueued, McpServerInfo } from '#shared/types'
 import { HostChild, hostChats, listenHost, usesHost, type HostChat } from './deskHost'
 import { readTranscriptChat } from '../adapters/claude-code/chat'
@@ -40,8 +41,11 @@ interface Driven {
   context: ContextUsage | null
   /** /btw side questions and their answers, newest last (memory only). */
   btw: DeskBtw[]
-  /** Remote Control: the claude.ai session link while the chat is also open in the Claude app (memory and chat host). */
-  remote: string | null
+  /** Remote Control: the claude.ai session link while it is on, also when the connection is lost (memory and chat host). */
+  link: RemoteLink | null
+  /** The next try to connect it again by ourselves, and when the last one was. */
+  linkTimer?: ReturnType<typeof setTimeout>
+  linkTried?: number
   /** Claude in Chrome is connected (its MCP server in Claude's init line). */
   chrome: boolean
   error: string | null
@@ -67,7 +71,7 @@ interface Driven {
 type Control = 'model' | 'mode' | 'effort' | 'init' | 'context' | 'btw' | 'settings' | 'ask' | 'mcp'
 const driven = new Map<string, Driven>()
 
-export interface DeskView { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued: DeskQueued[], remote: string | null, chrome: boolean, movedTo?: string | null }
+export interface DeskView { alive: boolean, model: string | null, effort: string | null, mode: string, error: string | null, live: DeskLive | null, seq: number, btw: DeskBtw[], queued: DeskQueued[], remote: string | null, remoteLost: RemoteLost | null, chrome: boolean, movedTo?: string | null }
 
 // The context window and auto-compact point Claude Code last reported (any Desk chat), used to judge other sessions,
 // whose fill level comes from their transcript. Kept in the settings table (`context_window`).
@@ -110,9 +114,9 @@ export function deskView(sessionId: string): DeskView | null {
   if (!d && movedTo.has(sessionId)) {
     let to = movedTo.get(sessionId)!
     for (let i = 0; i < 20 && movedTo.has(to); i++) to = movedTo.get(to)!
-    return { alive: false, model: null, effort: null, mode: 'default', error: null, live: null, seq: 0, btw: [], queued: [], remote: null, chrome: false, movedTo: to }
+    return { alive: false, model: null, effort: null, mode: 'default', error: null, live: null, seq: 0, btw: [], queued: [], remote: null, remoteLost: null, chrome: false, movedTo: to }
   }
-  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, queued: d.exited || d.closing ? [] : queuedView(d), remote: d.exited || d.closing ? null : d.remote, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
+  return d ? { alive: !d.exited && !d.closing, model: d.model, mode: d.mode, effort: d.applied ?? d.effort, error: d.error, live: d.exited ? null : d.live, seq: d.seq, btw: d.btw, queued: d.exited || d.closing ? [] : queuedView(d), remote: d.exited || d.closing || d.link?.lost ? null : d.link?.url ?? null, remoteLost: d.exited || d.closing ? null : d.link?.lost ?? null, chrome: !d.exited && !d.closing && d.chrome, movedTo: movedTo.get(sessionId) ?? null } : null
 }
 // Worded and cut like the prompt hook stores it, so the panel sees when the same message is in the conversation.
 const queuedView = (d: Driven): DeskQueued[] => [...d.queued].map(([key, q]) => {
@@ -248,6 +252,7 @@ function onLine(d: Driven, m: Record<string, any>) {
     renameSession(typeof m.session_id === 'string' && ID_RE.test(m.session_id) ? m.session_id : d.id, m.title)
     return
   }
+  if (m.type === 'system' && m.subtype === 'bridge_state') return setLink(d, afterBridgeState(d.link, m))
   if (m.type === 'control_request' && m.request?.subtype === 'can_use_tool') {
     const r = m.request
     const input = (r.input ?? {}) as Record<string, unknown>
@@ -279,8 +284,8 @@ function onLine(d: Driven, m: Record<string, any>) {
       askContext(d)
       askSettings(d)
       askChrome(d)
-      // Remote Control was on when this chat's process ended: a resumed chat turns it on again.
-      if (d.resume && !d.remote && (useDb().prepare('SELECT desk_remote FROM sessions WHERE id = ?').get(d.id) as { desk_remote?: number } | undefined)?.desk_remote) {
+      // Remote Control was on when this chat's process ended, or in the chat this one was rewound from: on again.
+      if (!d.link && (useDb().prepare('SELECT desk_remote FROM sessions WHERE id = ?').get(d.id) as { desk_remote?: number } | undefined)?.desk_remote) {
         remoteDesk(d.id, true).catch((err) => { d.error = `Remote Control not turned on again: ${(err as Error).message}`; publishSession(d.id) })
       }
     } else if (c.what === 'mcp') {
@@ -477,7 +482,7 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   return d
 }
 function newDriven(id: string, cwd: string, child: ChildProcess, model: string | null, effort: string | null, mode: string, resume: boolean, attempt: number): Driven {
-  const d: Driven = { id, cwd, child, model, effort, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], remote: null, chrome: false }
+  const d: Driven = { id, cwd, child, model, effort, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], link: null, chrome: false }
   driven.set(id, d)
   return d
 }
@@ -501,6 +506,7 @@ function followClear(d: Driven, newId: string) {
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind: 'desk.clear', ts, sessionId: newId, agentId: null, cwd: d.cwd, source: 'Desk', model: d.model, permissionMode: d.mode, raw: {} })
   const prev = useDb().prepare('SELECT status FROM sessions WHERE id = ?').get(old) as { status: string } | undefined
   if (prev && prev.status !== 'ended') applyEvent({ runtime: 'claude-code', kind: 'session.ended', rawKind: 'desk.clear', ts, sessionId: old, agentId: null, cwd: d.cwd, reason: 'clear', raw: {} })
+  moveRemote(old, newId) // the connection itself goes on (measured, 2.1.358)
   publishSession(old)
   publishSession(newId)
 }
@@ -527,7 +533,8 @@ function wire(d: Driven) {
     if (d.exited) return
     d.exited = true
     d.pending.clear()
-    d.remote = null // the link dies with the process; sessions.desk_remote remembers it was on, for a resume
+    d.link = null // it dies with the process; sessions.desk_remote remembers it was on, for a resume
+    clearTimeout(d.linkTimer)
     d.chrome = false
     // cmd's "'claude' is not recognized…" takes two lines: prefer the line that says what is missing.
     const lines = stderr.trim().split('\n').map(l => l.trim()).filter(Boolean)
@@ -574,7 +581,7 @@ export async function restoreDesks() {
       const s = useDb().prepare('SELECT model, permission_mode FROM sessions WHERE id = ?').get(sid) as { model: string | null, permission_mode: string | null } | undefined
       const d = newDriven(sid, c.cwd, new HostChild(c.id, c.pid ?? undefined) as unknown as ChildProcess, s?.model ?? null, null, s?.permission_mode ?? 'default', true, 0)
       d.started = c.started
-      d.remote = c.remote ?? null
+      setLink(d, c.link ?? (c.remote ? { url: c.remote, lost: null } : null))
       for (const q of c.queued ?? []) {
         try { d.queued.set(JSON.parse(q.line).uuid, { ts: q.ts, text: textOf(JSON.parse(q.line)), waits: true }) } catch {}
       }
@@ -750,12 +757,39 @@ function ask(d: Driven, request: Record<string, unknown>, ms = 15_000): Promise<
  *  in the Claude app and on claude.ai, where you can follow it, reply and approve. Returns the session link. */
 export async function remoteDesk(sessionId: string, enabled: boolean): Promise<string | null> {
   const d = alive(sessionId)
-  const r = await ask(d, { subtype: 'remote_control', enabled }, 60_000)
-  d.remote = enabled ? (typeof r.session_url === 'string' ? r.session_url : null) : null
-  useDb().prepare('UPDATE sessions SET desk_remote = ? WHERE id = ?').run(d.remote ? 1 : 0, d.id)
-  if (enabled && !d.remote) throw createError({ statusCode: 502, statusMessage: 'Claude Code did not return a session link' })
-  publishSession(sessionId)
-  return d.remote
+  clearTimeout(d.linkTimer)
+  // Turning off a lost connection can fail in Claude Code: it is off all the same.
+  const r = await ask(d, { subtype: 'remote_control', enabled }, 60_000).catch((err) => { if (enabled || !d.link?.lost) throw err })
+  const link = enabled ? remoteLink(r) : null
+  if (enabled && !link) throw createError({ statusCode: 502, statusMessage: 'Claude Code did not return a session link' })
+  useDb().prepare('UPDATE sessions SET desk_remote = ? WHERE id = ?').run(link ? 1 : 0, d.id)
+  setLink(d, link)
+  return link?.url ?? null
+}
+const RECONNECT_AFTER = 20_000
+const RECONNECT_AGAIN = 10 * 60_000
+/** Claude Code reported a change. After a lost connection we connect once more by ourselves, at most every 10 minutes;
+ *  never when the session was taken over elsewhere or is no longer allowed, and then a resume doesn't either. */
+function setLink(d: Driven, link: RemoteLink | null) {
+  if (link === d.link) return
+  d.link = link
+  clearTimeout(d.linkTimer)
+  if (link?.lost === 'dropped' && Date.now() - (d.linkTried ?? 0) > RECONNECT_AGAIN) {
+    d.linkTimer = setTimeout(() => {
+      if (d.exited || d.closing || !d.link?.lost) return
+      d.linkTried = Date.now()
+      remoteDesk(d.id, true).catch(() => {}) // stays "disconnected", with its button
+    }, RECONNECT_AFTER)
+  } else if (link?.lost && link.lost !== 'dropped') {
+    useDb().prepare('UPDATE sessions SET desk_remote = 0 WHERE id = ?').run(d.id)
+  }
+  publishSession(d.id)
+}
+/** /clear and Rewind go on under a new id: Remote Control stays wanted there, and only there. */
+function moveRemote(from: string, to: string) {
+  const db = useDb()
+  db.prepare('UPDATE sessions SET desk_remote = COALESCE((SELECT desk_remote FROM sessions WHERE id = ?), 0) WHERE id = ?').run(from, to)
+  db.prepare('UPDATE sessions SET desk_remote = 0 WHERE id = ?').run(from)
 }
 
 /** Rename a session. A running New Chat is told too (control `rename_session`, like the IDE's rename), so Claude
@@ -875,6 +909,7 @@ export async function rewindDesk(sessionId: string, body: { ts?: unknown, files?
   const now = Date.now()
   const id = openFork(sessionId, s, prev, line.parentUuid, ts, 'desk.rewind', s.title) // no parent = the first message: a fresh chat
   movedTo.set(sessionId, id)
+  moveRemote(sessionId, id) // connects once the new process answers `initialize`
   if (s.status !== 'ended') applyEvent({ runtime: 'claude-code', kind: 'session.ended', rawKind: 'desk.rewind', ts: now, sessionId, agentId: null, cwd: s.root_path, reason: 'rewind', raw: {} })
   publishSession(sessionId)
   publishSession(id)
@@ -912,6 +947,9 @@ export function forkDesk(sessionId: string, atIn: unknown): string {
   publishSession(id)
   return id
 }
+
+/** New Chats whose Claude Code is running, whatever their status: they stay on the board. */
+export const runningDesks = () => [...driven.values()].filter(d => !d.exited && !d.closing).map(d => d.id)
 
 function closeIfAlive(id: string) {
   const d = driven.get(id)

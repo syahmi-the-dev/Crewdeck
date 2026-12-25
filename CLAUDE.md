@@ -168,6 +168,7 @@ node scripts/desk.test.mjs        # New Chat end to end against real Claude Code
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskHost.test.mjs   # New Chat survives a server restart (host :4322, server :4323; Haiku, cents)
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskStart.test.mjs  # New Chat with no `claude`: retry, Failed, comes back (Haiku, a cent); own server on :4321
 OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/dashboardKey.test.mjs  # dashboard key, hook's check of the server (no Claude, ~5 s); own server on :4324
+OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/remoteControl.test.mjs  # Remote Control lost and back, running chats stay on the board (stand-in, no Claude, ~45 s); server :4326, stand-in :4327
 node scripts/stopPause.test.mjs   # Stop + Pause on a live hook-driven `claude -p` turn (Haiku, cents); needs --stop install; own server on :4320
 
 # throwaway test server on :4318 (live one untouched), own data folder; replay transcripts are read at their paths

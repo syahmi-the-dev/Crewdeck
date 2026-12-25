@@ -3,6 +3,7 @@
 // Desk driver (desk.ts): `HostChild` has the same stdin / stdout / stderr / exit surface. Without the launcher's
 // OBSERVER_DESK_HOST (a bare server, the tests) the driver starts Claude Code itself, as before.
 import { EventEmitter } from 'node:events'
+import type { RemoteLink } from '#shared/remoteLink'
 
 const BASE = process.env.OBSERVER_DESK_HOST || ''
 const TOKEN = process.env.OBSERVER_DESK_HOST_TOKEN || ''
@@ -54,6 +55,8 @@ export interface HostChat {
   stderr: string, init: string | null, initId: string | null, initResponse: string | null, open: string[]
   /** Remote Control session link while it is on (hosts from before 2026-12-20 leave it out). */
   remote?: string | null
+  /** The same with the state of its connection (hosts from before 2026-12-26 leave it out). */
+  link?: RemoteLink | null
   /** Messages Claude has not taken in yet (hosts from before 2026-12-25 leave it out). */
   queued?: { ts: number, line: string }[]
 }

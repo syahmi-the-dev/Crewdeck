@@ -198,11 +198,12 @@ export const USED_SESSION_SQL = `(s.status NOT IN ('ended', 'idle') OR s.turns >
   OR EXISTS (SELECT 1 FROM messages x WHERE x.session_id = s.id) OR EXISTS (SELECT 1 FROM tool_calls x WHERE x.session_id = s.id)
   OR EXISTS (SELECT 1 FROM usage x WHERE x.session_id = s.id))`
 
+/** A New Chat stays as long as its Claude Code runs, however long it has been quiet. */
 export function liveSessionIds(now = Date.now()): string[] {
   const db = useDb()
   return (db.prepare(`SELECT id FROM sessions
-    WHERE ((status <> 'ended' AND last_event_at > ?) OR (status = 'ended' AND ended_at > ?)) AND ${NOT_BACKGROUND_SQL('project_id')}
-    ORDER BY last_event_at DESC LIMIT 300`).all(now - 24 * 3600_000, now - 30 * 60_000) as Row[]).map(r => r.id)
+    WHERE ((status <> 'ended' AND (last_event_at > ? OR id IN (SELECT value FROM json_each(?)))) OR (status = 'ended' AND ended_at > ?)) AND ${NOT_BACKGROUND_SQL('project_id')}
+    ORDER BY last_event_at DESC LIMIT 300`).all(now - 24 * 3600_000, JSON.stringify(runningDesks()), now - 30 * 60_000) as Row[]).map(r => r.id)
 }
 
 export function feedEvents(opts: { limit?: number, sessionId?: string, projectId?: string, before?: number, subagentTools?: boolean } = {}): ActivityEvent[] {

@@ -124,6 +124,16 @@ approval asked before a restart is answered after it. A few Haiku turns, a few c
    the `.nuxtrc` file, without the file.
 2. Run `OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/deskHost.test.mjs`. It ends with `deskHost.test: ok`.
 
+## Test Remote Control's connection
+
+[scripts/remoteControl.test.mjs](../../scripts/remoteControl.test.mjs) runs a server on :4326 and a stand-in for the chat
+host on :4327 that plays Claude Code, so it costs nothing and can produce every case: connection lost and back, one
+reconnect by itself, the Reconnect button, taken over elsewhere, Rewind, `/clear`, a server restart. It also checks that
+a running New Chat stays on the board after a day. About 45 seconds, because it waits for the 20 second reconnect twice.
+
+1. Build beside the live dashboard (section above).
+2. Run `OBSERVER_TEST_SERVER=<BUILD>/server/index.mjs node scripts/remoteControl.test.mjs`. It ends with `remoteControl: ok`.
+
 ## Test Stop and Pause on a live turn
 
 [scripts/stopPause.test.mjs](../../scripts/stopPause.test.mjs) checks Stop and Pause on a real Claude Code turn

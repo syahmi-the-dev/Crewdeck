@@ -45,6 +45,9 @@ Run every 15 seconds. The 10 and 30 minute values come from Settings (`unrespons
 
 ## Other rules
 
+- The board holds sessions with an event in the last 24 hours, plus every New Chat whose Claude Code is still running,
+  however long it has been quiet (`liveSessionIds()` in [views.ts](../../server/utils/views.ts)). An idle one shows with
+  "Show idle sessions", or always when pinned.
 - "Waited for you" = time in Needs approval plus Your turn, capped at the idle threshold.
 - Out-of-order events (for example drained from the spool) are applied but don't change status (the reducer's
   `stale` check).
