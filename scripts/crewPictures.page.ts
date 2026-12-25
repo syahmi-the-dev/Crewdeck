@@ -10,7 +10,7 @@ const FRAMES = 7
 const CELL = 170
 const LABEL = 200
 const ROWS = 8
-/** More than this, in percent, is seen as a jump; good loops of our own themes stay under 1.5, a character that ends on the floor gives 59. */
+/** More than this, in percent, is seen as a jump; good loops of our own themes stay under 0.5, a character that ends on the floor gives 50 to 60. */
 const JUMP = 2
 /** The circle of each status, as in main.css (dark). */
 const FILL: Record<string, string> = {
@@ -26,7 +26,8 @@ const send = (path: string, body: BodyInit) => fetch(path, { method: 'POST', bod
 function seam(pose: (t: number) => void, length: number): number {
   const size = 128
   const c = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d', { willReadFrequently: true })!
-  const [a, b] = [0, length - 0.001].map((t) => {
+  // Right at the end: a fast move already looks different one millisecond earlier.
+  const [a, b] = [0, length - 1e-5].map((t) => {
     renderer.setSize(size, size, false)
     pose(t)
     renderer.render(scene, camera)
