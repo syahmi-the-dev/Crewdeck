@@ -51,7 +51,7 @@ Run every 15 seconds. The 10 and 30 minute values come from Settings (`unrespons
 - Every status has a label and an icon. Colour is never the only signal.
 - Sessions whose folder is in the system temp folder are kept off the Live board, activity, notifications (browser
   and Windows) and Projects (`isBackgroundProject` in [views.ts](../../server/utils/views.ts)). History and Analytics
-  keep them.
+  keep them, but History and "sessions today" leave out a chat that was opened and closed with nothing asked (`USED_SESSION_SQL`).
 - "Needs you" count: the page title starts with "(n) ", the number of sessions in Needs approval, Your turn, Failed or
   Unresponsive ([app.vue](../../app/app.vue)).
 - Waiting time: Crew cards and list rows show how long a session in one of those four statuses has waited ("· 12m",

@@ -342,6 +342,30 @@ check('project id = lowercased, forward-slash cwd', () => {
   })
 }
 
+{
+  const { USED_SESSION_SQL } = await jiti.import(join(root, 'server/utils/views.ts'))
+  const listed = sid => !!db.prepare(`SELECT 1 FROM sessions s WHERE s.id = ? AND ${USED_SESSION_SQL}`).get(sid)
+  check('our own usage check makes no session; a chat with nothing asked is left out of History', () => {
+    for (const cwd of ['C:\\Users\\x\\AppData\\Local\\Temp\\the-observer-limits', '/tmp/the-observer-limits']) hook('probe', 'SessionStart', { source: 'startup', cwd })
+    assert.equal(session('probe'), undefined)
+    hook('unused', 'SessionStart', { source: 'startup' })
+    assert.ok(listed('unused'), 'still open')
+    hook('unused', 'SessionEnd', { reason: 'other' })
+    assert.ok(!listed('unused'), 'closed with nothing asked')
+    hook('used', 'SessionStart', { source: 'startup' })
+    hook('used', 'UserPromptSubmit', { prompt: 'hello' })
+    hook('used', 'SessionEnd', { reason: 'other' })
+    assert.ok(listed('used'))
+    saveSettings({ storePrompts: false })
+    hook('private', 'SessionStart', { source: 'startup' })
+    hook('private', 'UserPromptSubmit', { prompt: 'hello' })
+    hook('private', 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' }, tool_use_id: 'p1' })
+    hook('private', 'SessionEnd', { reason: 'other' })
+    saveSettings({ storePrompts: true })
+    assert.ok(listed('private'), 'work without stored text')
+  })
+}
+
 db.close()
 rmSync(dataDir, { recursive: true, force: true })
 if (failed) { console.log(`reducer: ${failed} failed`); process.exit(1) }

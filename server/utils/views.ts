@@ -192,6 +192,12 @@ export function isBackgroundProject(projectId: string | null | undefined) {
 }
 const NOT_BACKGROUND_SQL = (col: string) => `${col} NOT LIKE '%/appdata/local/temp/%' ${TEMP_ROOTS.map(t => `AND ${col} NOT LIKE '${t}%'`).join(' ')}`
 
+/** Not a chat opened and closed again with nothing asked, or an old usage check of our own. `s` = sessions. One that
+ *  still runs counts, and so does one with work but no stored text (prompt storage off). */
+export const USED_SESSION_SQL = `(s.status NOT IN ('ended', 'idle') OR s.turns > 0 OR COALESCE(s.title, '') <> '' OR COALESCE(s.last_prompt, '') <> ''
+  OR EXISTS (SELECT 1 FROM messages x WHERE x.session_id = s.id) OR EXISTS (SELECT 1 FROM tool_calls x WHERE x.session_id = s.id)
+  OR EXISTS (SELECT 1 FROM usage x WHERE x.session_id = s.id))`
+
 export function liveSessionIds(now = Date.now()): string[] {
   const db = useDb()
   return (db.prepare(`SELECT id FROM sessions

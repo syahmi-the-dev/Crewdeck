@@ -61,7 +61,7 @@ user has none (theirs is kept; `--uninstall` removes ours). It prints "5h 63% ·
 (`skip_behaviors`; reads the claude.ai usage endpoint like `/usage`, no model call, ~3 s) and posts `models` too. The
 regular hook starts it detached after a Stop (stamp file `limits-at`: once per 3 min), or at once when the ingest reply
 says `refreshLimits` (navbar Refresh → `/api/limits/refresh`, `requireDashboardOrigin`, handed to the next Claude Code
-hook event). It runs in `%TEMP%/the-observer-limits` so its SessionStart/End stay off the live board. Zero tokens.
+hook event). It runs in `%TEMP%/the-observer-limits` so `ingestRaw()` knows its SessionStart/End and drops them (before 2026-12-25 each run was an empty row in History). Zero tokens.
 A status line repeats its own session's last reply, so an idle terminal can send an old reading: `mergeStatusLimits()` keeps
 the stored window when the new one is lower or from an earlier window. Only a `--limits` reading (has `models`) replaces it, and
 its windows (`exact`) stand until they end: a free limit reset lowers the % inside the same window, so an idle terminal's old

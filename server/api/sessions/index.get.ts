@@ -4,7 +4,7 @@ export default defineEventHandler((event) => {
   requireDashboardRead(event)
   const db = useDb()
   const q = getQuery(event)
-  const where: string[] = []
+  const where: string[] = [USED_SESSION_SQL]
   const args: unknown[] = []
   const term = typeof q.q === 'string' ? q.q.trim() : ''
   const like = `%${term.replace(/[\\%_]/g, c => `\\${c}`)}%`
@@ -35,7 +35,7 @@ export default defineEventHandler((event) => {
     where.push('s.started_at <= ?')
     args.push(Number(q.to))
   }
-  const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  const clause = `WHERE ${where.join(' AND ')}`
   const limit = Math.min(Number(q.limit) || 50, 200)
   const offset = Math.max(Number(q.offset) || 0, 0)
   const total = (db.prepare(`SELECT COUNT(*) AS n FROM sessions s LEFT JOIN projects p ON p.id = s.project_id ${clause}`).get(...args) as any).n
