@@ -3,7 +3,7 @@
 // address. Every other response gets `frame-ancestors 'self'` (nuxt.config.ts); previews bring their own sandbox.
 import { createHash } from 'node:crypto'
 
-const INLINE = /<script\b((?:"[^"]*"|[^>"])*)>([\s\S]*?)<\/script>/gi
+const INLINE = /<script\b((?:"[^"]*"|[^>"])*)>([\s\S]*?)<\/script\b[^>]*>/gi
 
 export function pageCsp(html: string): string {
   const hashes = new Set<string>()

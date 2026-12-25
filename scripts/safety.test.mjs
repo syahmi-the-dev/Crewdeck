@@ -62,6 +62,7 @@ await check('page policy: inline scripts by hash only, nothing from outside', as
   const csp = pageCsp('<script type="module" src="/_nuxt/a.js"></script><script>window.a=1</script>')
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval' 'sha256-[\w+/=]+';/)
   assert.ok(!/script-src[^;]*unsafe-inline/.test(csp) && /img-src 'self' data: blob:;/.test(csp))
+  assert.equal(pageCsp('<script>window.a=1</script\n x>'), pageCsp('<script>window.a=1</script>'), 'an end tag as loose as browsers take it')
 })
 
 await check('a repository cannot grant auto mode, other modes count', () => {
