@@ -1,6 +1,7 @@
 # Make a Crew theme
 
-**Goal:** put your own 3D character in place of the robots, and share it.
+**Goal:** put your own 3D character in place of the robots, and share it. Do you let an AI agent make it? Read this page too, then use
+[the brief at the end](#7-let-your-own-agent-make-it).
 
 A Crew theme is a public GitHub repository with a `theme.json` and one or two `.glb` files. It has no code: Crewdeck reads
 those files and nothing else. Why: [ADR 0037](../explanation/decisions/0037-crew-themes-are-data-from-github.md).
@@ -86,13 +87,36 @@ Any program that exports binary glTF (`.glb`) works: Blender, or code with three
 `.mp3`, `.ogg` or `.wav`, at most 300 KB each, and cut off after 5 seconds. Crewdeck plays its own notes for one you leave out. Only main
 agents make a sound. Use sounds you made or may share.
 
-## 4. Check it and look at it
+## 4. Make it move well
+
+People see a character for hours, small, from the corner of their eye. The robots that come with Crewdeck are the bar to reach.
+
+- **Design for a small circle.** Main agents are about 106 pixels wide on the board, subagents about 60, on a bright colour that changes
+  with the status. Large head and hands, one clear prop at a time, nothing thin. What leaves the circle is cut off.
+- **The outline tells the status.** Squint: arms up, slumped, bent over a laptop. If two statuses look the same as a black shape,
+  change one.
+- **Each animation is a small story** of 3 to 7 seconds with one surprise in it: he waits, looks at his watch, the watch falls off.
+- **Timing makes it alive.** A slow start, a fast snap (2 to 4 pictures of 30 a second), a little too far, back, and then *hold* it. The
+  same speed all the way looks like a machine.
+- **Nothing stops at once.** Ears, hair, tail, tie follow later and swing out. Breathing and blinking never stop.
+- **The face changes at the same moment as the body**: eyes wide, shut, narrow.
+- **Several per status**, so it does not repeat all day: about 5 each, and more for what is seen most (`running_tool`, `typing`, `idle`).
+- **A loop ends where it began**, with the same pose and speed. One that ends in another pose, such as a fall, goes in `once`.
+
+Examples with all their code in `source/` (three.js, no 3D program): [Happy Cat](https://github.com/syahmi-the-dev/crewdeck-theme-happy-cat),
+[Mad Goose](https://github.com/syahmi-the-dev/crewdeck-theme-mad-goose), [Smooth Agent](https://github.com/syahmi-the-dev/crewdeck-theme-smooth-agent).
+Learn from how they are built; make a character of your own.
+
+## 5. Check it and look at it
 
 1. `node scripts/crew-theme.mjs <your folder>` says what is wrong, in the same words as the menu.
-2. The robot button in the top bar → **From a folder…** installs it from your disk. Look at every status with **Show as**.
-3. After a change, click the update button on its card: the folder is read again. A version with a problem is not installed; the old one stays. The badge beside the name changes with the files, so you can see that the new ones are in.
+2. `node scripts/crew-theme-pictures.mjs <your folder>` draws every animation as a row of still pictures, in the colour of its status and
+   once at its real size, and prints where the pictures are. It also says how many animations each status has and which ones jump when
+   they repeat. `--only=Wave,Sit` draws only those. It uses Edge (on a Mac also Chrome) without showing it.
+3. The robot button in the top bar → **From a folder…** installs it from your disk. Look at every status with **Show as**.
+4. After a change, click the update button on its card: the folder is read again. A version with a problem is not installed; the old one stays. The badge beside the name changes with the files, so you can see that the new ones are in.
 
-## 5. Share it
+## 6. Share it
 
 Push it to GitHub. Anyone can now install it with its address. To put it in the theme list, open a pull request that adds an
 entry to [crew-themes.json](../../crew-themes.json):
@@ -109,3 +133,38 @@ letters, 600 × 400, at most 60 KB, for example your theme in six statuses. Crew
 The list shows the most starred themes on GitHub first.
 
 For a new version, open a pull request with the new commit. Whoever reviews it installs that commit and looks at every status. People who have the old version keep it; the new one is installed beside it, and the badge shows its commit.
+
+## 7. Let your own agent make it
+
+An agent can do all of this, because a character can be made in code. It needs a copy of Crewdeck beside your theme (`git clone`, then
+`npm ci` in it) for this page and the two scripts. Fill in the first lines and give it this:
+
+```text
+Make a Crew theme for Crewdeck: 3D characters that act out what AI coding agents are doing.
+
+Main character: <who, looks, mood, what is typical of them>
+Subagents: <a smaller companion, or "the same character">
+My theme folder: <path>/crewdeck-theme-<name>
+Crewdeck's folder: <path>/crewdeck  (read only: change nothing in it)
+
+First read docs/how-to/make-a-crew-theme.md in Crewdeck's folder. It has the format, the limits and what good movement is.
+Then look at the source/ folder of one of the example themes named there to see how a character is built in code.
+
+Work in this order, and look at the pictures yourself after every step:
+1. The character standing still. Show it to me before you animate it.
+2. One animation for each status, so that every status can be told apart at the small size.
+3. More animations: about 5 per status, more for running_tool, typing and idle.
+
+Check from Crewdeck's folder:
+  node scripts/crew-theme.mjs <my theme folder>             must say it is a good Crew theme
+  node scripts/crew-theme-pictures.mjs <my theme folder>    open every picture it names; no line may start with JUMP
+
+For each animation, look at its row and say in one sentence what happens in it. If you cannot tell from the pictures, nobody can:
+make the movement bigger or simpler. Look at the small circle on the left too.
+
+Rules: a character of our own, no known characters, brands or real people. Only sounds, pictures and models we may share.
+Put the code that makes the files in source/, and a README.md, a LICENSE and a preview.png in the folder.
+Do not commit, push or publish anything before I say so.
+```
+
+Still pictures do not show everything. Before you share it, watch the theme in Crewdeck yourself (**From a folder…**, then **Show as**).

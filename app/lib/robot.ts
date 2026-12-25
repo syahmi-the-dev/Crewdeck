@@ -530,7 +530,7 @@ turned(mesh(lathe([[0, -0.03], [0.12, -0.03], [0.135, 0], [0.12, 0.03], [0, 0.03
 
 // ---------- the stage: one renderer for every robot ----------
 /** The colour of eyes, chest light and antenna: lime; red when it failed. */
-const tintOf = (state: string) => new Color(state === 'failed' ? '#f87171' : state === 'unresponsive' ? '#fdba74' : '#bef264')
+export const tintOf = (state: string) => new Color(state === 'failed' ? '#f87171' : state === 'unresponsive' ? '#fdba74' : '#bef264')
 const FPS = 30
 const FADE = 0.55
 
@@ -545,12 +545,8 @@ interface Actor {
   theme: CrewTheme | null, puppet: Puppet | null, act: { move: PuppetMove, next: PuppetMove[], from: { move: PuppetMove, t: number } | null } | null
 }
 
-let stage: ReturnType<typeof createStage> | null = null
-function createStage() {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
-  renderer.setPixelRatio(1)
-  renderer.autoClear = false
-  renderer.setScissorTest(true)
+/** Light and camera; also for the pictures of scripts/crew-theme-pictures.mjs. */
+export function createScene() {
   const scene = new Scene()
   const sun = new DirectionalLight('#ffffff', 2.05)
   sun.position.set(-1.6, 2.6, 3.4)
@@ -558,6 +554,16 @@ function createStage() {
   const camera = new PerspectiveCamera(24.5, 1, 0.1, 20)
   camera.position.set(0, 0.2, 5.6)
   camera.lookAt(0, 0, 0)
+  return { scene, camera }
+}
+
+let stage: ReturnType<typeof createStage> | null = null
+function createStage() {
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
+  renderer.setPixelRatio(1)
+  renderer.autoClear = false
+  renderer.setScissorTest(true)
+  const { scene, camera } = createScene()
   const rigs = { captain: buildRig('captain'), bolt: buildRig('bolt') }
   for (const r of Object.values(rigs)) { r.root.visible = false; scene.add(r.root) }
 
