@@ -4,7 +4,7 @@
 // Run: node scripts/update.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createJiti } from 'jiti'
@@ -45,6 +45,9 @@ fs.writeFileSync((process.env.OBSERVER_BUILD_DIR || '.output') + '/app.txt', app
 put('extra/package.json', '{"name":"extra","version":"1.0.0"}')
 put('package.json', '{"name":"crewdeck","private":true,"dependencies":{"nuxt":"file:nuxt"}}')
 put('app.txt', 'one')
+// npm makes a package's bin executable: committed so from the start, or on macOS and Linux Git would see the stand-in's
+// cli.js as changed and the update would (rightly) refuse a folder with uncommitted changes.
+chmodSync(join(origin, 'nuxt', 'cli.js'), 0o755)
 sh(work, 'git init -q origin')
 sh(origin, 'npm install --package-lock-only --offline --no-audit --no-fund')
 const v1 = publish('one')

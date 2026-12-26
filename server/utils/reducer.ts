@@ -813,9 +813,12 @@ function scriptFiles(paths: string[], cwd: string | null | undefined, since: num
   return [...out]
 }
 
-// Folders the user's messages name ("put the assets in C:\\Assets"): a script (Blender, Python) writes there without its
-// command naming the files. Quoted paths may hold spaces, bare ones not.
-const FOLDER_RE = /(["'`])((?:[A-Za-z]:[\\/]|\/[a-zA-Z]\/|~[\\/])[^"'`\n]{1,300}?)\1|(?:^|[\s(=])((?:[A-Za-z]:[\\/]|\/[a-zA-Z]\/|~[\\/])[^\s"'`<>|*?;,()]{1,300})/g
+// Folders the user's messages name ("put the assets in C:\\Assets", "in /Users/me/assets"): a script (Blender, Python)
+// writes there without its command naming the files. Quoted paths may hold spaces, bare ones not. Where a path starts:
+// Windows a drive, Git Bash's "/c/" or "~/"; macOS and Linux any "/name" or "~/" (only folders that exist count, and a
+// URL's slashes never follow a space, so they are not taken).
+const PATH_START = process.platform === 'win32' ? String.raw`(?:[A-Za-z]:[\\/]|\/[a-zA-Z]\/|~[\\/])` : String.raw`(?:\/(?=[^\s/"'\`])|~\/)`
+const FOLDER_RE = new RegExp(String.raw`(["'\`])(${PATH_START}[^"'\`\n]{1,300}?)\1|(?:^|[\s(=])(${PATH_START}[^\s"'\`<>|*?;,()]{1,300})`, 'g')
 export function promptFolders(texts: string[]): string[] {
   const tooWide = [homedir(), tmpdir()].map(p => normPath(p).toLowerCase())
   const out = new Map<string, string>()

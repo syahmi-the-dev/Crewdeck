@@ -119,6 +119,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-25 | committed | **Icon beside the clock** (Windows) with the number of chats that need you: a quiet sign for someone who has notifications off. A PowerShell child of the launcher, no new package. |
 | 2026-12-25 | committed | **Usage warning**, **sounds** (own notes or the theme's files), and one notification per event: the owner had switched Windows' off because Windows, the browser and Crewdeck all told the same thing. |
 | 2026-12-26 | committed | **Smaller database** ([ADR 0040](decisions/0040-raw-hook-data-in-its-own-table.md)): the hook data of events has its own table and is kept 3 days; the session panel no longer loads it. **Backup** of the database, when and where you choose (Settings → Data). Two packages of the build tools pinned to repaired versions. |
+| 2026-12-26 | committed | **Checks on macOS and Linux too.** Running them there found a real bug: folders named in a prompt were recognised only as Windows paths, so on macOS and Linux files a script wrote into such a folder never showed (`promptFolders` now takes `/…` paths there). The update test's stand-in needed its executable file committed as such. |
 
 ## Verified, and not yet verified
 
