@@ -101,17 +101,18 @@ makes `dist/crewdeck-<version>-<os>-<arch>/` and an archive beside it (`.zip` on
 | `--node=<x.y.z>` | Node.js version to include. Default: the one running the script. |
 | `--out=<dir>` | Where to write. Default `dist/` (ignored by Git). |
 | `--no-archive` | The folder only. |
+| `--repo=<owner/name>` | The GitHub repository its updates come from, written into `crewdeck-bundle.json`. Default: from the `origin` remote. |
 
 | In the bundle | From |
 |---|---|
 | `.output/` | `nuxt build` straight into the bundle; source maps removed, only this system's better-sqlite3 binary kept |
-| `scripts/` | `desk.mjs`, `deskHost.mjs`, `paths.mjs`, `setup.mjs`, `tray.mjs`, `tray.ps1`, `nextStepMcp.mjs` |
+| `scripts/` | `desk.mjs`, `deskHost.mjs`, `paths.mjs`, `release.mjs`, `setup.mjs`, `tray.mjs`, `tray.ps1`, `nextStepMcp.mjs` |
 | `shared/remoteLink.ts` | Imported by `deskHost.mjs` |
 | `hooks/` | `hook.mjs`, `install.mjs` |
 | `public/` | `crewdeck.ico`, `crewdeck.icns` (shortcut icons) |
 | `install`, `start`, `uninstall` | `.cmd` on Windows, `.command` elsewhere; no `update` |
 | `runtime/` | The official Node.js binary and its LICENSE, checked against nodejs.org's `SHASUMS256.txt` |
-| `crewdeck-bundle.json` | `version`, `os`, `arch`, `node`, `commit`, `builtAt` |
+| `crewdeck-bundle.json` | `version`, `os`, `arch`, `node`, `repo`, `commit`, `builtAt` |
 
 On macOS a `.node` file without a valid signature gets an ad-hoc one (`codesign -s -`). Before archiving, the script runs
 `setup.mjs check-node` with the bundled Node.js.
@@ -121,9 +122,9 @@ On macOS a `.node` file without a valid signature gets an ad-hoc one (`codesign 
 | Where | In a bundle |
 |---|---|
 | `setup.mjs install` | No packages, no build (stops when `.output` is missing); steps are hook and shortcuts. `Crewdeck.app` starts the bundle's Node.js. |
-| `setup.mjs update` | Stops: download the new release instead. |
+| `setup.mjs update` | Without `--release`: stops (update from Settings, or download the new release). `--release=<x.y.z>` (the dashboard's Update button): gets that release from the GitHub repository in `crewdeck-bundle.json` ([scripts/release.mjs](../../scripts/release.mjs); `CREWDECK_RELEASES_API` replaces `https://api.github.com` in tests), downloads only from `github.com`, checks the archive against its `.sha256`, unpacks it into `.update-next`, then moves each changed file in (the old one to `.update-old`), puts the build in as `.output-next`, renames a changed Node.js to `node.old` before copying the new one, and runs the new hook installer. A failure before the swap changes nothing; after it, the old files come back. Changed files get the current time, unchanged ones the old one, so only a changed launcher asks for a reopen. |
 | `hooks/install.mjs` | Hook command with the bundle's Node.js (see above). |
-| `scripts/desk.mjs` | Never builds; stops when `.output` is missing. |
+| `scripts/desk.mjs` | Never builds; stops when `.output` is missing. Deletes what an update left: `.update-next`, `.update-old`, `runtime/node.old`. |
 
 ## Environment variables
 

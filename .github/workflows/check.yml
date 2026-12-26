@@ -25,6 +25,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Tests
         run: npm test
+      - name: A release bundle's update (stand-in GitHub on localhost)
+        run: npm run test:release
       - name: Links in the docs
         run: node skills/docs-keeper/check-links.mjs
       - name: Every theme in the list, downloaded and checked

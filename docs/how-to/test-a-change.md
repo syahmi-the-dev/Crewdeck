@@ -114,6 +114,13 @@ stand-in repository in a temp folder and updates it: a good version, new package
 packages come back), and the cases that block an update. Run it after a change to `scripts/setup.mjs` or
 `server/utils/update.ts`. It does not cover the restart itself.
 
+For a release bundle's update, [scripts/releaseUpdate.test.mjs](../../scripts/releaseUpdate.test.mjs)
+(`npm run test:release`, a few seconds, no network) answers like GitHub's releases API from localhost and updates a
+stand-in bundle: a good release, a wrong checksum (nothing changes), a hook installer that fails after the swap (the old
+files come back), and versions that are refused. Run it after a change to `scripts/setup.mjs` (`updateRelease`) or
+`scripts/release.mjs`. To see the whole thing with the restart, build a bundle (`node scripts/bundle.mjs`), serve a
+newer copy of it from a small local server, and start the bundle with `CREWDECK_RELEASES_API` pointing there.
+
 ## Test that New Chats outlive a server restart
 
 [scripts/deskHost.test.mjs](../../scripts/deskHost.test.mjs) runs its own chat host on :4322 and server on :4323. A

@@ -343,6 +343,8 @@ export interface AppUpdate {
  *  Crewdeck loads it. */
 export interface ServerState {
   available: boolean
+  /** A release bundle (ADR 0041): updates come from GitHub releases, and there is no source for Rebuild and restart. */
+  bundle: boolean
   /** When this server process started: another value means a restart, perhaps with a new build. */
   startedAt: number
   hostChats: boolean

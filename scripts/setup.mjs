@@ -5,16 +5,20 @@
 //   node scripts/setup.mjs update      git pull, then install. --in-app=<commit> is the dashboard's Update button
 //                                      (server/utils/update.ts): goes to that commit while the app runs, builds into
 //                                      .output-next, and puts the old version back when a step fails
+//   node scripts/setup.mjs update --release=<x.y.z>   a release bundle's update (ADR 0041; the dashboard's Update button):
+//                                      download from GitHub, check its SHA-256, swap the files in, the build as .output-next
 //   node scripts/setup.mjs uninstall   hook and shortcuts; asks before deleting the history
 //   node scripts/setup.mjs check-node  exit code 0 when this Node.js version can run Crewdeck
 // Options: --no-shortcut; the others go to hooks/install.mjs (--stop, --no-stop).
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { localBase } from './paths.mjs'
+import { API, archiveName, getJson, REPO, trustedDownload, VERSION } from './release.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const [action, ...rest] = process.argv.slice(2)
@@ -211,7 +215,7 @@ async function install() {
 }
 
 async function update() {
-  if (bundle) stop(`This copy was installed from a release (${bundle.version}), so it does not update with Git. Download the newest release and run its install file: your history and settings stay.`)
+  if (bundle) return updateRelease(option('release'))
   const top = git('rev-parse', '--show-toplevel')
   if (!top || realpathSync(top) !== realpathSync(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
   if (!git('rev-parse', '--abbrev-ref', '@{u}')) stop('This copy has no online version to update from (its Git branch follows none).')
@@ -232,6 +236,97 @@ async function update() {
     console.log('The update did not work, so the version you had is back.')
   }
   process.exit(status ?? 1)
+}
+
+// ---- a release bundle's update -----------------------------------------------------------------------------------------
+// Everything is downloaded, checked and unpacked first; until then nothing changes. Then each file of the new version
+// takes the old one's place (the old one goes to .update-old, and comes back when a later step fails). The build goes in
+// as .output-next: the launcher swaps it in when the server restarts. A running Node.js can't be overwritten on Windows,
+// but it can be renamed: the old one stays as node.old until the launcher's next start.
+async function updateRelease(version) {
+  if (!version) stop(`This copy was installed from a release (${bundle.version}). Update it from Crewdeck (Settings → General → Updates), or download the newest release and run its install file: your history and settings stay.`)
+  if (!VERSION.test(version)) stop('--release needs a version like 1.2.3.')
+  if (!bundle.repo || !REPO.test(bundle.repo)) stop('This copy does not say where its new versions are published, so it cannot update itself.')
+  const name = archiveName(version, bundle.os, bundle.arch)
+  const next = join(root, '.update-next')
+  const old = join(root, '.update-old')
+  rmSync(next, { recursive: true, force: true })
+  mkdirSync(next, { recursive: true })
+
+  step(`Getting Crewdeck ${version}`)
+  const release = await getJson(`${API()}/repos/${bundle.repo}/releases/tags/v${version}`).catch(e => stop(`The release was not found (${e.message}). Nothing was changed.`))
+  const asset = n => release.assets?.find(a => a.name === n)
+  const archive = asset(name)
+  const sum = asset(`${name}.sha256`)
+  if (!archive || !sum) stop(`Release ${version} has no ${name} with its .sha256 file. Nothing was changed.`)
+  const download = async (a) => {
+    if (!trustedDownload(a.browser_download_url)) stop(`${a.name} is not on GitHub (${a.browser_download_url}). Nothing was changed.`)
+    const r = await fetch(a.browser_download_url, { headers: { 'user-agent': 'crewdeck-updater' }, signal: AbortSignal.timeout(10 * 60_000) }).catch(e => ({ ok: false, status: e.message }))
+    if (!r.ok) stop(`${a.name} was not downloaded (${r.status}). Nothing was changed.`)
+    return Buffer.from(await r.arrayBuffer())
+  }
+  const want = (await download(sum)).toString('utf8').trim().split(/\s+/)[0]?.toLowerCase()
+  const bytes = await download(archive)
+  if (!/^[0-9a-f]{64}$/.test(want ?? '') || createHash('sha256').update(bytes).digest('hex') !== want) stop(`${name} does not match its SHA-256, so it was not used. Nothing was changed.`)
+  const file = join(next, name)
+  writeFileSync(file, bytes)
+  if (!run('tar', ['-xf', file, '-C', next])) stop('The new version was not unpacked. Nothing was changed.')
+  const src = join(next, name.replace(/\.(zip|tar\.gz)$/, ''))
+  let info = null
+  try { info = JSON.parse(readFileSync(join(src, 'crewdeck-bundle.json'), 'utf8')) } catch {}
+  if (info?.version !== version || info.os !== bundle.os || info.arch !== bundle.arch || !existsSync(join(src, '.output', 'server', 'index.mjs'))) stop(`${name} is not Crewdeck ${version} for this system. Nothing was changed.`)
+
+  step('Putting the new version in place')
+  rmSync(old, { recursive: true, force: true })
+  mkdirSync(old, { recursive: true })
+  const done = [] // [what, undo], in order
+  const nodeFile = join('runtime', win ? 'node.exe' : join('bin', 'node'))
+  const nodeOld = nodeFile.replace(/node(\.exe)?$/, 'node.old$1')
+  const now = new Date()
+  try {
+    for (const e of readdirSync(src)) {
+      if (e === '.output' || e === 'runtime') continue
+      // A file that did not change stays: start.cmd may be the batch file running the launcher right now.
+      if (!statIsDir(join(src, e)) && sameFile(join(src, e), join(root, e))) continue
+      if (existsSync(join(root, e))) { renameSync(join(root, e), join(old, e)); done.push(() => { rmSync(join(root, e), { recursive: true, force: true }); renameSync(join(old, e), join(root, e)) }) }
+      else done.push(() => rmSync(join(root, e), { recursive: true, force: true }))
+      renameSync(join(src, e), join(root, e))
+      // The server compares the launcher's files with its start time (restart.ts): only a changed one asks for a reopen.
+      touchChanged(join(root, e), join(old, e), now)
+    }
+    if (!sameFile(join(src, nodeFile), join(root, nodeFile))) {
+      rmSync(join(root, nodeOld), { force: true })
+      renameSync(join(root, nodeFile), join(root, nodeOld))
+      done.push(() => { rmSync(join(root, nodeFile), { force: true }); renameSync(join(root, nodeOld), join(root, nodeFile)) })
+      cpSync(join(src, nodeFile), join(root, nodeFile))
+      if (!win) chmodSync(join(root, nodeFile), 0o755)
+      cpSync(join(src, 'runtime', 'LICENSE'), join(root, 'runtime', 'LICENSE'))
+      touch(join(root, nodeFile), now)
+    }
+    rmSync(join(root, '.output-next'), { recursive: true, force: true })
+    renameSync(join(src, '.output'), join(root, '.output-next'))
+    done.push(() => rmSync(join(root, '.output-next'), { recursive: true, force: true }))
+
+    step('Claude Code hook')
+    // The new hook installer, in a new process; with --from it skips the questions and the shortcuts.
+    const hook = spawnSync(process.execPath, [join(root, 'scripts', 'setup.mjs'), 'install', '--from=release'], { cwd: root, stdio: 'inherit' })
+    if (hook.status !== 0) throw new Error('the hook was not installed (see above)')
+  } catch (err) {
+    step('Putting the old version back')
+    for (const undo of done.reverse()) try { undo() } catch (e) { console.error(`  ${e.message}`) }
+    rmSync(next, { recursive: true, force: true })
+    stop(`The update did not work (${err.message}), so the version you had is back.`)
+  }
+  rmSync(next, { recursive: true, force: true })
+  rmSync(old, { recursive: true, force: true, maxRetries: 3 })
+  console.log(`\nCrewdeck ${version} is in place. The server restarts with it now.`)
+}
+function statIsDir(p) { try { return readdirSync(p) && true } catch { return false } }
+function touch(p, at) { try { utimesSync(p, at, at) } catch {} }
+function touchChanged(p, before, at) {
+  if (statIsDir(p)) for (const e of readdirSync(p)) touchChanged(join(p, e), join(before, e), at)
+  else if (!sameFile(p, before)) touch(p, at)
+  else try { const st = statSync(before); utimesSync(p, st.atime, st.mtime) } catch {} // the archive's time may be later than the launcher's start
 }
 
 async function uninstall() {

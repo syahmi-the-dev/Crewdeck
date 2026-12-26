@@ -121,8 +121,10 @@ function newest(path) {
 const built = join(root, '.output', 'server', 'index.mjs')
 const sourceAt = Math.max(...['app', 'server', 'shared', 'public', 'nuxt.config.ts', 'package-lock.json'].map(p => newest(join(root, p))))
 const stale = existsSync(built) && sourceAt > statSync(built).mtimeMs
-// A release bundle (ADR 0041) has no source to build from.
+// A release bundle (ADR 0041) has no source to build from. What its last update left (setup.mjs updateRelease) goes now:
+// nothing of it runs any more.
 if (existsSync(join(root, 'crewdeck-bundle.json'))) {
+  for (const f of ['.update-next', '.update-old', join('runtime', 'node.old.exe'), join('runtime', 'bin', 'node.old')]) rmSync(join(root, f), { recursive: true, force: true })
   if (!existsSync(built)) {
     say('This copy of Crewdeck is incomplete (.output is missing). Download it again.')
     process.exit(1)

@@ -2,6 +2,7 @@
 // Settings → General: Updates (server/utils/update.ts) and "Rebuild and restart" (server/utils/restart.ts). Both build
 // beside the running app, then the launcher swaps the build in and restarts the server (~2 s offline). New Chats keep
 // running on the chat host. UpdateButton.vue (navbar) polls the state and reloads the page when the server is back.
+// A release bundle (ADR 0041) updates from GitHub releases and has no source to rebuild: that row is not shown.
 import type { ServerState } from '#shared/types'
 
 const r = useServerState()
@@ -54,10 +55,11 @@ const updateLine = computed(() => {
         <ul v-if="r.update.commits.length" class="max-h-40 overflow-auto rounded-md bg-elevated p-2 text-xs space-y-1" tabindex="0" :aria-label="tr('New changes')">
           <li v-for="c in r.update.commits" :key="c.short" class="break-words" :title="`${c.short} · ${formatDateTime(c.date)}`">{{ c.subject }}</li>
         </ul>
-        <p class="text-xs text-dimmed">{{ tr('Update gets the new version and builds it while this one keeps running, then restarts (about 2 s offline). If a step fails, the old version stays.') }}</p>
+        <p v-if="r.bundle" class="text-xs text-dimmed">{{ tr('Update downloads the new version from GitHub, checks it and puts it in place while this one keeps running, then restarts (about 2 s offline). If a step fails, the old version stays.') }}</p>
+        <p v-else class="text-xs text-dimmed">{{ tr('Update gets the new version and builds it while this one keeps running, then restarts (about 2 s offline). If a step fails, the old version stays.') }}</p>
       </div>
     </div>
-    <div class="flex flex-wrap items-start gap-3">
+    <div v-if="!r.bundle" class="flex flex-wrap items-start gap-3">
       <span class="w-44 text-highlighted pt-1">{{ tr('Server') }}</span>
       <div class="flex-1 min-w-0 space-y-1.5">
         <div>

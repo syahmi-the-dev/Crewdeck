@@ -104,7 +104,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/utils/i18n.ts`, `shared/serverTexts.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
 | `app/lib/robot.ts`, `robotMoves.ts`, `CrewBot.vue` | how-to/change-the-ui.md, reference/implementation-notes.md (§6), explanation/decisions/0028 to 0031 |
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
-| `scripts/bundle.mjs`, `crewdeck-bundle.json` checks in `setup.mjs`, `hooks/install.mjs`, `scripts/desk.mjs` | reference/hook-and-installer.md (Release bundles), how-to/install-and-run.md, explanation/decisions/0041 |
+| `scripts/bundle.mjs`, `scripts/release.mjs`, `scripts/releaseUpdate.test.mjs`, `crewdeck-bundle.json` checks in `setup.mjs`, `hooks/install.mjs`, `scripts/desk.mjs`, `server/utils/update.ts`, `server/utils/restart.ts` | reference/hook-and-installer.md (Release bundles), how-to/install-and-run.md, explanation/decisions/0041 |
 | `LICENSE` | none (README.md links it) |
 | `skills/**` | how-to/update-the-docs.md, skills/README.md |
 | any feature change (§4 hooks, §4c New Chat, §4d alerts, §6 files) | reference/implementation-notes.md, the section for that area |

@@ -13,14 +13,15 @@ const startedAt = Date.now()
 const s: Pick<ServerState, 'kind' | 'state' | 'since' | 'error' | 'log'> = { kind: 'rebuild', state: 'idle', since: 0, error: null, log: '' }
 
 export function restartState(): ServerState {
-  return { available: !!process.env.OBSERVER_LAUNCHER, startedAt, hostChats: usesHost(), relaunch: launcherChanged(), reinstall: oldHook() ? (process.platform === 'win32' ? 'install.cmd' : 'install.command') : null, ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
+  return { available: !!process.env.OBSERVER_LAUNCHER, bundle: !!bundleInfo(), startedAt, hostChats: usesHost(), relaunch: launcherChanged(), reinstall: oldHook() ? (process.platform === 'win32' ? 'install.cmd' : 'install.command') : null, ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
 }
 
 /** The launcher and the chat host keep running through a restart: did their files change since they started? */
 function launcherChanged() {
   const started = Number(process.env.OBSERVER_LAUNCHER)
-  return !!started && ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'tray.mjs', 'tray.ps1'].some((f) => {
-    try { return statSync(`scripts/${f}`).mtimeMs > started } catch { return false }
+  // A release bundle's update may bring another Node.js too (scripts/setup.mjs updateRelease).
+  return !!started && [...['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'tray.mjs', 'tray.ps1'].map(f => `scripts/${f}`), 'runtime/node.exe', 'runtime/bin/node'].some((f) => {
+    try { return statSync(f).mtimeMs > started } catch { return false }
   })
 }
 
@@ -39,6 +40,7 @@ export function requireLauncher() {
 
 export function rebuildAndRestart() {
   requireLauncher()
+  if (bundleInfo()) throw createError({ statusCode: 409, statusMessage: 'This copy was installed from a release: it has no source code to build.' })
   return runThenRestart('rebuild', 'npx nuxt build', childEnv({ OBSERVER_BUILD_DIR: '.output-next', PORT: '', HOST: '' }))
 }
 
@@ -48,6 +50,15 @@ export function installAndRestart(commit: string) {
   delete env.NODE_ENV // "production" would make npm leave packages out
   delete env.OBSERVER_PORT // set, it makes hooks/install.mjs take the hook over from another copy
   return runThenRestart('update', `node scripts/setup.mjs update --in-app=${commit}`, env)
+}
+
+/** A release bundle's update. `version` comes from readUpdate() (x.y.z), never from the page; no `node` on the PATH is
+ *  needed: the bundle's own Node.js runs it. */
+export function installReleaseAndRestart(version: string) {
+  if (!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version)) throw createError({ statusCode: 409, statusMessage: 'There is no newer version. Check again first.' })
+  const env: NodeJS.ProcessEnv = childEnv({ PORT: '', HOST: '' })
+  delete env.OBSERVER_PORT // set, it makes hooks/install.mjs take the hook over from another copy
+  return runThenRestart('update', `"${process.execPath}" scripts/setup.mjs update --release=${version}`, env)
 }
 
 function runThenRestart(kind: ServerState['kind'], command: string, env: NodeJS.ProcessEnv) {

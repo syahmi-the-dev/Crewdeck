@@ -55,8 +55,9 @@ with its own Node.js in `runtime/`: no Git, no Node.js to install, no `npm ci`, 
    [reference](../reference/hook-and-installer.md#installmjs)).
 2. Run `install.cmd` (macOS and Linux: `./install.command`). It finds `crewdeck-bundle.json` and does only the Claude
    Code check, the hook (written with the bundle's `runtime` Node.js) and the shortcuts.
-3. Start it as above. There is no `update` file: to update, unpack the new version and run its install file; your
-   history and settings stay in the data folder.
+3. Start it as above. There is no `update` file: Settings → General → Updates finds newer releases on GitHub and
+   installs one on a click (no Rebuild and restart: a bundle has no source). By hand: unpack the new version and run its
+   install file; your history and settings stay in the data folder.
 
 To make a bundle: `npm ci`, then `node scripts/bundle.mjs` on the system it is for. Options and contents:
 [hook and installer reference](../reference/hook-and-installer.md#release-bundles).

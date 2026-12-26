@@ -6,12 +6,14 @@
 //   node scripts/bundle.mjs --node=24.15.0  another Node.js version (Crewdeck needs 24.15+, 26, or 22.22.3+)
 //   node scripts/bundle.mjs --out=<dir>     somewhere else than dist/
 //   node scripts/bundle.mjs --no-archive    the folder only
+//   node scripts/bundle.mjs --repo=<owner/name>  the GitHub repository its updates come from (default: the "origin" remote)
 // The only requests out are to nodejs.org, for the Node.js binary and its SHA-256 list.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { REPO } from './release.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -53,7 +55,7 @@ for (const f of readdirSync(prebuilds)) if (f !== own) rmSync(join(prebuilds, f)
 
 // ---- 2. the files that run beside the build ---------------------------------------------------------------------------
 const copy = (from, to = from) => cpSync(join(root, from), join(stage, to), { recursive: true })
-for (const f of ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'setup.mjs', 'tray.mjs', 'tray.ps1', 'nextStepMcp.mjs']) copy(join('scripts', f))
+for (const f of ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'release.mjs', 'setup.mjs', 'tray.mjs', 'tray.ps1', 'nextStepMcp.mjs']) copy(join('scripts', f))
 for (const f of ['hook.mjs', 'install.mjs']) copy(join('hooks', f))
 copy(join('shared', 'remoteLink.ts')) // scripts/deskHost.mjs imports it (Node reads TypeScript without types)
 for (const f of ['crewdeck.ico', 'crewdeck.icns']) copy(join('public', f)) // the shortcuts' icons
@@ -99,8 +101,13 @@ if (OS === 'darwin') {
 }
 
 // ---- 5. the mark that this folder is a bundle (scripts/setup.mjs, hooks/install.mjs, scripts/desk.mjs read it) ---------
-const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() || null
-writeFileSync(join(stage, 'crewdeck-bundle.json'), `${JSON.stringify({ version, os: OS, arch: ARCH, node: nodeVersion, commit, builtAt: new Date().toISOString() }, null, 2)}\n`)
+const gitOut = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' }).stdout?.trim() || null
+const commit = gitOut('rev-parse', 'HEAD')
+// Where its updates come from (scripts/release.mjs): GitHub releases of this repository.
+const repo = option('repo') || /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(gitOut('remote', 'get-url', 'origin') ?? '')?.[1] || null
+if (repo && !REPO.test(repo)) fail(`--repo needs owner/name, not "${repo}".`)
+if (!repo) say('No GitHub repository found (--repo=owner/name): this bundle will not find its updates.')
+writeFileSync(join(stage, 'crewdeck-bundle.json'), `${JSON.stringify({ version, os: OS, arch: ARCH, node: nodeVersion, repo, commit, builtAt: new Date().toISOString() }, null, 2)}\n`)
 
 // Smoke test: the bundled Node.js starts and is a version Crewdeck accepts.
 run(node, [join(stage, 'scripts', 'setup.mjs'), 'check-node'])

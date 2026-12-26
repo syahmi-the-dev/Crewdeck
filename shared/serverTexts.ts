@@ -93,6 +93,8 @@ export const SERVER_TEXTS = [
   'Up to 10 files per reply',
   'Windows Terminal cannot open a folder whose path contains ";"',
   'This folder has uncommitted changes. Commit them or undo them first.',
+  'This copy does not say where its new versions are published, so it cannot update itself.',
+  'This copy was installed from a release: it has no source code to build.',
   'This folder has commits of its own that are not online. Merge the new version yourself (git pull).',
   'The online version could not be read. Check the internet connection, and that you have access to the repository.',
   'The update failed (exit code {code}). The running app is unchanged.',
