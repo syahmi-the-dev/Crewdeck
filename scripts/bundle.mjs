@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto'
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { REPO } from './release.mjs'
+import { REPO, tarExe } from './release.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -83,7 +83,7 @@ if (!existsSync(archive) || sha(archive) !== want) {
 if (sha(archive) !== want) fail(`${file} does not match nodejs.org's SHA-256 list, so it was not used.`)
 const unpacked = join(cache, file.replace(/\.(zip|tar\.gz)$/, ''))
 rmSync(unpacked, { recursive: true, force: true })
-run('tar', ['-xf', archive, '-C', cache]) // bsdtar on Windows 10+ reads zip too
+run(tarExe(), ['-xf', archive, '-C', cache]) // bsdtar on Windows 10+ reads zip too
 mkdirSync(join(stage, 'runtime', win ? '' : 'bin'), { recursive: true })
 const node = join(stage, 'runtime', win ? 'node.exe' : join('bin', 'node'))
 cpSync(join(unpacked, win ? 'node.exe' : join('bin', 'node')), node)
@@ -117,7 +117,7 @@ if (args.includes('--no-archive')) say(`Done: ${stage}`)
 else {
   const target = join(out, `${name}.${win ? 'zip' : 'tar.gz'}`)
   rmSync(target, { force: true })
-  run('tar', win ? ['-a', '-cf', target, '-C', out, name] : ['-czf', target, '-C', out, name])
+  run(tarExe(), win ? ['-a', '-cf', target, '-C', out, name] : ['-czf', target, '-C', out, name])
   writeFileSync(`${target}.sha256`, `${sha(target)}  ${name}.${win ? 'zip' : 'tar.gz'}\n`)
   say(`Done: ${target}`)
 }

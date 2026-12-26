@@ -1,0 +1,95 @@
+# A release (ADR 0041): on a version tag (v1.2.3, the same as package.json), builds a bundle on each system, signs it with
+# the CREWDECK_RELEASE_KEY secret, and puts it on the GitHub release. The release stays a draft until every bundle is
+# on it, so a copy never sees a release without its system's archive. GitHub's own actions only, each at one exact
+# version; the release itself is made with the `gh` command the runners have.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: The tag is package.json's version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Crewdeck ${GITHUB_REF_NAME#v}" --generate-notes
+
+  bundle:
+    needs: draft
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: windows-latest # win-x64; runs the tests too (as check.yml does)
+            test: true
+          - runner: macos-latest # darwin-arm64
+          - runner: macos-15-intel # darwin-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24 # the Node.js inside the bundle
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests
+        if: matrix.test
+        run: npm test && npm run test:release
+      - name: Bundle
+        run: node scripts/bundle.mjs --repo="$GITHUB_REPOSITORY"
+      - name: Sign
+        env:
+          CREWDECK_RELEASE_KEY: ${{ secrets.CREWDECK_RELEASE_KEY }}
+        run: |
+          shopt -s nullglob
+          files=(dist/crewdeck-*.zip dist/crewdeck-*.tar.gz)
+          if [ -z "$CREWDECK_RELEASE_KEY" ]; then
+            # Without the secret: allowed only while Crewdeck knows no key (its copies then check the SHA-256 alone).
+            node --input-type=module -e "import('./scripts/release.mjs').then(m => process.exit(m.releaseKeys().length ? 1 : 0))" ||
+              { echo "::error::scripts/release.mjs has release keys, but the CREWDECK_RELEASE_KEY secret is missing: every copy would refuse this release."; exit 1; }
+            echo "::warning::No CREWDECK_RELEASE_KEY secret: this release is not signed, and no copy installs it by itself."
+            exit 0
+          fi
+          node scripts/sign-release.mjs "${files[@]}"
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/crewdeck-*.zip* dist/crewdeck-*.tar.gz*
+
+  publish:
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

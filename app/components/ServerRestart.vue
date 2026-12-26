@@ -47,6 +47,7 @@ const updateLine = computed(() => {
           <UButton v-if="r.update.commits.length && !r.update.blocked" size="sm" icon="i-lucide-download" :loading="busy && r.kind === 'update'" :disabled="busy" @click="start('update')">{{ tr('Update') }}</UButton>
           <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-search" :loading="checking" :disabled="busy || checking" @click="check">{{ tr('Check now') }}</UButton>
         </div>
+        <p v-if="r.updated" class="text-xs text-success">{{ tr('Updated from {from} to {to}.', { from: r.updated.from, to: r.updated.to }) }}</p>
         <p v-if="updateLine" class="text-xs text-muted">{{ updateLine }}</p>
         <p v-if="r.relaunch && !busy" class="text-xs text-warning">{{ tr('Close Crewdeck and open it again to load its new launcher. That ends running New Chats.') }}</p>
         <p v-if="r.reinstall && !busy" class="text-xs text-warning">{{ tr('The Claude Code hook on this computer is from another version, so sessions may be shown wrongly. Close Crewdeck, then run {file} in its folder.', { file: r.reinstall }) }}</p>

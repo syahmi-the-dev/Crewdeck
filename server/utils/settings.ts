@@ -47,6 +47,7 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.trayIcon = next.trayIcon !== false
   next.gitCommits = Math.max(5, Math.min(500, Math.round(Number(next.gitCommits) || 30)))
   next.checkUpdates = next.checkUpdates !== false
+  next.autoUpdate = next.autoUpdate === true
   next.language = /^[a-z]{2}(-[A-Z]{2})?$/.test(String(next.language)) ? next.language : 'en'
   next.newChatModel = /^[\w.[\]-]{1,80}$/.test(String(next.newChatModel)) ? String(next.newChatModel) : 'last'
   next.newChatEffort = ['default', 'low', 'medium', 'high', 'xhigh', 'max'].includes(next.newChatEffort) ? next.newChatEffort : 'last'

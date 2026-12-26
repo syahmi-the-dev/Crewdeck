@@ -145,7 +145,9 @@ export default defineNitroPlugin((nitroApp) => {
   setInterval(safe(retention, 'retention'), 6 * 3600_000)
   setTimeout(safe(autoBackup, 'backup'), 30_000)
   setInterval(safe(autoBackup, 'backup'), 5 * 60_000)
+  safe(noteVersion, 'version')()
   setTimeout(safe(autoCheckUpdate, 'update check'), 10_000)
   setInterval(safe(autoCheckUpdate, 'update check'), 3600_000) // asks once a day; hourly, so a PC that slept catches up
+  setInterval(safe(autoInstallUpdate, 'automatic update'), 60_000) // only with Settings → Install updates automatically
   console.log(`[observer] ready · data in ${dataDir()}`)
 })

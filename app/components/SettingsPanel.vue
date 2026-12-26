@@ -116,7 +116,7 @@ const SAVED: Record<string, (keyof ObserverSettings)[]> = {
   alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
-  data: ['retentionDays', 'backupEvery', 'backupHour', 'backupKeep', 'backupFolder', 'storePrompts', 'showDiffs', 'checkUpdates'],
+  data: ['retentionDays', 'backupEvery', 'backupHour', 'backupKeep', 'backupFolder', 'storePrompts', 'showDiffs', 'checkUpdates', 'autoUpdate'],
   cost: ['showCost', 'pricing']
 }
 const { colors, set: setColors } = useColors()
@@ -402,9 +402,16 @@ const whatsNew = useWhatsNewOpen()
             <div class="flex items-start gap-4">
               <div class="flex-1 min-w-0">
                 <div class="text-highlighted">{{ tr('Check for updates') }}</div>
-                <div class="text-xs text-muted">{{ tr('At start and once a day, Git asks the repository Crewdeck came from (GitHub) for newer changes. Nothing about your sessions is sent. Installing always takes a click: General → Updates.') }}</div>
+                <div class="text-xs text-muted">{{ tr('At start and once a day, Crewdeck asks GitHub, where it came from, whether there is a newer version. Nothing about your sessions is sent. Installing takes a click (General → Updates), unless the next setting is on.') }}</div>
               </div>
               <USwitch v-model="form.checkUpdates" size="sm" :aria-label="tr('Check for updates')" />
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="flex-1 min-w-0">
+                <div class="text-highlighted">{{ tr('Install updates automatically') }}</div>
+                <div class="text-xs text-muted">{{ tr('Installs a newer version by itself when no session is working or waiting for an approval; otherwise at the next quiet moment. A copy installed from a release does this only for releases signed with Crewdeck\'s key. It runs the new code on this computer, so it is off unless you turn it on.') }}</div>
+              </div>
+              <USwitch v-model="form.autoUpdate" size="sm" :disabled="!form.checkUpdates" :aria-label="tr('Install updates automatically')" />
             </div>
           </div>
 

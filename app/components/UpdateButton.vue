@@ -29,7 +29,14 @@ onMounted(poll)
 onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 watch(busy, (v) => { if (v) { if (timer) clearTimeout(timer); timer = setTimeout(poll, 1500) } })
 
+// After an update (by a click or by itself): once, until opened. Kept per browser.
+const SEEN = 'crewdeck-updated-seen'
+const seen = ref(import.meta.client ? localStorage.getItem(SEEN) : null)
 const show = computed(() => {
+  const up = r.value?.updated
+  if (up && seen.value !== up.to && !newBuild.value && !busy.value) {
+    return { label: tr('Updated to {version}', { version: up.to }), title: tr('Crewdeck was updated from {from} to {to}: see what changed', { from: up.from, to: up.to }), click: () => { localStorage.setItem(SEEN, up.to); seen.value = up.to; settingsOpen.value = true } }
+  }
   if (newBuild.value) return { label: tr('Reload'), title: tr('Crewdeck was restarted with a new build: reload this page'), click: () => location.reload() }
   const open = () => { settingsOpen.value = true }
   if (busy.value) return { label: r.value!.kind === 'update' ? tr('Updating…') : tr('Rebuilding…'), title: tr('Show the progress'), click: open }

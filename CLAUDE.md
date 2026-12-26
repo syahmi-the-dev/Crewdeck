@@ -146,8 +146,8 @@ server/
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
 shared/types.ts          types shared by server and app; crewTheme.ts = Crew theme format and check   crew-themes.json = the theme list
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
-.github/workflows/       check.yml: tests, links, theme list, build on every pull request
-scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), bundle.mjs (release bundle with its own Node.js, ADR 0041), paths.mjs, deskHost.mjs (chat host), tray.mjs (icon beside the Windows clock), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, crew-theme.mjs (check a Crew theme), crew-theme-pictures.mjs (draw its animations), *.test.mjs,
+.github/workflows/       check.yml: tests, links, theme list, build on every pull request; release.yml: bundles, signed, on a v* tag
+scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), bundle.mjs (release bundle with its own Node.js, ADR 0041), release.mjs + sign-release.mjs (GitHub releases, signatures, ADR 0042), paths.mjs, deskHost.mjs (chat host), tray.mjs (icon beside the Windows clock), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, crew-theme.mjs (check a Crew theme), crew-theme-pictures.mjs (draw its animations), *.test.mjs,
                          importOld.mjs
 ```
 

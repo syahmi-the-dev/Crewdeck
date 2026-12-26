@@ -101,6 +101,7 @@ makes `dist/crewdeck-<version>-<os>-<arch>/` and an archive beside it (`.zip` on
 | `--node=<x.y.z>` | Node.js version to include. Default: the one running the script. |
 | `--out=<dir>` | Where to write. Default `dist/` (ignored by Git). |
 | `--no-archive` | The folder only. |
+| (signing) | Not done here: the release workflow runs [scripts/sign-release.mjs](../../scripts/sign-release.mjs) with the `CREWDECK_RELEASE_KEY` secret, which writes `<archive>.sig` and refuses a key that is not in `scripts/release.mjs` once that has keys. |
 | `--repo=<owner/name>` | The GitHub repository its updates come from, written into `crewdeck-bundle.json`. Default: from the `origin` remote. |
 
 | In the bundle | From |
@@ -122,7 +123,7 @@ On macOS a `.node` file without a valid signature gets an ad-hoc one (`codesign 
 | Where | In a bundle |
 |---|---|
 | `setup.mjs install` | No packages, no build (stops when `.output` is missing); steps are hook and shortcuts. `Crewdeck.app` starts the bundle's Node.js. |
-| `setup.mjs update` | Without `--release`: stops (update from Settings, or download the new release). `--release=<x.y.z>` (the dashboard's Update button): gets that release from the GitHub repository in `crewdeck-bundle.json` ([scripts/release.mjs](../../scripts/release.mjs); `CREWDECK_RELEASES_API` replaces `https://api.github.com` in tests), downloads only from `github.com`, checks the archive against its `.sha256`, unpacks it into `.update-next`, then moves each changed file in (the old one to `.update-old`), puts the build in as `.output-next`, renames a changed Node.js to `node.old` before copying the new one, and runs the new hook installer. A failure before the swap changes nothing; after it, the old files come back. Changed files get the current time, unchanged ones the old one, so only a changed launcher asks for a reopen. |
+| `setup.mjs update` | Without `--release`: stops (update from Settings, or download the new release). `--release=<x.y.z>` (the dashboard's Update button): gets that release from the GitHub repository in `crewdeck-bundle.json` ([scripts/release.mjs](../../scripts/release.mjs); `CREWDECK_RELEASES_API` replaces `https://api.github.com` in tests), downloads only from `github.com`, checks the archive against its `.sha256` and, once `scripts/release.mjs` has a release key, its `.sig` (Ed25519; unsigned or wrongly signed: refused, nothing changed), unpacks it into `.update-next`, then moves each changed file in (the old one to `.update-old`), puts the build in as `.output-next`, renames a changed Node.js to `node.old` before copying the new one, and runs the new hook installer. A failure before the swap changes nothing; after it, the old files come back. Changed files get the current time, unchanged ones the old one, so only a changed launcher asks for a reopen. |
 | `hooks/install.mjs` | Hook command with the bundle's Node.js (see above). |
 | `scripts/desk.mjs` | Never builds; stops when `.output` is missing. Deletes what an update left: `.update-next`, `.update-old`, `runtime/node.old`. |
 

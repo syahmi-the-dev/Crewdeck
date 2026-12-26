@@ -4,10 +4,11 @@
 // A release bundle (ADR 0041) has no Git: it asks GitHub for newer releases instead (scripts/release.mjs), and the
 // update is scripts/setup.mjs update --release=<version>.
 import { execFile } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppUpdate } from '#shared/types'
-import { newerReleases, REPO } from '../../scripts/release.mjs'
+import { version as packageVersion } from '../../package.json'
+import { newerReleases, releaseKeys, REPO } from '../../scripts/release.mjs'
 
 /** crewdeck-bundle.json of a release bundle; null in a clone. */
 export function bundleInfo(root = process.cwd()): { version: string, os: string, arch: string, repo?: string } | null {
@@ -63,6 +64,41 @@ export async function readUpdate(root: string, fetch = true): Promise<AppUpdate>
 export function checkForUpdate(): Promise<AppUpdate> {
   checking ??= readUpdate(process.cwd()).then(u => last = u).finally(() => { checking = null })
   return checking
+}
+
+// ---- automatic updates (Settings → Data → Install updates automatically; ADR 0042) --------------------------------------
+// Only when nothing needs this Crewdeck: no session working or waiting for an approval (a New Chat's turn counts, it
+// reports through the same hooks). Else the next minute's timer tries again, so a busy day ends in an update at the next
+// quiet moment, or at the next start. A release bundle installs by itself only when this version knows a release key, so
+// what goes in was signed by Crewdeck. One try per version: a failed one waits for a click.
+let tried: string | null = null
+const BUSY = ['thinking', 'running_tool', 'waiting_subagent', 'needs_approval']
+export const quietNow = () => !useDb().prepare(`SELECT 1 FROM sessions WHERE status IN (${BUSY.map(() => '?').join(',')}) LIMIT 1`).get(...BUSY)
+
+export function autoInstallUpdate() {
+  if (!process.env.OBSERVER_LAUNCHER) return
+  const settings = getSettings()
+  if (!settings.checkUpdates || !settings.autoUpdate || !last.target || last.blocked || tried === last.target) return
+  const bundle = bundleInfo()
+  if (bundle && !releaseKeys().length) return
+  if (restartState().state !== 'idle' || !quietNow()) return
+  tried = last.target
+  console.log(`[observer] installing update ${last.target} by itself (nothing is working)`)
+  if (bundle) installReleaseAndRestart(last.target)
+  else installAndRestart(last.target)
+}
+
+// "Updated to x.y.z": the data folder keeps the version that last started; another one means this start is its first.
+let updated: { from: string, to: string } | null = null
+export const currentVersion = () => bundleInfo()?.version ?? packageVersion
+export const justUpdated = () => updated
+export function noteVersion() {
+  const file = join(dataDir(), 'version')
+  const now = currentVersion()
+  let before = ''
+  try { before = readFileSync(file, 'utf8').trim() } catch {}
+  if (before && before !== now) updated = { from: before, to: now }
+  if (before !== now) writeFileSync(file, `${now}\n`)
 }
 
 /** Called by the timer. */

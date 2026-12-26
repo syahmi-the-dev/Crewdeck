@@ -18,7 +18,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { localBase } from './paths.mjs'
-import { API, archiveName, getJson, REPO, trustedDownload, VERSION } from './release.mjs'
+import { API, archiveName, getJson, releaseKeys, REPO, signedByUs, tarExe, trustedDownload, VERSION } from './release.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const [action, ...rest] = process.argv.slice(2)
@@ -268,9 +268,17 @@ async function updateRelease(version) {
   const want = (await download(sum)).toString('utf8').trim().split(/\s+/)[0]?.toLowerCase()
   const bytes = await download(archive)
   if (!/^[0-9a-f]{64}$/.test(want ?? '') || createHash('sha256').update(bytes).digest('hex') !== want) stop(`${name} does not match its SHA-256, so it was not used. Nothing was changed.`)
+  // The checksum comes from the same release, so it only catches a broken download. The signature proves the release was
+  // made with Crewdeck's key (scripts/release.mjs); it is asked for as soon as this version knows a key.
+  if (releaseKeys().length) {
+    const sig = asset(`${name}.sig`)
+    if (!sig) stop(`Release ${version} is not signed, so it was not used. Nothing was changed.`)
+    if (!signedByUs(bytes, (await download(sig)).toString('utf8'))) stop(`${name} is not signed with Crewdeck's key, so it was not used. Nothing was changed.`)
+    console.log('Signature checked.')
+  }
   const file = join(next, name)
   writeFileSync(file, bytes)
-  if (!run('tar', ['-xf', file, '-C', next])) stop('The new version was not unpacked. Nothing was changed.')
+  if (!run(tarExe(), ['-xf', file, '-C', next])) stop('The new version was not unpacked. Nothing was changed.')
   const src = join(next, name.replace(/\.(zip|tar\.gz)$/, ''))
   let info = null
   try { info = JSON.parse(readFileSync(join(src, 'crewdeck-bundle.json'), 'utf8')) } catch {}

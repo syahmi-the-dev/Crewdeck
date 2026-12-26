@@ -253,6 +253,8 @@ export interface ObserverSettings {
   gitCommits: number
   /** Ask the online repository once a day whether there is a newer Crewdeck. */
   checkUpdates: boolean
+  /** Install a newer version by itself when nothing is working or waiting for an approval (server/utils/update.ts). */
+  autoUpdate: boolean
   /** Language of the desktop notifications: the one last chosen in the dashboard (the page itself keeps it per browser). */
   language: string
   /** What the New chat window opens with: 'last' = as in the last new chat, 'default' = Claude Code's own, else a model / an effort. */
@@ -345,6 +347,8 @@ export interface ServerState {
   available: boolean
   /** A release bundle (ADR 0041): updates come from GitHub releases, and there is no source for Rebuild and restart. */
   bundle: boolean
+  /** This server is the first start of a new version (data folder's `version` file): from which. null otherwise. */
+  updated: { from: string, to: string } | null
   /** When this server process started: another value means a restart, perhaps with a new build. */
   startedAt: number
   hostChats: boolean
@@ -386,6 +390,7 @@ export const DEFAULT_SETTINGS: ObserverSettings = {
   trayIcon: true,
   gitCommits: 30,
   checkUpdates: true,
+  autoUpdate: false,
   language: 'en',
   newChatModel: 'last',
   newChatEffort: 'last',
