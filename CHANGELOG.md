@@ -2,6 +2,13 @@
 
 Changes you will notice, newest first. Settings → General → What's new shows this file.
 
+## 0.3.1 (27 December 2026)
+
+- **Sessions that were already open** when you start Crewdeck are on the board at once, with their title, model and tokens. Thanks to afiqiqmal.
+- **macOS and Linux: files from a folder you name in a prompt**, such as `/Users/me/assets`, show in the session when a script makes them there. Thanks to basyrun.
+- **Show idle sessions** in the Filter works under every tab, and the board says how many sessions a tab or status filter hides, with a button to show them.
+- **The Update button** no longer refuses a folder that Windows knows by its short name (`C:\Users\LONGNA~1`).
+
 ## 0.3.0 (26 December 2026)
 
 - **Ultracode** in New Chats: a switch in the New chat window and under Effort in the chat, for models that have it. Claude plans the work and runs many agents, which uses far more tokens. Off for every new chat; a chat keeps it until you turn it off. Its crew card has an Ultracode badge while it is on.
