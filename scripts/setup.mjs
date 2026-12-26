@@ -167,6 +167,33 @@ CREWDECK_APP=1 ${bundle ? sh(process.execPath) : 'node'} scripts/desk.mjs > "$LO
   chmodSync(macScript, 0o755)
   console.log(`App: ${macApp}`)
 }
+// Linux: a menu entry (freedesktop .desktop file), so the app menu and launchers can start it. Exec's quoting rules:
+// inside double quotes, ", `, $ and \ get a backslash. The PATH of this terminal goes in, as on macOS.
+const linuxDesktop = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'applications', 'crewdeck.desktop')
+const desktopQuote = s => `"${s.replace(/["`$\\]/g, m => `\\${m}`)}"`
+function addLinuxDesktop() {
+  mkdirSync(dirname(linuxDesktop), { recursive: true })
+  writeFileSync(linuxDesktop, `[Desktop Entry]
+Type=Application
+Name=Crewdeck
+Comment=Run and watch Claude Code
+Exec=env ${desktopQuote(`PATH=${process.env.PATH || ''}`).replace(/%/g, '%%')} ${desktopQuote(join(root, 'start.command')).replace(/%/g, '%%')}
+Path=${root}
+Icon=${join(root, 'public', 'favicon.svg')}
+Terminal=false
+Categories=Development;
+X-Crewdeck-Root=${root}
+`)
+  chmodSync(linuxDesktop, 0o755)
+  console.log(`Menu entry: ${linuxDesktop}`)
+}
+function removeLinuxDesktop() {
+  let ours = false
+  try { ours = readFileSync(linuxDesktop, 'utf8').includes(`X-Crewdeck-Root=${root}\n`) } catch {}
+  if (!ours) return
+  rmSync(linuxDesktop, { force: true })
+  console.log(`Removed: ${linuxDesktop}`)
+}
 function removeMacApp() {
   let ours = false
   try { ours = readFileSync(macScript, 'utf8').includes(`cd ${sh(root)} ||`) } catch {}
@@ -209,9 +236,10 @@ async function install() {
   next('Shortcuts')
   if (rest.includes('--no-shortcut')) console.log('Skipped (--no-shortcut).')
   else if (win) { if (!powershell(WIN_ADD)) console.log('The shortcuts were not made. Everything else is ready: use start.cmd.') } else if (mac) addMacApp()
+  else if (process.platform === 'linux') addLinuxDesktop()
   else console.log('None on this system: use start.command.')
   warnShared()
-  console.log(`\nDone. Start Crewdeck with ${win ? 'its shortcut (Start menu or desktop) or start.cmd' : mac ? 'Spotlight (Cmd+Space, "Crewdeck") or start.command' : 'start.command'}.`)
+  console.log(`\nDone. Start Crewdeck with ${win ? 'its shortcut (Start menu or desktop) or start.cmd' : mac ? 'Spotlight (Cmd+Space, "Crewdeck") or start.command' : process.platform === 'linux' ? 'your app menu ("Crewdeck") or ./start.command' : 'start.command'}.`)
 }
 
 async function update() {
@@ -344,6 +372,7 @@ async function uninstall() {
   step('Shortcuts')
   if (win) powershell(WIN_REMOVE)
   else if (mac) removeMacApp()
+  else if (process.platform === 'linux') removeLinuxDesktop()
   step('History')
   const custom = envValue('OBSERVER_DATA_DIR')
   const home = join(localBase(), 'the-observer')

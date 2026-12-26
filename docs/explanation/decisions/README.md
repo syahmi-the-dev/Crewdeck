@@ -48,3 +48,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0040](0040-raw-hook-data-in-its-own-table.md) | The raw hook data has its own table and is kept for 3 days | Accepted | 2026-12-26 |
 | [0041](0041-release-bundles-with-their-own-node.md) | Release bundles with their own Node.js, beside the git clone | Accepted; not yet run on a real Mac or on Linux | 2026-12-26 |
 | [0042](0042-updates-install-by-themselves-when-asked-signed.md) | Updates may install by themselves, when quiet, and a release must be signed | Accepted; release key not yet made | 2026-12-26 |
+| [0043](0043-linux-through-freedesktop-tools.md) | Linux through the freedesktop tools, without a tray icon | Accepted; not yet run on a real Linux desktop | 2026-12-26 |

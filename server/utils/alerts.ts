@@ -48,7 +48,7 @@ export function warnLimits(list: { name: string, usedPct: number, resetsAt: numb
 
 /** Windows can be told to show nothing from PowerShell, and then a toast disappears without an error. */
 function toastsOff(): Promise<boolean> {
-  if (isMac) return Promise.resolve(false)
+  if (process.platform !== 'win32') return Promise.resolve(false)
   const script = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${APP_ID}').Setting`
   return new Promise(resolve => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
@@ -68,6 +68,7 @@ export function serverAlertsShown(): boolean {
 
 /** Settings → Test. */
 export async function testToast() {
+  if (isLinux && !onLinuxPath('notify-send')) throw createError({ statusCode: 409, statusMessage: 'notify-send was not found: install libnotify (the package is called libnotify-bin on Debian and Ubuntu).' })
   const off = await toastsOff()
   shown = { at: Date.now(), on: !off }
   if (off) throw createError({ statusCode: 409, statusMessage: 'Windows hides them: turn on "Windows PowerShell" in Windows Settings → System → Notifications (Crewdeck shows its notifications through it).' })
@@ -75,6 +76,7 @@ export async function testToast() {
 }
 
 export function showToast(o: { tag: string, title: string, body: string, url: string, sticky?: boolean }) {
+  if (isLinux) { notifySend(o.title, o.body.slice(0, 300)).catch(() => {}); return }
   if (isMac) {
     // Shown by osascript; the texts are arguments of the script, never part of it.
     osascript(['on run argv', 'display notification (item 2 of argv) with title (item 1 of argv) subtitle "Crewdeck"', 'end run'], [o.title, o.body.slice(0, 300)]).catch(() => {})

@@ -40,6 +40,7 @@ function launch(command: string, args: string[], opts: SpawnOptions): Promise<vo
 /** A web address in the default browser. `href` is a URL's own .href: percent-encoded, no spaces or quotes. */
 export async function openInBrowser(href: string): Promise<void> {
   if (isMac) return void await macOpen([href])
+  if (isLinux) return xdgOpen(href)
   // explorer.exe splits its argument at commas.
   await launch('explorer.exe', [href.replaceAll(',', '%2C')], {})
 }
@@ -51,6 +52,7 @@ const MAC_IDES = [
 ]
 
 async function openIde(folder: string, source: string): Promise<string> {
+  if (isLinux) return linuxIde(folder, source)
   if (isMac) {
     for (const { name } of ownFirst(MAC_IDES, source)) if (await macOpen(['-a', name, folder]).then(() => true, () => false)) return name
     throw createError({ statusCode: 422, statusMessage: 'No IDE found in Applications (looked for Antigravity, VS Code and Cursor)' })
@@ -66,6 +68,7 @@ async function openIde(folder: string, source: string): Promise<string> {
 }
 
 async function openTerminal(folder: string, resumeId?: string): Promise<string> {
+  if (isLinux) return linuxTerminal(folder, resumeId ? [claudeExe(), '--resume', resumeId] : undefined)
   if (isMac) {
     // The folder and id are arguments of the script, and AppleScript quotes the folder for the shell.
     if (resumeId) await osascript(['on run argv', 'tell application "Terminal"', 'activate', 'do script "cd " & quoted form of (item 1 of argv) & " && claude --resume " & quoted form of (item 2 of argv)', 'end tell', 'end run'], [folder, resumeId], 60_000) // macOS may first ask to allow this
@@ -93,13 +96,13 @@ async function openTerminal(folder: string, resumeId?: string): Promise<string> 
 /** Opens the session's folder in the IDE or a terminal, or resumes the ended session in a terminal. */
 export async function openSessionOnHost(id: string, target: unknown): Promise<{ ok: true, opened: string }> {
   if (target !== 'ide' && target !== 'terminal' && target !== 'resume') throw createError({ statusCode: 400, statusMessage: 'target must be ide, terminal or resume' })
-  if (process.platform !== 'win32' && !isMac) throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows and macOS only' })
+  if (process.platform !== 'win32' && !isMac && !isLinux) throw createError({ statusCode: 501, statusMessage: 'Opening the session works on Windows, macOS and Linux only' })
   const s = useDb().prepare('SELECT s.status, s.source, COALESCE(s.cwd, p.root_path) AS root_path FROM sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?')
     .get(id) as { status: string, source: string | null, root_path: string } | undefined
   if (!s) throw createError({ statusCode: 404, statusMessage: 'Session not found' })
   const folder = s.root_path
   // A local drive path only: cmd.exe can't run in a UNC folder, and network paths would send Windows credentials.
-  if (!(isMac ? /^\/(?!\/)/ : /^[a-z]:[\\/]/i).test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
+  if (!(isMac || isLinux ? /^\/(?!\/)/ : /^[a-z]:[\\/]/i).test(folder ?? '')) throw createError({ statusCode: 422, statusMessage: `Only folders on a local drive can be opened: ${folder}` })
   if (!existsSync(folder) || !statSync(folder).isDirectory()) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${folder}` })
 
   if (target === 'ide') return { ok: true, opened: await openIde(folder, s.source ?? '') }

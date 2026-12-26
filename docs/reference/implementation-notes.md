@@ -330,6 +330,7 @@ server/
   utils/childEnv.ts      environment for programs we start, without our own secrets
   plugins/pageCsp.ts     the page's content security policy   plugins/loopback.ts  listen on 127.0.0.1 only
   utils/mac.ts           macOS `open` and `osascript`, values only as arguments
+  utils/linux.ts         Linux `xdg-open`, `notify-send`, zenity/kdialog, the first terminal and IDE on the PATH (ADR 0043)
   utils/alerts.ts        Windows toasts / macOS notifications + reminders             utils/open.ts   open folder in IDE / terminal, resume
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall

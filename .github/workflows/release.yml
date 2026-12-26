@@ -40,6 +40,7 @@ jobs:
             test: true
           - runner: macos-latest # darwin-arm64
           - runner: macos-15-intel # darwin-x64
+          - runner: ubuntu-latest # linux-x64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:

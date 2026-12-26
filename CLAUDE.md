@@ -48,7 +48,7 @@ signals, real progress only, attention queue first, cards neutral): see
 
 | Topic | Decision |
 |---|---|
-| OS | Windows; macOS since 2026-12-24, written without a Mac and not yet run on one (ADR 0032) |
+| OS | Windows; macOS since 2026-12-24, written without a Mac and not yet run on one (ADR 0032); Linux since 2026-12-26, same (ADR 0043) |
 | Delivery | One Nuxt 4 app (Nitro backend inside) running on the Windows host, browser UI (Docker dropped: the app starts `claude` itself). From a git clone, or a release bundle with its own Node.js (ADR 0041) |
 | Users | One user on their own device, nothing to type. The hook has a token, the dashboard a key: the launcher signs its window in (ADR 0034). |
 | Main use | One view across Claude Code sessions in many Antigravity workspaces |
@@ -141,7 +141,7 @@ server/
   utils/db.ts            schema (CREATE IF NOT EXISTS)   utils/mask.ts    secret masking
   utils/backup.ts        copies of the database (Settings → Data)
   utils/desk.ts          New Chat driver                 utils/deskHost.ts  client of the chat host
-  utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
+  utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)   utils/linux.ts  xdg-open, notify-send, zenity/kdialog, terminal, IDE (`isLinux`)
   utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, update, …
   plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
 shared/types.ts          types shared by server and app; crewTheme.ts = Crew theme format and check   crew-themes.json = the theme list

@@ -47,7 +47,11 @@ const openWindow = async (home, key, opts) => {
   const page = ticket ? `${url}?ticket=${ticket}` : url
   const browser = appBrowser()
   const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
-  if (!browser) { if (mac) spawnSync('open', [page]); return }
+  if (!browser) {
+    if (mac) spawnSync('open', [page])
+    else if (process.platform === 'linux') spawn('xdg-open', [page], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+    return
+  }
   return spawn(browser, [`--app=${page}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
 }
 
@@ -220,7 +224,7 @@ if (args.includes('--no-window')) await new Promise(() => {})
 
 const win = await openWindow(home, readKey())
 if (!win) {
-  say(`${mac ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
+  say(`${mac || process.platform === 'linux' ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
   await new Promise(() => {})
 }
 win.on('exit', () => { say('Window closed.'); stop() })

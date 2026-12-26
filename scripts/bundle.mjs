@@ -58,7 +58,7 @@ const copy = (from, to = from) => cpSync(join(root, from), join(stage, to), { re
 for (const f of ['desk.mjs', 'deskHost.mjs', 'paths.mjs', 'release.mjs', 'setup.mjs', 'tray.mjs', 'tray.ps1', 'nextStepMcp.mjs']) copy(join('scripts', f))
 for (const f of ['hook.mjs', 'install.mjs']) copy(join('hooks', f))
 copy(join('shared', 'remoteLink.ts')) // scripts/deskHost.mjs imports it (Node reads TypeScript without types)
-for (const f of ['crewdeck.ico', 'crewdeck.icns']) copy(join('public', f)) // the shortcuts' icons
+for (const f of ['crewdeck.ico', 'crewdeck.icns', 'favicon.svg']) copy(join('public', f)) // the shortcuts' icons (Linux: the SVG)
 for (const f of ['LICENSE', 'README.md', 'CHANGELOG.md']) copy(f)
 // No update file: a bundle does not update with Git (ADR 0041).
 for (const f of ['install', 'start', 'uninstall']) copy(`${f}.${win ? 'cmd' : 'command'}`)

@@ -86,11 +86,12 @@ async function runMac(from: string): Promise<string | null> {
 
 /** Opens the system's folder dialog on this machine. Resolves to the chosen path, or null when cancelled. */
 export async function pickFolder(from: unknown): Promise<string | null> {
-  if (process.platform !== 'win32' && !isMac) throw createError({ statusCode: 501, statusMessage: 'Choose folder works on Windows and macOS only: type the path' })
+  if (process.platform !== 'win32' && !isMac && !isLinux) throw createError({ statusCode: 501, statusMessage: 'Choose folder works on Windows, macOS and Linux only: type the path' })
   if (busy) throw createError({ statusCode: 409, statusMessage: 'The folder dialog is already open (look behind this window)' })
   busy = true
   try {
     const start = typeof from === 'string' ? from.trim() : ''
+    if (isLinux) return await linuxPickFolder(start && existsSync(start) ? start : '').catch((err) => { throw err.statusCode ? err : createError({ statusCode: 500, statusMessage: 'The folder dialog did not open: type the path' }) })
     return isMac ? await runMac(start) : await run('powershell', start)
   } finally {
     busy = false

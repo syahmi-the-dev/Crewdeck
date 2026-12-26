@@ -1,5 +1,5 @@
 #!/bin/sh
-# Crewdeck: one-time setup on macOS (scripts/setup.mjs does the work). Run it again after moving this folder.
+# Crewdeck: one-time setup on macOS and Linux (scripts/setup.mjs does the work). Run it again after moving this folder.
 # Here: Node.js itself, which everything else needs.
 cd "$(dirname "$0")" || exit 1
 # A release bundle brings its own Node.js (runtime/); a clone uses the one installed.

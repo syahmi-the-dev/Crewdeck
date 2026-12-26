@@ -107,6 +107,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
 | `.github/workflows/release.yml`, `scripts/sign-release.mjs`, `autoInstallUpdate` in `server/utils/update.ts` | how-to/publish-a-release.md, reference/settings.md, explanation/decisions/0042 |
 | `scripts/bundle.mjs`, `scripts/release.mjs`, `scripts/releaseUpdate.test.mjs`, `crewdeck-bundle.json` checks in `setup.mjs`, `hooks/install.mjs`, `scripts/desk.mjs`, `server/utils/update.ts`, `server/utils/restart.ts` | reference/hook-and-installer.md (Release bundles), how-to/install-and-run.md, explanation/decisions/0041 |
+| `server/utils/linux.ts`, `scripts/paths.mjs` (Linux) | how-to/install-and-run.md, README.md (On Linux), explanation/decisions/0043 |
 | `LICENSE` | none (README.md links it) |
 | `skills/**` | how-to/update-the-docs.md, skills/README.md |
 | any feature change (§4 hooks, §4c New Chat, §4d alerts, §6 files) | reference/implementation-notes.md, the section for that area |
