@@ -50,7 +50,7 @@ const tokensTitle = computed(() => {
       </div>
       <div class="flex items-center gap-1.5 text-[11px] text-muted min-w-0 min-h-[20px]">
         <span v-if="modelEffort" class="truncate rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-toned">{{ modelEffort }}</span>
-        <span v-if="s.source && s.source !== 'unknown'" class="inline-flex items-center gap-1 shrink-0 rounded-md border obs-border px-1.5 py-0.5 text-muted"><UIcon :name="sourceIcon(s.source)" class="size-3" />{{ s.source }}</span>
+        <span v-if="s.source && s.source !== 'unknown'" class="inline-flex items-center gap-1 shrink-0 rounded-md border obs-border px-1.5 py-0.5 text-muted"><UIcon :name="sourceIcon(s.source)" class="size-3" />{{ sourceLabel(s.source) }}</span>
         <span v-if="subagentsWorking" class="inline-flex items-center gap-1 shrink-0 text-xs text-highlighted font-medium" :title="tr('{working} of {total} subagents working', { working: subagentsWorking, total: subagents.length })">
           <UIcon name="i-lucide-bot" class="size-3.5" />{{ tr('{n} working', { n: subagentsWorking }) }}
           <span class="size-2 rounded-full st-running_tool st-dot obs-pulse" aria-hidden="true" />

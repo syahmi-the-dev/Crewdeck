@@ -27,6 +27,9 @@ export function sessionPhase(x: SessionView, now: number): string {
   return tr('Idle')
 }
 
+/** Where a session runs, as shown. A New Chat is stored as "Desk" (the hook writes it, and old rows have it). */
+export const sourceLabel = (source: string) => source === 'Desk' ? 'Crewdeck' : source
+
 /** Main agent's model + reasoning effort (falling back to session.model until transcript is read). */
 export function sessionModelEffort(s: SessionView): string | null {
   const main = s.agents.find(a => a.isMain)

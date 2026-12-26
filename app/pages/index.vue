@@ -100,7 +100,7 @@ const unpinnedGroups = computed(() => {
     let key: string, title: string
     if (groupBy.value === 'state') { const b = BUCKETS.find(x => x.key === shownBucket(s))!; key = b.key; title = b.label }
     else if (groupBy.value === 'status') { key = s.status; title = SESSION_STATUS[s.status].label }
-    else if (groupBy.value === 'source') { key = s.source; title = s.source === 'unknown' ? tr('Unknown source') : s.source }
+    else if (groupBy.value === 'source') { key = s.source; title = s.source === 'unknown' ? tr('Unknown source') : sourceLabel(s.source) }
     else if (groupBy.value === 'none') { key = 'all'; title = tr('All sessions') }
     else { key = s.projectId; title = titleCase(s.projectName) }
     if (!m.has(key)) m.set(key, { key, title, projectId: groupBy.value === 'project' ? s.projectId : undefined, color: groupBy.value === 'project' ? s.projectColor : undefined, items: [] })

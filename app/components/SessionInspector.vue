@@ -683,7 +683,7 @@ const kindIcon = (k: string) => ({
       </div>
       <div v-if="s" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted tnum">
         <span v-if="sessionModelEffort(s)" class="rounded-md border obs-border bg-elevated px-1.5 py-0.5 text-[11px] text-toned">{{ sessionModelEffort(s) }}</span>
-        <span v-if="s.source && s.source !== 'unknown'" class="rounded-md border obs-border px-1.5 py-0.5 text-[11px] text-muted">{{ s.source }}</span>
+        <span v-if="s.source && s.source !== 'unknown'" class="rounded-md border obs-border px-1.5 py-0.5 text-[11px] text-muted">{{ sourceLabel(s.source) }}</span>
         <template v-if="s.permissionMode">
           <span :class="s.permissionMode === 'bypassPermissions' ? 'text-red-700 dark:text-red-400 font-semibold' : ''" :title="tr('Permission mode')">{{ s.permissionMode }}</span>
           <span aria-hidden="true">·</span>

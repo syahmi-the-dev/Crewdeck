@@ -20,7 +20,7 @@ it needs you, its subagents, tool calls, files changed and token usage.
 - Claude Code only. (Antigravity's own agents were supported once through a second adapter; removed. Claude Code running
   inside the Antigravity IDE is still covered: its source shows as "Antigravity".)
 - Name: **Crewdeck** (until 2026-12-24 "The Observer"; internal names keep it: `~/.the-observer`, `%LOCALAPPDATA%\the-observer`,
-  `OBSERVER_*`, `.obs-*`; don't rename them, installs depend on them). "Desk" stays only in internal names (New Chat's source label, `desk.ts`, `scripts/desk*.mjs`,
+  `OBSERVER_*`, `.obs-*`; don't rename them, installs depend on them). "Desk" stays only in internal names (New Chat's stored source, shown as "Crewdeck" by `sourceLabel()`, `desk.ts`, `scripts/desk*.mjs`,
   `OBSERVER_DESK_*`). An older Docker version came first; `scripts/importOld.mjs` imports its history.
 
 ## 2. Origin and key decisions (the brainstorm)

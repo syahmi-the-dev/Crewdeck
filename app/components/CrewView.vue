@@ -84,7 +84,7 @@ const cards = computed(() => props.sessions.map((s) => {
           <span class="max-w-full truncate rounded-md border px-1.5 py-0.5 font-medium" v-bind="projectBadge(c.s.projectColor)" :title="c.s.projectPath">{{ titleCase(c.s.projectName) }}</span>
           <span class="max-w-full flex items-center gap-1">
             <RemoteBadge :session="c.s" />
-            <span class="min-w-0 truncate rounded-md border obs-border px-1.5 py-0.5 text-muted">{{ c.s.source }}</span>
+            <span class="min-w-0 truncate rounded-md border obs-border px-1.5 py-0.5 text-muted">{{ sourceLabel(c.s.source) }}</span>
           </span>
         </span>
       </div>

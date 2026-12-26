@@ -64,7 +64,7 @@ defineExpose({ show })
             <div class="flex-1 min-w-0">
               <div class="truncate text-sm text-highlighted">{{ s.title || s.lastPrompt || tr('Untitled session') }}</div>
               <div class="text-[11px] text-dimmed truncate">
-                {{ s.source }} · {{ SESSION_STATUS[s.status]?.label ?? s.status }} · {{ new Date(s.lastEventAt).toLocaleString(dateLocale()) }} · #{{ s.id.slice(0, 6) }}
+                {{ sourceLabel(s.source) }} · {{ SESSION_STATUS[s.status]?.label ?? s.status }} · {{ new Date(s.lastEventAt).toLocaleString(dateLocale()) }} · #{{ s.id.slice(0, 6) }}
                 <template v-if="blocked(s)"> · {{ blocked(s) }}</template>
               </div>
             </div>
