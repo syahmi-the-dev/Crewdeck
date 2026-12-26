@@ -21,6 +21,8 @@ const [action, ...rest] = process.argv.slice(2)
 const win = process.platform === 'win32'
 const mac = process.platform === 'darwin'
 const ext = win ? 'cmd' : 'command'
+// A release bundle (scripts/bundle.mjs, ADR 0041): already built, with its own Node.js; no packages, no build, no Git.
+const bundle = (() => { try { return JSON.parse(readFileSync(join(root, 'crewdeck-bundle.json'), 'utf8')) } catch { return null } })()
 
 const stop = (msg) => { console.error(`\n${msg}`); process.exit(1) }
 const step = msg => console.log(`\n== ${msg}`)
@@ -156,7 +158,7 @@ export PATH="$PATH":${sh(process.env.PATH || '')}
 LOG="$HOME/Library/Logs/Crewdeck.log"
 mkdir -p "$HOME/Library/Logs"
 cd ${sh(root)} || fail "The Crewdeck folder was moved or deleted. Run install.command in its new place."
-CREWDECK_APP=1 node scripts/desk.mjs > "$LOG" 2>&1 || fail "Crewdeck stopped with an error. The reason is in $LOG. You can also run start.command to see it."
+CREWDECK_APP=1 ${bundle ? sh(process.execPath) : 'node'} scripts/desk.mjs > "$LOG" 2>&1 || fail "Crewdeck stopped with an error. The reason is in $LOG. You can also run start.command to see it."
 `)
   chmodSync(macScript, 0o755)
   console.log(`App: ${macApp}`)
@@ -181,12 +183,17 @@ async function install() {
     await checkClaude()
     await checkClosed()
   }
-  step('1/4 Packages')
-  if (!changed('package.json', 'package-lock.json') && existsSync(join(root, 'node_modules'))) console.log('No change.')
-  else if (!installPackages()) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
-  step('2/4 Build (about a minute)')
-  if (!run('npx nuxt build', [], { shell: true, env: from ? { ...process.env, OBSERVER_BUILD_DIR: '.output-next' } : process.env })) stop('The build failed: see the message above.')
-  step('3/4 Claude Code hook')
+  const total = bundle ? 2 : 4
+  let n = 0
+  const next = msg => step(`${++n}/${total} ${msg}`)
+  if (!bundle) {
+    next('Packages')
+    if (!changed('package.json', 'package-lock.json') && existsSync(join(root, 'node_modules'))) console.log('No change.')
+    else if (!installPackages()) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
+    next('Build (about a minute)')
+    if (!run('npx nuxt build', [], { shell: true, env: from ? { ...process.env, OBSERVER_BUILD_DIR: '.output-next' } : process.env })) stop('The build failed: see the message above.')
+  } else if (!existsSync(join(root, '.output', 'server', 'index.mjs'))) stop('This copy of Crewdeck is incomplete (.output is missing). Download it again.')
+  next('Claude Code hook')
   // The installed copy is compared too: an update that was cut short may have left an old one.
   if (!changed('hooks') && sameFile(join(root, 'hooks', 'hook.mjs'), join(homedir(), '.the-observer', 'hook.mjs'))) console.log('No change.')
   else {
@@ -195,7 +202,7 @@ async function install() {
     if (hook.status !== 0 && hook.status !== 2) stop('The hook was not installed: see the message above.')
   }
   if (from) return console.log('\nDone.') // the shortcuts point at this folder already
-  step('4/4 Shortcuts')
+  next('Shortcuts')
   if (rest.includes('--no-shortcut')) console.log('Skipped (--no-shortcut).')
   else if (win) { if (!powershell(WIN_ADD)) console.log('The shortcuts were not made. Everything else is ready: use start.cmd.') } else if (mac) addMacApp()
   else console.log('None on this system: use start.command.')
@@ -204,6 +211,7 @@ async function install() {
 }
 
 async function update() {
+  if (bundle) stop(`This copy was installed from a release (${bundle.version}), so it does not update with Git. Download the newest release and run its install file: your history and settings stay.`)
   const top = git('rev-parse', '--show-toplevel')
   if (!top || realpathSync(top) !== realpathSync(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
   if (!git('rev-parse', '--abbrev-ref', '@{u}')) stop('This copy has no online version to update from (its Git branch follows none).')

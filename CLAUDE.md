@@ -49,7 +49,7 @@ signals, real progress only, attention queue first, cards neutral): see
 | Topic | Decision |
 |---|---|
 | OS | Windows; macOS since 2026-12-24, written without a Mac and not yet run on one (ADR 0032) |
-| Delivery | One Nuxt 4 app (Nitro backend inside) running on the Windows host, browser UI (Docker dropped: the app starts `claude` itself) |
+| Delivery | One Nuxt 4 app (Nitro backend inside) running on the Windows host, browser UI (Docker dropped: the app starts `claude` itself). From a git clone, or a release bundle with its own Node.js (ADR 0041) |
 | Users | One user on their own device, nothing to type. The hook has a token, the dashboard a key: the launcher signs its window in (ADR 0034). |
 | Main use | One view across Claude Code sessions in many Antigravity workspaces |
 | Runtimes | Claude Code only |
@@ -147,7 +147,7 @@ server/
 shared/types.ts          types shared by server and app; crewTheme.ts = Crew theme format and check   crew-themes.json = the theme list
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
 .github/workflows/       check.yml: tests, links, theme list, build on every pull request
-scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), paths.mjs, deskHost.mjs (chat host), tray.mjs (icon beside the Windows clock), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, crew-theme.mjs (check a Crew theme), crew-theme-pictures.mjs (draw its animations), *.test.mjs,
+scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstall), bundle.mjs (release bundle with its own Node.js, ADR 0041), paths.mjs, deskHost.mjs (chat host), tray.mjs (icon beside the Windows clock), nextStepMcp.mjs (New Chats' next-step card), replay.mjs, crew-theme.mjs (check a Crew theme), crew-theme-pictures.mjs (draw its animations), *.test.mjs,
                          importOld.mjs
 ```
 
@@ -156,6 +156,7 @@ scripts/                 desk.mjs (launcher), setup.mjs (install/update/uninstal
 ```bash
 # production (Windows host)
 install.cmd                       # Node check, then scripts/setup.mjs: npm ci, hook, build, shortcuts (update.cmd, uninstall.cmd too; macOS: *.command)
+node scripts/bundle.mjs           # release bundle for this system in dist/ (build + scripts + its own Node.js; ADR 0041)
 start.cmd                         # host, see README: build if needed, run on http://localhost:4317
 
 # development

@@ -2,6 +2,7 @@
 rem Crewdeck: one-time setup (scripts\setup.mjs does the work). Run it again after moving this folder.
 rem Here: Node.js itself, which everything else needs.
 cd /d "%~dp0"
+set "NODE=node"
 call :main %*
 set "RC=%errorlevel%"
 echo.
@@ -10,6 +11,9 @@ pause
 exit /b %RC%
 
 :main
+rem A release bundle brings its own Node.js.
+if exist "runtime\node.exe" set "NODE=%CD%\runtime\node.exe"
+if exist "runtime\node.exe" goto run
 call :node && goto run
 echo.
 echo Crewdeck needs Node.js 24.15 or newer.
@@ -24,7 +28,7 @@ call :node && goto run
 echo Install Node.js LTS from https://nodejs.org, then run install.cmd again.
 exit /b 1
 :run
-node scripts\setup.mjs install %*
+"%NODE%" scripts\setup.mjs install %*
 exit /b %errorlevel%
 
 :node

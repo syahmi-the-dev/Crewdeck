@@ -37,7 +37,7 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0029](0029-3d-robots-keep-the-flat-ones-character.md) | The 3D robots are the flat ones made solid: cartoon look, three gags per status | Accepted | 2026-12-23 |
 | [0030](0030-round-subagent-robots-in-the-status-colours.md) | Subagent robots are round, and show Thinking or Running in the main agent's colours | Accepted | 2026-12-23 |
 | [0031](0031-only-the-3d-crew-robots.md) | Only the 3D Crew robots; the flat ones are removed | Accepted | 2026-12-24 |
-| [0032](0032-one-setup-script-windows-and-macos.md) | One setup script for Windows and macOS; no installer program | Accepted; macOS not yet run on a real Mac | 2026-12-24 |
+| [0032](0032-one-setup-script-windows-and-macos.md) | One setup script for Windows and macOS; no installer program | Accepted; "no installer program" superseded by [0041](0041-release-bundles-with-their-own-node.md); macOS not yet run on a real Mac | 2026-12-24 |
 | [0033](0033-update-button-checks-by-itself-installs-on-a-click.md) | Crewdeck looks for updates by itself and installs them on a click | Accepted | 2026-12-24 |
 | [0034](0034-the-dashboard-has-a-key-and-the-hook-checks-the-server.md) | The dashboard has a key, and the hook checks that it talks to Crewdeck | Accepted | 2026-12-25 |
 | [0035](0035-an-approval-covers-what-was-shown.md) | An approval covers what was shown | Accepted | 2026-12-25 |
@@ -46,3 +46,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0038](0038-languages-with-the-english-text-as-the-key.md) | Languages: the English text is the key, one JSON file per language, no package | Accepted | 2026-12-25 |
 | [0039](0039-a-crew-theme-is-rebuilt-before-it-is-read.md) | A Crew theme is rebuilt from known, checked fields before the 3D reader gets it; two crashes bring the robots back | Accepted | 2026-12-25 |
 | [0040](0040-raw-hook-data-in-its-own-table.md) | The raw hook data has its own table and is kept for 3 days | Accepted | 2026-12-26 |
+| [0041](0041-release-bundles-with-their-own-node.md) | Release bundles with their own Node.js, beside the git clone | Accepted; not yet run on a real Mac or on Linux | 2026-12-26 |

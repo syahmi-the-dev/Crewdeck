@@ -121,7 +121,13 @@ function newest(path) {
 const built = join(root, '.output', 'server', 'index.mjs')
 const sourceAt = Math.max(...['app', 'server', 'shared', 'public', 'nuxt.config.ts', 'package-lock.json'].map(p => newest(join(root, p))))
 const stale = existsSync(built) && sourceAt > statSync(built).mtimeMs
-if (args.includes('--build') || !existsSync(built) || stale) {
+// A release bundle (ADR 0041) has no source to build from.
+if (existsSync(join(root, 'crewdeck-bundle.json'))) {
+  if (!existsSync(built)) {
+    say('This copy of Crewdeck is incomplete (.output is missing). Download it again.')
+    process.exit(1)
+  }
+} else if (args.includes('--build') || !existsSync(built) || stale) {
   say(stale ? 'The code changed since the last build: building (about a minute)…' : 'Building (about a minute)…')
   // npm writes the second file last: missing or older means an install was cut short (window closed during an update).
   const at = f => existsSync(join(root, f)) ? statSync(join(root, f)).mtimeMs : 0

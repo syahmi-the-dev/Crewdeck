@@ -16,6 +16,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomBytes } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 
 const uninstall = process.argv.includes('--uninstall')
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -28,7 +29,23 @@ const settingsPath = join(claudeDir, 'settings.json')
 const hookPath = fwd(join(hookDir, 'hook.mjs'))
 // macOS: an app started from the Dock may give its hooks a PATH without node (Homebrew, nvm), so this node's folder is added.
 const nodeDirs = process.platform === 'win32' ? [] : (process.env.PATH ?? '').split(':').filter(d => d && existsSync(join(d, 'node'))).slice(0, 1)
-const command = `${nodeDirs.length ? `PATH="$PATH:${nodeDirs[0]}" ` : ''}node "${hookPath}"`
+// A release bundle (ADR 0041) has its own Node.js, which the hook uses: no node on the PATH needed, none to break it.
+const bundled = existsSync(join(repo, 'crewdeck-bundle.json'))
+const command = uninstall ? '' : bundled ? `${nodeCommand(process.execPath)} "${hookPath}"`
+  : `${nodeDirs.length ? `PATH="$PATH:${nodeDirs[0]}" ` : ''}node "${hookPath}"`
+
+/** The bundle's node, written so the shell that runs the hook starts it. Windows runs hooks in Git Bash or PowerShell, and
+ *  PowerShell reads a quoted first word as text, not as a program: a path with a space becomes its short (8.3) name. */
+function nodeCommand(exe) {
+  if (process.platform !== 'win32') return `"${exe}"`
+  if (!/\s/.test(exe)) return fwd(exe)
+  // Verbatim: Node would escape the inner quotes in a way cmd does not read. /s takes off the outer pair.
+  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', `"for %I in ("${exe}") do @echo %~sI"`], { encoding: 'utf8', windowsHide: true, windowsVerbatimArguments: true })
+  const short = r.status === 0 ? r.stdout.trim().split(/\r?\n/).pop() : ''
+  if (short && !/\s/.test(short) && existsSync(short)) return fwd(short)
+  console.error(`\n! ${exe} has a space in its path and Windows gives it no short name, so the hook uses "node" from the PATH.\n  Install Crewdeck in a folder without spaces if Claude Code sessions do not show up.`)
+  return 'node'
+}
 const files = process.platform === 'win32' ? { start: 'start.cmd', install: 'install.cmd' } : { start: 'start.command', install: 'install.command' }
 
 // A second copy on its own port (OBSERVER_PORT in its .env) must not take the one hook over from the first copy, or remove it.

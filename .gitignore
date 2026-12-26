@@ -11,3 +11,4 @@ data
 hooks/spool.jsonl
 hooks/limits-at
 hooks/config.json
+dist
