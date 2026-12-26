@@ -92,6 +92,18 @@ export interface NormalisedEvent {
   raw: Record<string, unknown>
 }
 
+/** A session the runtime says is open now. */
+export interface OpenSession {
+  runtime: string
+  sessionId: string
+  cwd: string
+  /** In a turn; false: it waits for the user. */
+  working: boolean
+  startedAt: number
+  lastActivityAt: number
+  transcriptPath: string | null
+}
+
 export interface UsageRecord {
   messageId: string
   agentId: string | null

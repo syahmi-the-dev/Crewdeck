@@ -138,6 +138,7 @@ export default defineNitroPlugin((nitroApp) => {
   }
   setTimeout(safe(drainSpool, 'spool'), 1000)
   setInterval(safe(drainSpool, 'spool'), 60_000)
+  setTimeout(() => void findOpenSessions(), 2000) // after the spool: what the hooks reported comes first
   setInterval(safe(statusTimers, 'timers'), 15_000)
   setInterval(safe(() => remindWaiting(), 'reminders'), 15_000)
   setInterval(safe(usageSweep, 'usage sweep'), 30_000)

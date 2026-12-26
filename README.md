@@ -139,7 +139,7 @@ something does not work, please open an issue with what you saw (the log is `~/L
 1. **Start Crewdeck** with its shortcut, or `start.cmd` (macOS: `start.command`). It builds when the code changed, starts
    the server and opens the window. Closing the window stops the server (macOS: Cmd+Q).
 2. **Work as usual** in your IDEs and terminals. New Claude Code sessions appear on their first event; sessions that
-   were already open appear on their next one.
+   were already open appear when Crewdeck starts.
 3. **Watch the Needs you queue.** Click a card or row to open the session panel, read what happened, and answer.
 4. **Optional, in Settings:**
    - *Alerts*: desktop notifications (on by default), also for finished turns, the reminder interval, and a test

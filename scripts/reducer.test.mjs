@@ -347,6 +347,52 @@ check('project id = lowercased, forward-slash cwd', () => {
 {
   const { USED_SESSION_SQL } = await jiti.import(join(root, 'server/utils/views.ts'))
   const listed = sid => !!db.prepare(`SELECT 1 FROM sessions s WHERE s.id = ? AND ${USED_SESSION_SQL}`).get(sid)
+  {
+    // Open before Crewdeck started, so no hook has reported them (server/utils/openSessions.ts).
+    const { readOpenSessions } = await jiti.import(join(root, 'server/adapters/claude-code/open.ts'))
+    const claudeDir = join(dataDir, 'claude')
+    const folder = join(claudeDir, 'projects', 'C--Projects-reducer-demo')
+    mkdirSync(folder, { recursive: true })
+    const now = Date.now()
+    const at = (id, minutesAgo) => {
+      const file = join(folder, `${id}.jsonl`)
+      writeFileSync(file, `${JSON.stringify({ type: 'ai-title', aiTitle: `Title ${id}` })}\n`)
+      utimesSync(file, new Date(now - minutesAgo * 60_000), new Date(now - minutesAgo * 60_000))
+    }
+    at('open-busy', 1)
+    at('open-idle', 5)
+    at('open-old', 300)
+    hook('open-known', 'SessionStart', { source: 'startup' })
+    hook('open-known', 'UserPromptSubmit', { prompt: 'hello' })
+    const startedAt = now - 600 * 60_000
+    const row = (sessionId, status, extra = {}) => ({ pid: 1, cwd: 'C:\\Projects\\reducer-demo', kind: 'interactive', startedAt, sessionId, status, ...extra })
+    const list = readOpenSessions(claudeDir, JSON.stringify([row('open-busy', 'busy'), row('open-idle', 'idle'), row('open-old', 'idle'), row('open-new', 'idle', { startedAt: now }),
+      row('open-known', 'idle'), row('open-gone', 'busy', { pid: undefined }), row('open-check', 'busy', { cwd: '/tmp/the-observer-limits' }), { nonsense: true }]))
+    const added = addOpenSessions(list, now)
+
+    check('sessions open before Crewdeck started are on the board, with their real status, title and times', () => {
+      assert.deepEqual(['open-busy', 'open-idle', 'open-old', 'open-new'].map(id => session(id)?.status), ['thinking', 'your_turn', 'idle', 'your_turn'])
+      assert.equal(session('open-busy').title, 'Title open-busy')
+      assert.equal(session('open-idle').started_at, startedAt)
+      assert.equal(session('open-idle').last_event_at, now - 5 * 60_000)
+      assert.equal(session('open-idle').project_id, session('a').project_id)
+      assert.ok(liveSessionIds().includes('open-old'))
+    })
+    check('open sessions: one the hooks reported keeps its state; one with no process, our own check and junk are left out', () => {
+      assert.equal(added, 4)
+      assert.equal(session('open-known').status, 'thinking')
+      for (const id of ['open-gone', 'open-check']) assert.equal(session(id), undefined)
+      assert.deepEqual(readOpenSessions(claudeDir, '{}'), [])
+    })
+    check('open sessions: the next hook event goes on from there', () => {
+      hook('open-idle', 'UserPromptSubmit', { prompt: 'go on' })
+      assert.equal(session('open-idle').status, 'thinking')
+      assert.equal(db.prepare("SELECT COUNT(*) n FROM agents WHERE session_id = 'open-idle'").get().n, 1)
+      hook('open-idle', 'SessionEnd', { reason: 'exit' })
+      assert.equal(session('open-idle').status, 'ended')
+    })
+  }
+
   check('our own usage check makes no session; a chat with nothing asked is left out of History', () => {
     for (const cwd of ['C:\\Users\\x\\AppData\\Local\\Temp\\the-observer-limits', '/tmp/the-observer-limits']) hook('probe', 'SessionStart', { source: 'startup', cwd })
     assert.equal(session('probe'), undefined)
