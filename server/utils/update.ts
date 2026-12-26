@@ -20,7 +20,8 @@ export async function readUpdate(root: string, fetch = true): Promise<AppUpdate>
   })
   const none = { checkedAt: Date.now(), commits: [], target: null, blocked: null, error: null }
   const top = await git('rev-parse', '--show-toplevel').catch(() => '')
-  if (!top || !existsSync(top) || realpathSync(top) !== realpathSync(root)) return { ...none, blocked: 'This copy was not made with "git clone" (or Git is not installed), so it cannot update itself.' }
+  // .native: also makes a Windows short name (C:\Users\RUNNER~1) the long one, which is what Git answers.
+  if (!top || !existsSync(top) || realpathSync.native(top) !== realpathSync.native(root)) return { ...none, blocked: 'This copy was not made with "git clone" (or Git is not installed), so it cannot update itself.' }
   if (!await git('rev-parse', '--abbrev-ref', '@{u}').catch(() => '')) return { ...none, blocked: 'This copy has no online version to update from (its Git branch follows none).' }
   let error: string | null = null
   if (fetch) await git('fetch', '--quiet').catch(() => { error = 'The online version could not be read. Check the internet connection, and that you have access to the repository.' })

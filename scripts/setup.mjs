@@ -205,7 +205,7 @@ async function install() {
 
 async function update() {
   const top = git('rev-parse', '--show-toplevel')
-  if (!top || realpathSync(top) !== realpathSync(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
+  if (!top || realpathSync.native(top) !== realpathSync.native(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
   if (!git('rev-parse', '--abbrev-ref', '@{u}')) stop('This copy has no online version to update from (its Git branch follows none).')
   const target = option('in-app')
   if (target !== undefined && !/^[0-9a-f]{40,64}$/.test(target)) stop('--in-app needs a full commit hash.')
