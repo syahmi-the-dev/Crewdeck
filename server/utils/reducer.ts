@@ -40,9 +40,12 @@ function projectRoot(cwd: string): string {
   return SCRATCH_RE.exec(p)?.[1] ?? WORKTREE_RE.exec(p)?.[1] ?? p
 }
 
+/** A folder path as a project id: lowercased where folder names ignore case (Windows; macOS' usual disks), as it is on
+ *  Linux, where "~/App" and "~/app" are two folders and two projects. */
+export const folderKey = (p: string) => process.platform === 'linux' ? p : p.toLowerCase()
 export function projectIdFor(cwd: string | null | undefined) {
   if (!cwd) return 'unknown'
-  return projectRoot(cwd).toLowerCase()
+  return folderKey(projectRoot(cwd))
 }
 
 function ensureProject(cwd: string | null | undefined, ts: number): string {

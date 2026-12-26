@@ -234,7 +234,7 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
   (a habit from the Docker days, when file-change events did not reach the container).
 - **Transcript paths are host paths** (`C:\Users\…\.claude\projects\…`). `toLocalPath()` normalises backslashes; it can
   still map `HOST_CLAUDE_DIR/projects` → `CLAUDE_PROJECTS_DIR` when both are set (not needed on the host).
-- **Project id = lowercased, forward-slash `cwd`** (Windows paths are case-insensitive). Project
+- **Project id = lowercased, forward-slash `cwd`** (Windows paths are case-insensitive; on Linux not lowercased, `folderKey()`). Project
   pages use `?id=` because ids contain slashes and colons. Exception: Claude Desktop's Code tab with no folder picked
   works in a new `…/Claude-Data/<app>/scratch-workspaces/…/scratch-<date>-<id>` folder each time; all of them are one
   project "Claude Desktop (scratch)" (`projectRoot()` in reducer.ts; older rows moved at start by `groupScratchProjects()`,
