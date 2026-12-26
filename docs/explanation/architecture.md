@@ -35,7 +35,8 @@ Browser: Nuxt pages (SPA, ssr: false), Nuxt UI
    the session on an in-process bus, and `/api/stream` pushes it to every open page.
    The same publish step hands the view to [alerts.ts](../../server/utils/alerts.ts), which shows a Windows
    notification when a session starts to need you (see [Alerts from the server](#alerts-from-the-server)).
-5. **Background jobs** ([observer.ts](../../server/plugins/observer.ts)): drain the spool, run status timers every
+5. **Background jobs** ([observer.ts](../../server/plugins/observer.ts)): drain the spool, add the sessions that were
+   open before the start ([openSessions.ts](../../server/utils/openSessions.ts), asks `claude agents --json` once), run status timers every
    15 s, send notification reminders every 15 s, sweep transcripts for tokens every 30 s, delete old data every 6 h.
 
 ## Chats the dashboard starts (Desk chats)

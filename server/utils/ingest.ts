@@ -1,11 +1,10 @@
 import { adapterFor } from '../adapters'
 import type { NormalisedEvent } from '../adapters/types'
-import { applyEvent } from './reducer'
+import { applyEvent, isUsageCheck } from './reducer'
 
 /** Normalise and apply one raw payload. Returns the applied event, or null if it was ignored or failed. */
 export function ingestRaw(raw: Record<string, any>): NormalisedEvent | null {
-  // Our own plan-usage check (`hook.mjs --limits`) runs Claude Code in this folder: not a chat of the user's.
-  if (/[\\/]the-observer-limits[\\/]?$/.test(String(raw?.cwd ?? ''))) return null
+  if (isUsageCheck(raw?.cwd)) return null
   try {
     const adapter = adapterFor(raw?._observer?.runtime)
     const ev = adapter.ingest(raw)

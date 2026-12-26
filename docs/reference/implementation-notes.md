@@ -68,6 +68,12 @@ its windows (`exact`) stand until they end: a free limit reset lowers the % insi
 reading can also be higher than the real one (seen 2026-12-24: 77% against 8.9%). The navbar loads
 the stored reading again every 60 s (local, no tokens).
 
+**Sessions open before the start.** Hooks report a session only when something happens in it. So 2 s after the server
+starts (after the spool), `server/utils/openSessions.ts` runs `claude agents --json` once for every Claude Code
+configuration folder whose `settings.json` has the hook (`~/.claude*`, `CLAUDE_CONFIG_DIR`) and adds the sessions it does
+not know: busy → Thinking, else Your turn, or Idle when the transcript was last written longer ago than the Idle setting.
+A session the hooks already reported is left as it is. No event is made up, and no tokens are used.
+
 ## 4c. New Chat (Desk chats)
 
 The navbar's **New chat** (`NewChatButton.vue`, Ctrl+Shift+O) starts Claude Code from the dashboard: folder, first
@@ -322,7 +328,7 @@ server/
   adapters/types.ts      RuntimeAdapter + NormalisedEvent    adapters/claude-code/  mapping + transcript reader
   utils/reducer.ts       the state machine (core)            utils/views.ts  JSON views
   utils/db.ts            schema (CREATE IF NOT EXISTS)       utils/mask.ts   secret masking
-  plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders, backup check (every 5 min)
+  plugins/observer.ts    spool drain, open sessions (once), timers, usage sweep, retention, alert reminders, backup check (every 5 min)
   utils/backup.ts        copies of the database (better-sqlite3 `backup()`, in steps while the server goes on): when one is due, which old ones go
   api/events/[id].get.ts one event's hook payload, asked for when it is opened in Raw events (the session detail leaves payloads out)
   utils/approvalInput.ts the whole input of open approvals, in memory, with its hash (ADR 0035)

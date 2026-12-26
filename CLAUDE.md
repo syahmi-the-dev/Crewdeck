@@ -143,7 +143,7 @@ server/
   utils/desk.ts          New Chat driver                 utils/deskHost.ts  client of the chat host
   utils/mac.ts           macOS open/osascript (values only as arguments; `isMac`)
   utils/                 alerts, open, code, git, preview, folders, files, claudeConfig, skillUsage, restart, update, …
-  plugins/observer.ts    spool drain, timers, usage sweep, retention, alert reminders
+  plugins/observer.ts    spool drain, open sessions (once), timers, usage sweep, retention, alert reminders
 shared/types.ts          types shared by server and app; crewTheme.ts = Crew theme format and check   crew-themes.json = the theme list
 hooks/hook.mjs           the hook (runs on the host)     hooks/install.mjs  installer / --uninstall
 .github/workflows/       check.yml: tests, links, theme list, build on every pull request

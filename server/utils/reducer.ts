@@ -3,7 +3,7 @@ import { statSync } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
-import type { NormalisedEvent, UsageRecord } from '../adapters/types'
+import type { NormalisedEvent, OpenSession, UsageRecord } from '../adapters/types'
 import { adapterFor } from '../adapters'
 import type { ActivityEvent, Attachment, SessionStatus } from '#shared/types'
 import { WORKING_STATUSES, previewKind } from '#shared/types'
@@ -23,6 +23,9 @@ const FEED_KINDS = new Set([
 ])
 
 // ---------- projects ----------
+
+/** Our own plan-usage check (`hook.mjs --limits`) runs Claude Code in this folder: not a chat of the user's. */
+export const isUsageCheck = (cwd: unknown) => /[\\/]the-observer-limits[\\/]?$/.test(String(cwd ?? ''))
 
 function normPath(p: string) {
   return p.replace(/\\/g, '/').replace(/\/+$/, '')
@@ -328,6 +331,39 @@ export function publishSession(sessionId: string) {
   alertOnChange(view)
 }
 
+// ---------- new sessions ----------
+
+function insertSession(n: { id: string, runtime: string, cwd?: string | null, source?: string | null, model?: string | null, permissionMode?: string | null,
+  status: SessionStatus, transcriptPath?: string | null, startedAt: number, lastEventAt: number }) {
+  const db = useDb()
+  const projectId = ensureProject(n.cwd, n.lastEventAt)
+  db.prepare(`INSERT INTO sessions (id, runtime, project_id, source, model, permission_mode, status, status_since, transcript_path, started_at, last_event_at, cwd)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(n.id, n.runtime, projectId, n.source ?? 'unknown', n.model ?? null, n.permissionMode ?? null,
+      n.status, n.lastEventAt, n.transcriptPath ?? null, n.startedAt, n.lastEventAt, n.cwd ? normPath(n.cwd) : null)
+  db.prepare('INSERT OR IGNORE INTO agents (id, session_id, parent_id, is_main, type, status, started_at) VALUES (?, ?, NULL, 1, ?, ?, ?)')
+    .run(n.id, n.id, 'Session', 'working', n.startedAt)
+}
+
+/** Sessions that were open before the first hook event (openSessions.ts). One already known keeps what the hooks said. */
+export function addOpenSessions(list: OpenSession[], now = Date.now()): number {
+  const db = useDb()
+  const idleBefore = now - getSettings().idleMinutes * 60_000
+  let n = 0
+  for (const o of list) {
+    if (isUsageCheck(o.cwd) || db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(o.sessionId)) continue
+    db.transaction(() => insertSession({
+      id: o.sessionId, runtime: o.runtime, cwd: o.cwd, transcriptPath: o.transcriptPath, startedAt: o.startedAt,
+      // Working: seen at work now. Waiting: since its last activity; Idle at once when that is long ago, so no waiting time is made up.
+      status: o.working ? 'thinking' : o.lastActivityAt < idleBefore ? 'idle' : 'your_turn', lastEventAt: o.working ? now : o.lastActivityAt
+    }))()
+    refreshUsage(o.sessionId, { publishUpdate: false }) // title, model and tokens
+    publishSession(o.sessionId)
+    n++
+  }
+  return n
+}
+
 // ---------- main entry ----------
 
 const lastUsageRead = new Map<string, number>()
@@ -342,13 +378,10 @@ export function applyEvent(ev: NormalisedEvent): void {
     const sid = ev.sessionId
     let s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sid) as Row | undefined
     if (!s) {
-      const projectId = ensureProject(ev.cwd, ts)
-      db.prepare(`INSERT INTO sessions (id, runtime, project_id, source, model, permission_mode, status, status_since, transcript_path, started_at, last_event_at, cwd)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(sid, ev.runtime, projectId, ev.source ?? 'unknown', ev.model ?? null, ev.permissionMode ?? null,
-          ev.kind === 'session.started' ? 'your_turn' : 'thinking', ts, ev.agentId ? null : ev.transcriptPath ?? null, ts, ts, ev.cwd ? normPath(ev.cwd) : null)
-      db.prepare('INSERT OR IGNORE INTO agents (id, session_id, parent_id, is_main, type, status, started_at) VALUES (?, ?, NULL, 1, ?, ?, ?)')
-        .run(sid, sid, 'Session', 'working', ts)
+      insertSession({
+        id: sid, runtime: ev.runtime, cwd: ev.cwd, source: ev.source, model: ev.model, permissionMode: ev.permissionMode,
+        status: ev.kind === 'session.started' ? 'your_turn' : 'thinking', transcriptPath: ev.agentId ? null : ev.transcriptPath, startedAt: ts, lastEventAt: ts
+      })
       s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sid) as Row
     } else {
       // First event had no cwd: move the session to its real project once one arrives.

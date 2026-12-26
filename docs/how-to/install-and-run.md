@@ -43,7 +43,7 @@ The files end in `.cmd` on Windows and `.command` on macOS; the steps name the W
    | `start.cmd --no-window` | Server only. Prints the URL; Ctrl+C stops it. |
    | `start.cmd --build` | Rebuild first, even if the build looks up to date. |
 
-4. New sessions appear on their first event; sessions already open appear on their next one.
+4. New sessions appear on their first event; sessions already open appear when Crewdeck starts.
 
 ## Day to day
 
