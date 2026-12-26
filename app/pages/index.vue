@@ -23,6 +23,8 @@ const sortBy = computed({ get: () => q('sort') || 'activity', set: v => setQ({ s
 const statusFilter = computed<string[]>({ get: () => q('status') ? q('status').split(',') : [], set: v => setQ({ status: v.join(',') }) })
 const projectFilter = computed({ get: () => q('project') || 'all', set: v => setQ({ project: v === 'all' ? undefined : v }) })
 const showIdle = ref(false)
+// A state tab or status filter leaves idle sessions out: switching them on goes back to All, so the switch always works.
+const idleShown = computed({ get: () => showIdle.value && !statusFilter.value.length, set: (v) => { showIdle.value = v; if (v) statusFilter.value = [] } })
 
 // A new chat fires SessionStart seconds before its first prompt: keep the card back until the prompt (or a title) arrives, at most 10 s.
 const all = computed(() => Object.values(live.value.sessions).filter(s => s.lastPrompt || s.title || s.currentTask || now.value + (live.value.serverOffset ?? 0) - s.startedAt > 10_000))
@@ -85,7 +87,12 @@ const visible = computed(() => {
   prevIds = list.map(s => s.id)
   return list
 })
-const quietCount = computed(() => filtered.value.filter(isQuiet).length)
+const quietCount = computed(() => matchesExceptStatus.value.filter(isQuiet).length)
+// Without a status filter only idle sessions are left out.
+const hiddenCount = computed(() => matchesExceptStatus.value.length - visible.value.length)
+const hiddenText = computed(() => statusFilter.value.length
+  ? trn(hiddenCount.value, '{n} session hidden by the status filter.', '{n} sessions hidden by the status filter.')
+  : tr('{n} idle sessions hidden.', { n: hiddenCount.value }))
 
 type Group = { key: string, title: string, projectId?: string, color?: string | null, items: SessionView[] }
 // Pinned sessions lead the board (first in Crew, their own group on top of the List), in pin order.
@@ -234,7 +241,7 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
               </label>
               <div class="pt-3 border-t obs-border flex items-center justify-between gap-3">
                 <span class="text-muted">{{ tr('Show idle sessions') }}<span v-if="quietCount" class="text-dimmed tnum"> · {{ quietCount }}</span></span>
-                <USwitch v-model="showIdle" size="sm" :disabled="!!statusFilter.length" :aria-label="tr('Show idle sessions')" />
+                <USwitch v-model="idleShown" size="sm" :aria-label="tr('Show idle sessions')" />
               </div>
             </div>
           </template>
@@ -264,7 +271,7 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
       <div v-if="view !== 'list'" class="flex-1 min-w-0 lg:overflow-y-auto p-4">
         <CrewView v-if="visible.length" :sessions="ordered" :highlight-id="highlight" />
         <p v-else class="obs-card p-10 text-center text-sm text-muted">{{ tr('No sessions match.') }} <button type="button" class="underline cursor-pointer" @click="resetFilters(); showIdle = true">{{ tr('Show everything') }}</button></p>
-        <p v-if="!showIdle && quietCount && !statusFilter.length" class="mt-4 text-xs text-dimmed">{{ tr('{n} idle sessions hidden.', { n: quietCount }) }} <button type="button" class="underline text-muted hover:text-highlighted cursor-pointer" @click="showIdle = true">{{ tr('Show') }}</button></p>
+        <p v-if="hiddenCount" class="mt-4 text-xs text-dimmed">{{ hiddenText }} <button type="button" class="underline text-muted hover:text-highlighted cursor-pointer" @click="idleShown = true">{{ tr('Show') }}</button></p>
       </div>
 
       <!-- List + detail -->
@@ -284,7 +291,7 @@ const { highlight, helpOpen, announce } = useTriage(queue, computed(() => live.v
             <p class="text-sm text-highlighted font-medium">{{ tr('No sessions match') }}</p>
             <p class="text-sm text-muted">{{ tr('Try another search, or') }} <button type="button" class="underline cursor-pointer" @click="resetFilters(); showIdle = true">{{ tr('show everything') }}</button>.</p>
           </div>
-          <p v-if="!showIdle && quietCount && !statusFilter.length" class="px-3 py-2.5 text-xs text-dimmed">{{ tr('{n} idle sessions hidden.', { n: quietCount }) }} <button type="button" class="underline text-muted hover:text-highlighted cursor-pointer" @click="showIdle = true">{{ tr('Show') }}</button></p>
+          <p v-if="hiddenCount" class="px-3 py-2.5 text-xs text-dimmed">{{ hiddenText }} <button type="button" class="underline text-muted hover:text-highlighted cursor-pointer" @click="idleShown = true">{{ tr('Show') }}</button></p>
         </section>
 
         <section v-if="docked" class="flex-1 min-w-0 min-h-0 flex flex-col" :aria-label="tr('Selected session')">
