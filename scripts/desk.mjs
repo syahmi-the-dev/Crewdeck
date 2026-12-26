@@ -39,6 +39,21 @@ const PORT = Number(env.OBSERVER_PORT) || 4317
 const HOST_PORT = Number(env.OBSERVER_DESK_HOST_PORT) || PORT - 1
 const url = `http://127.0.0.1:${PORT}/`
 const local = localBase(env)
+const profileDir = home => join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
+/** macOS and Linux: closes a window an earlier start left open on this profile (its launcher was killed, or crashed).
+ *  The browser would hand the new window to it and exit at once, which read as "Window closed" and stopped Crewdeck
+ *  before anyone saw it. Only called once the port checks found no Crewdeck running, so no live window is touched. */
+async function closeLeftWindow(profile) {
+  if (process.platform === 'win32') return
+  const flag = ` --user-data-dir=${profile} `
+  const ps = spawnSync('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf8' }).stdout || ''
+  const pids = ps.split('\n').map(l => /^\s*(\d+)\s(.*)$/.exec(l)).filter(m => m && ` ${m[2]} `.includes(flag) && !m[2].includes(' --type=')).map(m => Number(m[1]))
+  if (!pids.length) return
+  say('Closing the window an earlier start left open…')
+  const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+  for (const pid of pids) try { process.kill(pid, 'SIGTERM') } catch {}
+  for (let i = 0; i < 40 && pids.some(alive); i++) await new Promise(r => setTimeout(r, 125))
+}
 // The window: its own browser profile, so closing it ends the desk. A copy with its own data folder needs its own profile
 // too: the browser hands a second window on one profile to the first and exits, which looks like "window closed" here.
 const openWindow = async (home, key, opts) => {
@@ -46,7 +61,7 @@ const openWindow = async (home, key, opts) => {
   const ticket = key && (await hello(key))?.ours && await fetch(`${url}api/ticket`, { method: 'POST', headers: { 'x-crewdeck-key': key } }).then(r => r.json()).then(r => r.ticket).catch(() => '')
   const page = ticket ? `${url}?ticket=${ticket}` : url
   const browser = appBrowser()
-  const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
+  const profile = profileDir(home)
   if (!browser) { if (mac) spawnSync('open', [page]); return }
   return spawn(browser, [`--app=${page}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
 }
@@ -157,14 +172,17 @@ let server
 let tray // the icon beside the Windows clock, and what the server last said it shows (server/plugins/tray.ts)
 let trayShows
 let stopping = false
+let win // the window; closed with the rest, or the next start finds it holding the profile (closeLeftWindow)
 const stop = (code = 0) => {
   stopping = true
+  killTree(win)
   killTree(server)
   killTree(host) // and every chat on it
   process.exit(code)
 }
 process.on('SIGINT', () => stop())
 process.on('SIGTERM', () => stop())
+process.on('SIGHUP', () => stop()) // Terminal closed
 host.on('exit', (code) => { if (!stopping) { say(`Chat host stopped${code ? ` (code ${code})` : ''}.`); stop(1) } })
 
 // Settings → Rebuild and restart built into .output-next; with the server stopped, nothing locks .output any more.
@@ -210,12 +228,19 @@ for (let i = 0; !(await hello(readKey()))?.ours; i++) {
 say(`Crewdeck on ${url}`)
 if (args.includes('--no-window')) await new Promise(() => {})
 
-const win = await openWindow(home, readKey())
+await closeLeftWindow(profileDir(home))
+const opened = Date.now()
+win = await openWindow(home, readKey())
 if (!win) {
   say(`${mac ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
   await new Promise(() => {})
 }
-win.on('exit', () => { say('Window closed.'); stop() })
+win.on('exit', () => {
+  // Gone at once: the browser handed the window to one already open on this profile (Windows, where an earlier window
+  // is not looked for), not closed by the user. Stopping here would end Crewdeck before it was seen.
+  if (Date.now() - opened < 4000) return say('The window opened in a browser window already running on its profile: closing it does not stop Crewdeck here. Ctrl+C does.')
+  say('Window closed.'); stop()
+})
 if (process.platform === 'win32') {
   tray = startTray(win.pid)
   if (trayShows) tray.show(trayShows)

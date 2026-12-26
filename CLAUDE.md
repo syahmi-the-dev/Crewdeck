@@ -255,6 +255,8 @@ shapes; the reducer, store, API and UI work on NormalisedEvents. Keep payload-sp
   desk). Links opened inside it are signed in nowhere (sites ask for a login again), and Edge's own "Open in
   Microsoft Edge" uses that profile too. `app/plugins/external-links.client.ts` sends every external http(s) link click
   to `POST /api/open-url` (requireDashboardOrigin, http/https only) → `explorer.exe <url>` → the default browser.
+  A window still open on that profile takes a new one over and the new browser process exits at once: the launcher
+  closes its window whenever it stops, and on macOS/Linux closes one an earlier start left before opening (`closeLeftWindow`).
 - A modal opened from another modal needs a higher z than z-50 (later portal wins): the folder Allow popup is z-60.
 - `add` is an SQLite keyword — don't use it as a column alias.
 - Reka/Nuxt UI `USelect` items can't have an empty-string value → use `'all'` sentinels.
