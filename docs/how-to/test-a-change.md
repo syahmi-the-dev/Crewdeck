@@ -24,8 +24,10 @@ permission prompts while testing: use a throwaway server.
    value in `.env`.
 4. Open every page in light and dark mode. Both must be readable.
 
-GitHub runs the tests, the link check, the theme list check and a build on every pull request and every push to `main`
-([check.yml](../../.github/workflows/check.yml)).
+GitHub runs the tests (`npm test` and `npm run test:update`) and a build on Windows, macOS and Linux on every pull request
+and every push to `main`, and the link check and the theme list check once, on Windows
+([check.yml](../../.github/workflows/check.yml)). A test that passes on one system only is a bug: paths, file modes and
+programs differ.
 
 ## Full check (hook, approvals, replies, built server)
 
