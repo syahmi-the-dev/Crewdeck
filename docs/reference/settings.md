@@ -29,6 +29,7 @@ Changed in the dashboard (Settings modal or `/settings`) through `PUT /api/setti
 | `checkUpdates` | `true` | boolean | Look for a newer Crewdeck 10 s after the start and once a day (`git fetch`). Off: only **Check now** looks (Settings → Data). |
 | `language` | `en` | `en`, `id`, `ms`, `zh-CN` | Language of the desktop notifications. The page sets it when a language is chosen in a browser; the page's own language stays in that browser. |
 | `newChatModel`, `newChatEffort` | `last` | `last`, `default`, a model / `low` … `max` | What the New chat window opens with (Settings → General): as in the last new chat, Claude Code's own default, or a fixed one. Chats that exist keep theirs. |
+| `newChatInstructions` | `""` | text, at most 4000 characters | The user's own instructions, added to the system prompt of every chat started in Crewdeck (Settings → General). A chat keeps the text it began with, also when it is resumed. Sent to Claude with every request: no secrets. |
 | `crewTheme`, `crewSubagentTheme` | `""` | id of an installed theme | Who acts for main agents and for subagents (robot button in the top bar). `""` = the robots; `random` = every chat and every subagent its own, drawn from its id (`crewDraw`), so it never changes by itself. Set through `PUT /api/crew-themes/current`, not here. |
 | `pricing` | see below | per family | Prices in USD per million tokens, for the cost estimate. |
 

@@ -203,6 +203,14 @@ try {
   assert.deepEqual(await put({ newChatModel: 'opus', newChatEffort: 'high' }), ['opus', 'high'])
   assert.deepEqual(await put({ newChatModel: 'a b; c', newChatEffort: 'huge' }), ['last', 'last'])
   ok('the model and effort new chats start with')
+
+  await put({ newChatInstructions: 'Answer in "simple" English.\nAlways.' })
+  const own = await post('/api/desk/start', { cwd: project, model: 'haiku', mode: 'default', prompt: 'hi' })
+  const O = await wait('started', () => chats.get(own.id))
+  const system = c => c.args[c.args.indexOf('--append-system-prompt') + 1]
+  assert.ok(system(O).endsWith('\nAnswer in "simple" English.\nAlways.'), system(O))
+  assert.ok(!system(A).includes('own instructions'), 'none set: nothing added')
+  ok('the instructions from Settings go to a new chat')
 } catch (err) { failed = true; console.log('FAIL', err) } finally {
   await stop().catch(() => {})
   host.closeAllConnections()

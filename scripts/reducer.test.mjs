@@ -481,6 +481,33 @@ check('retention deletes the hook data, not the event', () => {
   })
 }
 
+// A file the chat named without its folder (the code panel's /api/code/find)
+{
+  const { cdFolders, findNamed } = await jiti.import(join(root, 'server/utils/code.ts'))
+  const at = (...p) => join(dataDir, ...p)
+  for (const d of ['proj/src/deep', 'proj/other', 'away']) mkdirSync(at(d), { recursive: true })
+  for (const f of ['proj/top.md', 'proj/src/deep/one.py', 'proj/src/two.py', 'proj/other/two.py', 'away/auto.py']) writeFileSync(at(f), 'x')
+  const cwd = at('proj')
+  const find = ref => findNamed(cwd, ref)
+  const before = await find('auto.py')
+  hook('named', 'SessionStart', { cwd, source: 'startup' })
+  hook('named', 'PreToolUse', { cwd, tool_name: 'Bash', tool_input: { command: `cd "${at('away')}"; python auto.py` }, tool_use_id: 'n1' })
+  const found = { top: await find('top.md'), one: await find('one.py'), deep: await find('deep/one.py'), two: await find('two.py'), auto: await find('auto.py'), none: await find('nope.py'), up: await find('../away/auto.py') }
+  check('a file named without its folder: in the project, the only one of that name, or where a command went with cd', () => {
+    assert.equal(before, null)
+    assert.deepEqual(found, { top: at('proj/top.md'), one: at('proj/src/deep/one.py'), deep: at('proj/src/deep/one.py'), two: null, auto: at('away/auto.py'), none: null, up: at('away/auto.py') })
+    assert.deepEqual(cdFolders('cd src && ls; echo cd /no; cd ~/x'), [])
+    if (process.platform === 'win32') assert.deepEqual(cdFolders("cd /c/Projects/a; x && cd 'D:\\b c\\'"), ['C:/Projects/a', 'D:/b c'])
+  })
+}
+
+check('Instructions for new chats: line ends, no NUL, a limit, text only', () => {
+  const kept = v => saveSettings({ newChatInstructions: v }).newChatInstructions
+  assert.equal(kept(' Say "hi"\r\nin 100%\0 '), 'Say "hi"\nin 100%')
+  assert.equal(kept('x'.repeat(9000)).length, 4000)
+  assert.equal(kept({ a: 1 }), '')
+})
+
 db.close()
 rmSync(dataDir, { recursive: true, force: true })
 if (failed) { console.log(`reducer: ${failed} failed`); process.exit(1) }

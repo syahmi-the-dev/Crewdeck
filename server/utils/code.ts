@@ -94,8 +94,9 @@ export function writeCode(path: string, content: unknown, baseHash: unknown, opt
 }
 
 /** A file named without its folder ("posts.txt"): in the project's folder, else where the project's chats last wrote
- *  files (the file itself, then one beside those files). Null when it is in none of them. */
-export function findNamed(rootIn: unknown, refIn: unknown): string | null {
+ *  files (the file itself, then one beside those files), else the only file of the project with that name, else in a folder
+ *  the project's chats went to with `cd` (work outside the project, newest first). Null when it is in none of them. */
+export async function findNamed(rootIn: unknown, refIn: unknown): Promise<string | null> {
   const root = codePath(rootIn)
   const ref = String(refIn ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '')
   if (!ref || ref.length > 300 || isAbsolute(ref) || ref.includes(':')) return null
@@ -111,7 +112,23 @@ export function findNamed(rootIn: unknown, refIn: unknown): string | null {
     const f = file(p)
     if (f) return f
   }
+  const same = (await projectFiles(root)).files.filter(p => `/${p}`.toLowerCase().endsWith(end)).slice(0, 100).map(p => file(join(root, p))).filter(f => f !== null)
+  if (same.length === 1) return same[0]!
+  const commands = useDb().prepare(`SELECT t.input_summary AS cmd FROM tool_calls t JOIN sessions s ON s.id = t.session_id
+    WHERE s.project_id = ? AND t.tool_name IN ('Bash', 'PowerShell') ORDER BY t.started_at DESC LIMIT 2000`).all(project) as { cmd: string | null }[]
+  for (const d of [...new Set(commands.flatMap(c => cdFolders(c.cmd ?? '')))].slice(0, 100)) {
+    const f = file(`${d}/${ref}`)
+    if (f) return f
+  }
   return null
+}
+
+/** The absolute folders a shell command goes to with cd; Git Bash's /c/… as C:/…. */
+export function cdFolders(command: string): string[] {
+  return [...command.matchAll(/(?:^|[;&|(\n])\s*(?:cd|pushd|Set-Location)\s+(?:"([^"\n]+)"|'([^'\n]+)'|([^\s;&|)"']+))/gi)]
+    .map(m => (m[1] ?? m[2] ?? m[3])!.replace(/\\/g, '/').replace(/\/+$/, ''))
+    .map(d => process.platform === 'win32' ? d.replace(/^\/([a-z])(?=\/)/i, (_, l: string) => `${l.toUpperCase()}:`) : d)
+    .filter(d => isAbsolute(d))
 }
 
 export interface TreeEntry { name: string, dir: boolean }
@@ -149,6 +166,20 @@ export function walkFiles(root: string): { files: string[], truncated: boolean }
     }
   }
   return { files, truncated: false }
+}
+
+const listed = new Map<string, { at: number, files: string[], truncated: boolean }>()
+/** Every file under `root`, relative to it. In a git repository: what git lists (ignored files left out, like VS Code);
+ *  elsewhere a walk that skips .git, node_modules and build output. Up to WALK_MAX paths, cached 20 s per folder. */
+export async function projectFiles(root: string): Promise<{ files: string[], truncated: boolean }> {
+  const key = root.toLowerCase()
+  const hit = listed.get(key)
+  if (hit && Date.now() - hit.at < 20_000) return { files: hit.files, truncated: hit.truncated }
+  const fromGit = await gitListFiles(root)
+  const r = fromGit ? { files: fromGit.slice(0, WALK_MAX), truncated: fromGit.length > WALK_MAX } : walkFiles(root)
+  listed.set(key, { at: Date.now(), ...r })
+  if (listed.size > 20) listed.delete(listed.keys().next().value!)
+  return r
 }
 
 /** Search in files' pattern as a JavaScript RegExp: text or a regular expression, whole word, case. 400 when it isn't

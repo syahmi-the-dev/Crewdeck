@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { version } from '~~/package.json'
-import { DEFAULT_SETTINGS, RAW_DAYS, type BackupState, type ObserverSettings } from '#shared/types'
+import { DEFAULT_SETTINGS, MAX_INSTRUCTIONS, RAW_DAYS, type BackupState, type ObserverSettings } from '#shared/types'
 
 const PRICE_FIELDS = [
   { key: 'input', label: tr('Base input'), step: 0.25 },
@@ -112,7 +112,7 @@ watch(section, (v) => { if (v === 'data') refreshBackup() })
 // Reset this section. Saved settings go back in the form, so Save decides and Discard undoes it; what this browser keeps is saved at
 // once and gets an Undo. The language stays: a reset must not leave someone in a language they can't read.
 const SAVED: Record<string, (keyof ObserverSettings)[]> = {
-  general: ['newChatModel', 'newChatEffort'],
+  general: ['newChatModel', 'newChatEffort', 'newChatInstructions'],
   alerts: ['windowsAlerts', 'alertYourTurn', 'reminderMinutes', 'usageWarnPercent', 'trayIcon'],
   remote: ['remoteApproval', 'remoteApprovalLong', 'remoteApprovalSeconds', 'replyFromBrowser'],
   timers: ['unresponsiveMinutes', 'idleMinutes', 'gitCommits'],
@@ -211,6 +211,13 @@ const whatsNew = useWhatsNewOpen()
             <USelect v-model="form.newChatModel" :items="modelItems" size="sm" class="w-48" :aria-label="tr('Model')" />
             <USelect v-model="form.newChatEffort" :items="effortItems" size="sm" class="w-48" :aria-label="tr('Effort')" />
             <span class="text-xs text-dimmed">{{ tr('Chats you already have keep their own model and effort. More effort uses more tokens.') }}</span>
+          </div>
+          <div v-if="form" class="flex flex-wrap items-start gap-3">
+            <label class="w-44 text-highlighted pt-1" for="new-chat-instructions">{{ tr('Instructions for new chats') }}</label>
+            <div class="flex-1 min-w-64 space-y-1.5">
+              <UTextarea id="new-chat-instructions" v-model="form.newChatInstructions" :rows="3" :maxrows="12" autoresize :maxlength="MAX_INSTRUCTIONS" size="sm" class="w-full" :placeholder="tr('For example: answer in simple English.')" />
+              <p class="text-xs text-dimmed">{{ tr('Claude gets this text in every chat you start in Crewdeck, in any folder. Chats you already have keep the text they started with. It goes along with every request, so keep it short, and put no passwords in it.') }}</p>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <span class="w-44 text-highlighted">{{ tr('Version') }}</span>

@@ -2,6 +2,11 @@
 
 Changes you will notice, newest first. Settings → General → What's new shows this file.
 
+## 0.3.2 (27 December 2026)
+
+- **Instructions for new chats** (Settings → General): your own text, given to Claude in every chat you start in Crewdeck. Chats you already have keep the text they started with.
+- **File names in the chat open more often.** New chats are told to write the full path of every file. A file named without its folder is also looked for in the whole project, and in folders the chat's commands worked in.
+
 ## 0.3.1 (27 December 2026)
 
 - **Sessions that were already open** when you start Crewdeck are on the board at once, with their title, model and tokens. Thanks to afiqiqmal.

@@ -466,7 +466,7 @@ function chromeByDefault(): boolean {
 // no double quote or %: it may pass through cmd.exe. Claude Code records the system prompt once per conversation.
 // Claude can't know what the dashboard draws (Markdown.vue).
 /** File names in the answer are links to the code panel, which can only guess the folder of a bare name. */
-const FILE_RULE = 'File paths in `backticks` are links the user can click here. When you tell the user about a file, picture or other attachment, write its full absolute path in backticks (never only its name), one path per pair of backticks.'
+const FILE_RULE = 'File paths in `backticks` are links: the user clicks one to open the file here. A bare name or a relative path often opens nothing, because it is looked up in the folder this chat started in. So whenever you mention an existing file, picture or other attachment to the user, write its full absolute path, also for files of this project and also in lists and tables: `C:/work/app/docs/notes.md:12`, never `notes.md` or `docs/notes.md`. One path per pair of backticks. Where a full path is too long to read well, use a link with the full path as its target: [notes.md](C:/work/app/docs/notes.md).'
 const CHART_RULE = 'This chat draws ```mermaid blocks as diagrams (flowchart, sequence, gantt, pie, xychart, mindmap and others): use one when a picture explains it better than text.'
 const RISK_RULE = 'When you ask the user with AskUserQuestion to approve or choose an action, rate its risk (low, medium, high or very high) and set metadata.source to risk:<level>|<short reason>, for example risk:high|deletes 3 remote branches. Crewdeck shows it under the options.'
 
@@ -490,7 +490,11 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
   if (effort) args.push('--effort', effort)
   if (chromeByDefault()) args.push('--chrome')
   const nextStep = nextStepArgs()
-  args.push(...nextStep, '--append-system-prompt', [CHART_RULE, FILE_RULE, RISK_RULE, ...(nextStep.length ? [NEXT_STEP_RULE] : [])].join(' '))
+  // Settings → Instructions for new chats. Claude Code keeps the system prompt a conversation began with, so a resumed chat
+  // goes on with the text of its first start.
+  const own = getSettings().newChatInstructions
+  args.push(...nextStep, '--append-system-prompt', [CHART_RULE, FILE_RULE, RISK_RULE, ...(nextStep.length ? [NEXT_STEP_RULE] : [])].join(' ')
+    + (own ? `\n\nThe user's own instructions for every chat started in Crewdeck:\n${own}` : ''))
   const wt = resume ? null : worktrees.get(id)
   if (wt) args.push('--worktree', wt.name)
   const fork = resume ? null : forks.get(id)

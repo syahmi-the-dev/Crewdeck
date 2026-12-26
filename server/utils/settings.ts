@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type ModelPrice, type ObserverSettings } from '#shared/types'
+import { DEFAULT_SETTINGS, MAX_INSTRUCTIONS, type ModelPrice, type ObserverSettings } from '#shared/types'
 import { useDb } from './db'
 
 let cache: ObserverSettings | null = null
@@ -50,6 +50,8 @@ export function saveSettings(patch: Partial<ObserverSettings>): ObserverSettings
   next.language = /^[a-z]{2}(-[A-Z]{2})?$/.test(String(next.language)) ? next.language : 'en'
   next.newChatModel = /^[\w.[\]-]{1,80}$/.test(String(next.newChatModel)) ? String(next.newChatModel) : 'last'
   next.newChatEffort = ['default', 'low', 'medium', 'high', 'xhigh', 'max'].includes(next.newChatEffort) ? next.newChatEffort : 'last'
+  // No NUL: a program can't be started with one in its arguments.
+  next.newChatInstructions = typeof next.newChatInstructions === 'string' ? next.newChatInstructions.replace(/\0/g, '').replace(/\r\n?/g, '\n').trim().slice(0, MAX_INSTRUCTIONS) : ''
   // Terminal sessions may not show their prompt while the hook waits: keep this short.
   next.remoteApprovalSeconds = Math.max(10, Math.min(300, Number(next.remoteApprovalSeconds) || 60))
   useDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
