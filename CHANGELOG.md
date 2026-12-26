@@ -2,6 +2,15 @@
 
 Changes you will notice, newest first. Settings → General → What's new shows this file.
 
+## 0.3.0 (26 December 2026)
+
+- **Ultracode** in New Chats: a switch in the New chat window and under Effort in the chat, for models that have it. Claude plans the work and runs many agents, which uses far more tokens. Off for every new chat; a chat keeps it until you turn it off. Its crew card has an Ultracode badge while it is on.
+- **Default model and effort** for new chats (Settings → General). A chat keeps its own model and effort until you change them, also after Crewdeck was closed.
+- **Backup.** A copy of the database every day or every week, at the hour and in the folder you choose (Settings → Data), or at once with Back up now. On from the start: every day at 12:00, the last 3 copies.
+- **A smaller database.** The full hook data of an event (session panel → Raw events) is kept for 3 days instead of 30, and the session panel loads less. The first start after this update takes a few seconds longer.
+- **A chat you close** always shows as ended. Some stayed on Your turn.
+- **Chats started in Crewdeck** are marked Crewdeck instead of Desk.
+
 ## 0.2.0 (25 December 2026)
 
 - **Crew themes.** Other 3D characters in place of the robots, for main agents and subagents, or a random mix. The robot button in the top bar lists them: Happy Cat, Mad Goose, Smooth Agent. You can make your own. Versions of a theme stay side by side, with their commit as a badge.
@@ -17,18 +26,12 @@ Changes you will notice, newest first. Settings → General → What's new shows
 - **An icon beside the Windows clock** shows how many chats need you, without a sound. Click it to bring Crewdeck to the front (Settings → Alerts turns it off).
 - **Remote Control** says when its connection is lost, connects again once by itself, and has a Reconnect button. It stays on after Rewind.
 - **Chats that are still running** stay on the board after a day of quiet (Filter → Show idle sessions).
-- **Default model and effort** for new chats (Settings → General). A chat keeps its own model and effort until you change them, also after Crewdeck was closed.
-- **Ultracode** in New Chats: a switch in the New chat window and under Effort in the chat, for models that have it. Claude plans the work and runs many agents, which uses far more tokens. Off for every new chat; a chat keeps it until you turn it off. Its crew card has an Ultracode badge while it is on.
-- **Chats started in Crewdeck** are marked Crewdeck instead of Desk.
-- **A chat you close** always shows as ended. Some stayed on Your turn.
 - **Tabs in the code panel** show the full path when you point at them, and have a right-click menu: copy path, close, close others, close to the right, close all.
 - **Files in the chat are easier to open.** New Chats write full paths, pictures, videos and PDFs are links too, and a bare name also opens a file outside the chat's folder if Claude wrote files there.
 - **Sounds** when a chat needs approval, finishes or fails (off; turn them on in the Crew theme window). A theme can bring its own.
 - **History** no longer lists chats where nothing was asked, nor Crewdeck's own checks of your plan usage.
 - **Long permission requests** fold, so the buttons stay in view.
 - **A notice when the install file must run again**, because the Claude Code hook on your computer is from another version.
-- **Backup.** A copy of the database every day or every week, at the hour and in the folder you choose (Settings → Data), or at once with Back up now. On from the start: every day at 12:00, the last 3 copies.
-- **A smaller database.** The full hook data of an event (session panel → Raw events) is kept for 3 days instead of 30, and the session panel loads less. The first start after this update takes a few seconds longer.
 - **Settings:** Reset this section, the version number, and this list.
 - The Graph view is gone.
 
