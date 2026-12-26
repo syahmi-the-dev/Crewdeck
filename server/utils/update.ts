@@ -69,8 +69,10 @@ export function checkForUpdate(): Promise<AppUpdate> {
 // ---- automatic updates (Settings → Data → Install updates automatically; ADR 0042) --------------------------------------
 // Only when nothing needs this Crewdeck: no session working or waiting for an approval (a New Chat's turn counts, it
 // reports through the same hooks). Else the next minute's timer tries again, so a busy day ends in an update at the next
-// quiet moment, or at the next start. A release bundle installs by itself only when this version knows a release key, so
-// what goes in was signed by Crewdeck. One try per version: a failed one waits for a click.
+// quiet moment, or at the next start. Only a release bundle installs by itself, and only when this version knows a release
+// key, so what goes in was signed by Crewdeck. A clone never does: its update is whatever reached the branch it follows,
+// run (git pull, npm ci, build) with nobody looking; a stolen maintainer account would reach every such copy. One try per
+// version: a failed one waits for a click.
 let tried: string | null = null
 const BUSY = ['thinking', 'running_tool', 'waiting_subagent', 'needs_approval']
 export const quietNow = () => !useDb().prepare(`SELECT 1 FROM sessions WHERE status IN (${BUSY.map(() => '?').join(',')}) LIMIT 1`).get(...BUSY)
@@ -79,14 +81,13 @@ export function autoInstallUpdate() {
   if (!process.env.OBSERVER_LAUNCHER) return
   const settings = getSettings()
   if (!settings.checkUpdates || !settings.autoUpdate || !last.target || last.blocked || tried === last.target) return
-  const bundle = bundleInfo()
-  if (bundle && !releaseKeys().length) return
-  if (restartState().state !== 'idle' || !quietNow()) return
+  if (!autoUpdatePossible() || restartState().state !== 'idle' || !quietNow()) return
   tried = last.target
   console.log(`[observer] installing update ${last.target} by itself (nothing is working)`)
-  if (bundle) installReleaseAndRestart(last.target)
-  else installAndRestart(last.target)
+  installReleaseAndRestart(last.target)
 }
+/** Can this copy install by itself at all: a release bundle that knows a release key. */
+export const autoUpdatePossible = () => !!bundleInfo() && releaseKeys().length > 0
 
 // "Updated to x.y.z": the data folder keeps the version that last started; another one means this start is its first.
 let updated: { from: string, to: string } | null = null

@@ -14,7 +14,8 @@ which catches a broken download but not a release someone else put there.
 ## Options considered
 
 1. Keep the click.
-2. Install by itself whenever a newer version is found.
+2. Install by itself whenever a newer version is found, in a clone too (built first, then taken back the same day:
+   nothing signs what reaches a branch).
 3. A setting, off by default, that installs only when no session is working or waiting for an approval; and a signature
    on every release, checked against public keys written in Crewdeck's code.
 
@@ -29,9 +30,10 @@ that failed waits for a click.
 Releases are signed with Ed25519: the release workflow signs each archive with the private key in the
 `CREWDECK_RELEASE_KEY` secret (`<archive>.sig`), and `scripts/release.mjs` lists the public keys. Node.js checks it with its
 own `crypto`, so no package and no tool to install. As soon as the list has a key, a bundle refuses an unsigned or
-wrongly signed release, by a click too, and leaves such releases out of its list. A bundle installs by itself only when
-its list has a key. A clone gets its updates through Git from the repository it was cloned from, which it already
-trusts.
+wrongly signed release, by a click too, and leaves such releases out of its list. Only a bundle installs by itself, and
+only when its list has a key. A clone never does: its update is whatever reached the branch it follows (`git pull`,
+`npm ci`, a build), signed by nobody, so a stolen maintainer account would run code on every copy with the setting on
+within a day. In a clone the setting is shown, but switched off and says why; the Update button still works there.
 
 The key belongs to whoever publishes the releases (the repository's owner): they make it and keep it; the code holds
 only the public key.

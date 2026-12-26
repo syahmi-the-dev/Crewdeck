@@ -13,7 +13,7 @@ const startedAt = Date.now()
 const s: Pick<ServerState, 'kind' | 'state' | 'since' | 'error' | 'log'> = { kind: 'rebuild', state: 'idle', since: 0, error: null, log: '' }
 
 export function restartState(): ServerState {
-  return { available: !!process.env.OBSERVER_LAUNCHER, bundle: !!bundleInfo(), updated: justUpdated(), startedAt, hostChats: usesHost(), relaunch: launcherChanged(), reinstall: oldHook() ? (process.platform === 'win32' ? 'install.cmd' : 'install.command') : null, ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
+  return { available: !!process.env.OBSERVER_LAUNCHER, bundle: !!bundleInfo(), autoUpdate: autoUpdatePossible(), updated: justUpdated(), startedAt, hostChats: usesHost(), relaunch: launcherChanged(), reinstall: oldHook() ? (process.platform === 'win32' ? 'install.cmd' : 'install.command') : null, ...s, log: s.log.replace(/\x1b\[[0-9;]*m/g, '').slice(-4000), update: updateState() }
 }
 
 /** The launcher and the chat host keep running through a restart: did their files change since they started? */

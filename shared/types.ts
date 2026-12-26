@@ -347,6 +347,8 @@ export interface ServerState {
   available: boolean
   /** A release bundle (ADR 0041): updates come from GitHub releases, and there is no source for Rebuild and restart. */
   bundle: boolean
+  /** Settings → Install updates automatically can work here: a release bundle that knows a release key (ADR 0042). */
+  autoUpdate: boolean
   /** This server is the first start of a new version (data folder's `version` file): from which. null otherwise. */
   updated: { from: string, to: string } | null
   /** When this server process started: another value means a restart, perhaps with a new build. */
