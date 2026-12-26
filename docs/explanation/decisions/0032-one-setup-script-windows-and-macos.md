@@ -1,6 +1,6 @@
 # 0032. One setup script for Windows and macOS; no installer program
 
-- **Status:** Accepted; the macOS part is not yet run on a real Mac
+- **Status:** Accepted; the macOS part is not yet run on a real Mac. "No installer program" superseded by [0041](0041-release-bundles-with-their-own-node.md) (release bundles); the setup script stays
 - **Date:** 2026-12-24
 - **Sources:** owner's request, conversation of 2026-12-24; `scripts/setup.mjs`, `scripts/paths.mjs`, `server/utils/mac.ts`
 

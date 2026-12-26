@@ -1,6 +1,6 @@
 # 0033. Crewdeck looks for updates by itself and installs them on a click
 
-- **Status:** Accepted
+- **Status:** Accepted; installing by itself can be turned on since [0042](0042-updates-install-by-themselves-when-asked-signed.md)
 - **Date:** 2026-12-24
 - **Sources:** owner's request, conversation of 2026-12-24; `server/utils/update.ts`, `server/utils/restart.ts`,
   `scripts/setup.mjs` (`update --in-app`), `scripts/desk.mjs`, `app/components/UpdateButton.vue`, `ServerRestart.vue`;

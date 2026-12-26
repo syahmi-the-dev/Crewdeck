@@ -102,7 +102,7 @@ export function findNamed(rootIn: unknown, refIn: unknown): string | null {
   const file = (p: string) => { try { const f = codePath(p); return statSync(f).isFile() ? f : null } catch { return null } }
   const here = file(join(root, ref))
   if (here || ref.split('/').includes('..')) return here
-  const project = root.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  const project = folderKey(root.replace(/\\/g, '/').replace(/\/+$/, ''))
   const written = (useDb().prepare(`SELECT f.path, MAX(f.ts) AS ts FROM files_changed f JOIN sessions s ON s.id = f.session_id
     WHERE s.project_id = ? GROUP BY f.path ORDER BY ts DESC LIMIT 2000`).all(project) as { path: string }[]).map(r => r.path.replace(/\\/g, '/'))
   const end = `/${ref.toLowerCase()}`

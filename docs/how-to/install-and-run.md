@@ -1,8 +1,9 @@
 # How to install and run Crewdeck for real
 
-Use this to watch your own Claude Code sessions and start New Chats from the dashboard. For Windows and
-macOS (macOS: [written without a Mac](../explanation/decisions/0032-one-setup-script-windows-and-macos.md), not yet run on one).
-The files end in `.cmd` on Windows and `.command` on macOS; the steps name the Windows ones. The server runs on that machine directly (no Docker).
+Use this to watch your own Claude Code sessions and start New Chats from the dashboard. For Windows, macOS and Linux
+(macOS: [written without a Mac](../explanation/decisions/0032-one-setup-script-windows-and-macos.md); Linux:
+[written without a Linux desktop](../explanation/decisions/0043-linux-through-freedesktop-tools.md); neither run yet).
+The files end in `.cmd` on Windows and `.command` on macOS and Linux; the steps name the Windows ones. The server runs on that machine directly (no Docker).
 
 1. Stop anything else on port 4317 (the hook reports there). If the older Docker version still runs:
    `docker compose down` in its folder.
@@ -32,7 +33,11 @@ The files end in `.cmd` on Windows and `.command` on macOS; the steps name the W
    - starts the server on `127.0.0.1:4317` with its data in `%LOCALAPPDATA%\the-observer\data` (macOS: `~/Library/Application Support/the-observer/data`; unless
      `OBSERVER_DATA_DIR` is set);
    - opens the dashboard in its own app window with its own browser profile: Edge on Windows; Chrome, Edge, Brave or
-     Chromium on macOS (none of them: the default browser, and `Crewdeck.app` runs in Terminal so it can be stopped).
+     Chromium on macOS (none of them: the default browser, and `Crewdeck.app` runs in Terminal so it can be stopped);
+     on Linux the first of Chrome, Chromium, Edge or Brave on the `PATH`, else the default browser (`xdg-open`).
+     Linux data goes to `~/.local/share/the-observer/data` (`$XDG_DATA_HOME`), the menu entry to
+     `~/.local/share/applications/crewdeck.desktop`. Notifications need `notify-send` (libnotify), Choose folder needs
+     `zenity` or `kdialog`, opening files needs `xdg-open` (xdg-utils); there is no tray icon.
 
    **Closing that window stops the server and ends every New Chat it started** (macOS: Cmd+Q does; the red button only
    closes the window). Hook events sent while it is closed
@@ -44,6 +49,23 @@ The files end in `.cmd` on Windows and `.command` on macOS; the steps name the W
    | `start.cmd --build` | Rebuild first, even if the build looks up to date. |
 
 4. New sessions appear on their first event; sessions already open appear on their next one.
+
+## From a release bundle instead of a clone
+
+A bundle ([ADR 0041](../explanation/decisions/0041-release-bundles-with-their-own-node.md)) is the app already built,
+with its own Node.js in `runtime/`: no Git, no Node.js to install, no `npm ci`, no build.
+
+1. Unpack `crewdeck-<version>-<os>-<arch>` (`.zip` on Windows, `.tar.gz` elsewhere) into a folder of your own, best
+   one without spaces in its path (Windows: see the hook command in the
+   [reference](../reference/hook-and-installer.md#installmjs)).
+2. Run `install.cmd` (macOS and Linux: `./install.command`). It finds `crewdeck-bundle.json` and does only the Claude
+   Code check, the hook (written with the bundle's `runtime` Node.js) and the shortcuts.
+3. Start it as above. There is no `update` file: Settings → General → Updates finds newer releases on GitHub and
+   installs one on a click (no Rebuild and restart: a bundle has no source). By hand: unpack the new version and run its
+   install file; your history and settings stay in the data folder.
+
+To make a bundle: `npm ci`, then `node scripts/bundle.mjs` on the system it is for. Options and contents:
+[hook and installer reference](../reference/hook-and-installer.md#release-bundles).
 
 ## Day to day
 

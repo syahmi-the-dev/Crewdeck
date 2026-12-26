@@ -47,7 +47,11 @@ const openWindow = async (home, key, opts) => {
   const page = ticket ? `${url}?ticket=${ticket}` : url
   const browser = appBrowser()
   const profile = join(env.OBSERVER_DATA_DIR === join(home, 'data') ? home : env.OBSERVER_DATA_DIR, 'edge-profile')
-  if (!browser) { if (mac) spawnSync('open', [page]); return }
+  if (!browser) {
+    if (mac) spawnSync('open', [page])
+    else if (process.platform === 'linux') spawn('xdg-open', [page], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+    return
+  }
   return spawn(browser, [`--app=${page}`, `--user-data-dir=${profile}`, '--window-size=1440,920', '--no-first-run', '--no-default-browser-check'], { stdio: 'ignore', ...opts })
 }
 
@@ -121,7 +125,15 @@ function newest(path) {
 const built = join(root, '.output', 'server', 'index.mjs')
 const sourceAt = Math.max(...['app', 'server', 'shared', 'public', 'nuxt.config.ts', 'package-lock.json'].map(p => newest(join(root, p))))
 const stale = existsSync(built) && sourceAt > statSync(built).mtimeMs
-if (args.includes('--build') || !existsSync(built) || stale) {
+// A release bundle (ADR 0041) has no source to build from. What its last update left (setup.mjs updateRelease) goes now:
+// nothing of it runs any more.
+if (existsSync(join(root, 'crewdeck-bundle.json'))) {
+  for (const f of ['.update-next', '.update-old', join('runtime', 'node.old.exe'), join('runtime', 'bin', 'node.old')]) rmSync(join(root, f), { recursive: true, force: true })
+  if (!existsSync(built)) {
+    say('This copy of Crewdeck is incomplete (.output is missing). Download it again.')
+    process.exit(1)
+  }
+} else if (args.includes('--build') || !existsSync(built) || stale) {
   say(stale ? 'The code changed since the last build: building (about a minute)…' : 'Building (about a minute)…')
   // npm writes the second file last: missing or older means an install was cut short (window closed during an update).
   const at = f => existsSync(join(root, f)) ? statSync(join(root, f)).mtimeMs : 0
@@ -212,7 +224,7 @@ if (args.includes('--no-window')) await new Promise(() => {})
 
 const win = await openWindow(home, readKey())
 if (!win) {
-  say(`${mac ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
+  say(`${mac || process.platform === 'linux' ? 'No Chrome, Edge, Brave or Chromium for a window of its own: opened in your browser' : 'Edge not found: open the URL above in a browser'}. Ctrl+C stops.`)
   await new Promise(() => {})
 }
 win.on('exit', () => { say('Window closed.'); stop() })

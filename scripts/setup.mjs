@@ -5,22 +5,28 @@
 //   node scripts/setup.mjs update      git pull, then install. --in-app=<commit> is the dashboard's Update button
 //                                      (server/utils/update.ts): goes to that commit while the app runs, builds into
 //                                      .output-next, and puts the old version back when a step fails
+//   node scripts/setup.mjs update --release=<x.y.z>   a release bundle's update (ADR 0041; the dashboard's Update button):
+//                                      download from GitHub, check its SHA-256, swap the files in, the build as .output-next
 //   node scripts/setup.mjs uninstall   hook and shortcuts; asks before deleting the history
 //   node scripts/setup.mjs check-node  exit code 0 when this Node.js version can run Crewdeck
 // Options: --no-shortcut; the others go to hooks/install.mjs (--stop, --no-stop).
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { localBase } from './paths.mjs'
+import { API, archiveName, getJson, releaseKeys, REPO, signedByUs, tarExe, trustedDownload, VERSION } from './release.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const [action, ...rest] = process.argv.slice(2)
 const win = process.platform === 'win32'
 const mac = process.platform === 'darwin'
 const ext = win ? 'cmd' : 'command'
+// A release bundle (scripts/bundle.mjs, ADR 0041): already built, with its own Node.js; no packages, no build, no Git.
+const bundle = (() => { try { return JSON.parse(readFileSync(join(root, 'crewdeck-bundle.json'), 'utf8')) } catch { return null } })()
 
 const stop = (msg) => { console.error(`\n${msg}`); process.exit(1) }
 const step = msg => console.log(`\n== ${msg}`)
@@ -156,10 +162,37 @@ export PATH="$PATH":${sh(process.env.PATH || '')}
 LOG="$HOME/Library/Logs/Crewdeck.log"
 mkdir -p "$HOME/Library/Logs"
 cd ${sh(root)} || fail "The Crewdeck folder was moved or deleted. Run install.command in its new place."
-CREWDECK_APP=1 node scripts/desk.mjs > "$LOG" 2>&1 || fail "Crewdeck stopped with an error. The reason is in $LOG. You can also run start.command to see it."
+CREWDECK_APP=1 ${bundle ? sh(process.execPath) : 'node'} scripts/desk.mjs > "$LOG" 2>&1 || fail "Crewdeck stopped with an error. The reason is in $LOG. You can also run start.command to see it."
 `)
   chmodSync(macScript, 0o755)
   console.log(`App: ${macApp}`)
+}
+// Linux: a menu entry (freedesktop .desktop file), so the app menu and launchers can start it. Exec's quoting rules:
+// inside double quotes, ", `, $ and \ get a backslash. The PATH of this terminal goes in, as on macOS.
+const linuxDesktop = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'applications', 'crewdeck.desktop')
+const desktopQuote = s => `"${s.replace(/["`$\\]/g, m => `\\${m}`)}"`
+function addLinuxDesktop() {
+  mkdirSync(dirname(linuxDesktop), { recursive: true })
+  writeFileSync(linuxDesktop, `[Desktop Entry]
+Type=Application
+Name=Crewdeck
+Comment=Run and watch Claude Code
+Exec=env ${desktopQuote(`PATH=${process.env.PATH || ''}`).replace(/%/g, '%%')} ${desktopQuote(join(root, 'start.command')).replace(/%/g, '%%')}
+Path=${root}
+Icon=${join(root, 'public', 'favicon.svg')}
+Terminal=false
+Categories=Development;
+X-Crewdeck-Root=${root}
+`)
+  chmodSync(linuxDesktop, 0o755)
+  console.log(`Menu entry: ${linuxDesktop}`)
+}
+function removeLinuxDesktop() {
+  let ours = false
+  try { ours = readFileSync(linuxDesktop, 'utf8').includes(`X-Crewdeck-Root=${root}\n`) } catch {}
+  if (!ours) return
+  rmSync(linuxDesktop, { force: true })
+  console.log(`Removed: ${linuxDesktop}`)
 }
 function removeMacApp() {
   let ours = false
@@ -181,12 +214,17 @@ async function install() {
     await checkClaude()
     await checkClosed()
   }
-  step('1/4 Packages')
-  if (!changed('package.json', 'package-lock.json') && existsSync(join(root, 'node_modules'))) console.log('No change.')
-  else if (!installPackages()) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
-  step('2/4 Build (about a minute)')
-  if (!run('npx nuxt build', [], { shell: true, env: from ? { ...process.env, OBSERVER_BUILD_DIR: '.output-next' } : process.env })) stop('The build failed: see the message above.')
-  step('3/4 Claude Code hook')
+  const total = bundle ? 2 : 4
+  let n = 0
+  const next = msg => step(`${++n}/${total} ${msg}`)
+  if (!bundle) {
+    next('Packages')
+    if (!changed('package.json', 'package-lock.json') && existsSync(join(root, 'node_modules'))) console.log('No change.')
+    else if (!installPackages()) stop('The packages were not installed: see the message above. Check the internet connection, then run this again.')
+    next('Build (about a minute)')
+    if (!run('npx nuxt build', [], { shell: true, env: from ? { ...process.env, OBSERVER_BUILD_DIR: '.output-next' } : process.env })) stop('The build failed: see the message above.')
+  } else if (!existsSync(join(root, '.output', 'server', 'index.mjs'))) stop('This copy of Crewdeck is incomplete (.output is missing). Download it again.')
+  next('Claude Code hook')
   // The installed copy is compared too: an update that was cut short may have left an old one.
   if (!changed('hooks') && sameFile(join(root, 'hooks', 'hook.mjs'), join(homedir(), '.the-observer', 'hook.mjs'))) console.log('No change.')
   else {
@@ -195,15 +233,17 @@ async function install() {
     if (hook.status !== 0 && hook.status !== 2) stop('The hook was not installed: see the message above.')
   }
   if (from) return console.log('\nDone.') // the shortcuts point at this folder already
-  step('4/4 Shortcuts')
+  next('Shortcuts')
   if (rest.includes('--no-shortcut')) console.log('Skipped (--no-shortcut).')
   else if (win) { if (!powershell(WIN_ADD)) console.log('The shortcuts were not made. Everything else is ready: use start.cmd.') } else if (mac) addMacApp()
+  else if (process.platform === 'linux') addLinuxDesktop()
   else console.log('None on this system: use start.command.')
   warnShared()
-  console.log(`\nDone. Start Crewdeck with ${win ? 'its shortcut (Start menu or desktop) or start.cmd' : mac ? 'Spotlight (Cmd+Space, "Crewdeck") or start.command' : 'start.command'}.`)
+  console.log(`\nDone. Start Crewdeck with ${win ? 'its shortcut (Start menu or desktop) or start.cmd' : mac ? 'Spotlight (Cmd+Space, "Crewdeck") or start.command' : process.platform === 'linux' ? 'your app menu ("Crewdeck") or ./start.command' : 'start.command'}.`)
 }
 
 async function update() {
+  if (bundle) return updateRelease(option('release'))
   const top = git('rev-parse', '--show-toplevel')
   if (!top || realpathSync(top) !== realpathSync(root)) stop('This folder was not made with "git clone" (or Git is not installed), so it cannot update itself. Download the new version and run its install file.')
   if (!git('rev-parse', '--abbrev-ref', '@{u}')) stop('This copy has no online version to update from (its Git branch follows none).')
@@ -226,6 +266,105 @@ async function update() {
   process.exit(status ?? 1)
 }
 
+// ---- a release bundle's update -----------------------------------------------------------------------------------------
+// Everything is downloaded, checked and unpacked first; until then nothing changes. Then each file of the new version
+// takes the old one's place (the old one goes to .update-old, and comes back when a later step fails). The build goes in
+// as .output-next: the launcher swaps it in when the server restarts. A running Node.js can't be overwritten on Windows,
+// but it can be renamed: the old one stays as node.old until the launcher's next start.
+async function updateRelease(version) {
+  if (!version) stop(`This copy was installed from a release (${bundle.version}). Update it from Crewdeck (Settings → General → Updates), or download the newest release and run its install file: your history and settings stay.`)
+  if (!VERSION.test(version)) stop('--release needs a version like 1.2.3.')
+  if (!bundle.repo || !REPO.test(bundle.repo)) stop('This copy does not say where its new versions are published, so it cannot update itself.')
+  const name = archiveName(version, bundle.os, bundle.arch)
+  const next = join(root, '.update-next')
+  const old = join(root, '.update-old')
+  rmSync(next, { recursive: true, force: true })
+  mkdirSync(next, { recursive: true })
+
+  step(`Getting Crewdeck ${version}`)
+  const release = await getJson(`${API()}/repos/${bundle.repo}/releases/tags/v${version}`).catch(e => stop(`The release was not found (${e.message}). Nothing was changed.`))
+  const asset = n => release.assets?.find(a => a.name === n)
+  const archive = asset(name)
+  const sum = asset(`${name}.sha256`)
+  if (!archive || !sum) stop(`Release ${version} has no ${name} with its .sha256 file. Nothing was changed.`)
+  const download = async (a) => {
+    if (!trustedDownload(a.browser_download_url)) stop(`${a.name} is not on GitHub (${a.browser_download_url}). Nothing was changed.`)
+    const r = await fetch(a.browser_download_url, { headers: { 'user-agent': 'crewdeck-updater' }, signal: AbortSignal.timeout(10 * 60_000) }).catch(e => ({ ok: false, status: e.message }))
+    if (!r.ok) stop(`${a.name} was not downloaded (${r.status}). Nothing was changed.`)
+    return Buffer.from(await r.arrayBuffer())
+  }
+  const want = (await download(sum)).toString('utf8').trim().split(/\s+/)[0]?.toLowerCase()
+  const bytes = await download(archive)
+  if (!/^[0-9a-f]{64}$/.test(want ?? '') || createHash('sha256').update(bytes).digest('hex') !== want) stop(`${name} does not match its SHA-256, so it was not used. Nothing was changed.`)
+  // The checksum comes from the same release, so it only catches a broken download. The signature proves the release was
+  // made with Crewdeck's key (scripts/release.mjs); it is asked for as soon as this version knows a key.
+  if (releaseKeys().length) {
+    const sig = asset(`${name}.sig`)
+    if (!sig) stop(`Release ${version} is not signed, so it was not used. Nothing was changed.`)
+    if (!signedByUs(bytes, (await download(sig)).toString('utf8'))) stop(`${name} is not signed with Crewdeck's key, so it was not used. Nothing was changed.`)
+    console.log('Signature checked.')
+  }
+  const file = join(next, name)
+  writeFileSync(file, bytes)
+  if (!run(tarExe(), ['-xf', file, '-C', next])) stop('The new version was not unpacked. Nothing was changed.')
+  const src = join(next, name.replace(/\.(zip|tar\.gz)$/, ''))
+  let info = null
+  try { info = JSON.parse(readFileSync(join(src, 'crewdeck-bundle.json'), 'utf8')) } catch {}
+  if (info?.version !== version || info.os !== bundle.os || info.arch !== bundle.arch || !existsSync(join(src, '.output', 'server', 'index.mjs'))) stop(`${name} is not Crewdeck ${version} for this system. Nothing was changed.`)
+
+  step('Putting the new version in place')
+  rmSync(old, { recursive: true, force: true })
+  mkdirSync(old, { recursive: true })
+  const done = [] // [what, undo], in order
+  const nodeFile = join('runtime', win ? 'node.exe' : join('bin', 'node'))
+  const nodeOld = nodeFile.replace(/node(\.exe)?$/, 'node.old$1')
+  const now = new Date()
+  try {
+    for (const e of readdirSync(src)) {
+      if (e === '.output' || e === 'runtime') continue
+      // A file that did not change stays: start.cmd may be the batch file running the launcher right now.
+      if (!statIsDir(join(src, e)) && sameFile(join(src, e), join(root, e))) continue
+      if (existsSync(join(root, e))) { renameSync(join(root, e), join(old, e)); done.push(() => { rmSync(join(root, e), { recursive: true, force: true }); renameSync(join(old, e), join(root, e)) }) }
+      else done.push(() => rmSync(join(root, e), { recursive: true, force: true }))
+      renameSync(join(src, e), join(root, e))
+      // The server compares the launcher's files with its start time (restart.ts): only a changed one asks for a reopen.
+      touchChanged(join(root, e), join(old, e), now)
+    }
+    if (!sameFile(join(src, nodeFile), join(root, nodeFile))) {
+      rmSync(join(root, nodeOld), { force: true })
+      renameSync(join(root, nodeFile), join(root, nodeOld))
+      done.push(() => { rmSync(join(root, nodeFile), { force: true }); renameSync(join(root, nodeOld), join(root, nodeFile)) })
+      cpSync(join(src, nodeFile), join(root, nodeFile))
+      if (!win) chmodSync(join(root, nodeFile), 0o755)
+      cpSync(join(src, 'runtime', 'LICENSE'), join(root, 'runtime', 'LICENSE'))
+      touch(join(root, nodeFile), now)
+    }
+    rmSync(join(root, '.output-next'), { recursive: true, force: true })
+    renameSync(join(src, '.output'), join(root, '.output-next'))
+    done.push(() => rmSync(join(root, '.output-next'), { recursive: true, force: true }))
+
+    step('Claude Code hook')
+    // The new hook installer, in a new process; with --from it skips the questions and the shortcuts.
+    const hook = spawnSync(process.execPath, [join(root, 'scripts', 'setup.mjs'), 'install', '--from=release'], { cwd: root, stdio: 'inherit' })
+    if (hook.status !== 0) throw new Error('the hook was not installed (see above)')
+  } catch (err) {
+    step('Putting the old version back')
+    for (const undo of done.reverse()) try { undo() } catch (e) { console.error(`  ${e.message}`) }
+    rmSync(next, { recursive: true, force: true })
+    stop(`The update did not work (${err.message}), so the version you had is back.`)
+  }
+  rmSync(next, { recursive: true, force: true })
+  rmSync(old, { recursive: true, force: true, maxRetries: 3 })
+  console.log(`\nCrewdeck ${version} is in place. The server restarts with it now.`)
+}
+function statIsDir(p) { try { return readdirSync(p) && true } catch { return false } }
+function touch(p, at) { try { utimesSync(p, at, at) } catch {} }
+function touchChanged(p, before, at) {
+  if (statIsDir(p)) for (const e of readdirSync(p)) touchChanged(join(p, e), join(before, e), at)
+  else if (!sameFile(p, before)) touch(p, at)
+  else try { const st = statSync(before); utimesSync(p, st.atime, st.mtime) } catch {} // the archive's time may be later than the launcher's start
+}
+
 async function uninstall() {
   await checkClosed()
   step('Claude Code hook')
@@ -233,6 +372,7 @@ async function uninstall() {
   step('Shortcuts')
   if (win) powershell(WIN_REMOVE)
   else if (mac) removeMacApp()
+  else if (process.platform === 'linux') removeLinuxDesktop()
   step('History')
   const custom = envValue('OBSERVER_DATA_DIR')
   const home = join(localBase(), 'the-observer')

@@ -31,8 +31,11 @@ Crewdeck itself makes one kind of request to the internet by itself: `git fetch`
 day, to see whether there is a newer version. The host of the repository sees what it sees of any `git fetch` (the IP
 address, and the account if Git is signed in); nothing about sessions is in it. Settings → Data → Check for updates turns
 it off. An update is installed only on a click, because it runs new code on this machine, and also downloads packages from
-the npm registry ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). Claude Code makes its
-own requests, as it does without Crewdeck.
+the npm registry ([ADR 0033](decisions/0033-update-button-checks-by-itself-installs-on-a-click.md)). A release bundle
+has no Git: it asks GitHub's releases API (`api.github.com`, no account) instead, and Update downloads the release's
+archive from `github.com`, checked against its SHA-256 file before anything changes
+([ADR 0041](decisions/0041-release-bundles-with-their-own-node.md)). Claude Code makes its own requests, as it does
+without Crewdeck.
 
 Opening the Crew theme window asks GitHub (`api.github.com`, at most once in 10 minutes) for the stars of the listed and installed
 themes. GitHub sees the IP address and the names of those themes.

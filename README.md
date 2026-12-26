@@ -1,7 +1,7 @@
 # Crewdeck
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Platform: Windows, macOS (untested)](https://img.shields.io/badge/platform-Windows_%7C_macOS_%28untested%29-0078D4)](#requirements)
+[![Platform: Windows, macOS and Linux (untested)](https://img.shields.io/badge/platform-Windows_%7C_macOS_%7C_Linux_%28untested%29-0078D4)](#requirements)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)](#requirements)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-72a4f2?logo=kofi&logoColor=white)](https://ko-fi.com/G2X12D1B8W)
 
@@ -87,11 +87,11 @@ New chats started from the dashboard
 
 | Need | Notes |
 |---|---|
-| Windows 10 or 11, or macOS | Made and used on Windows. **macOS is new and has not been run on a real Mac yet**: see [On a Mac](#on-a-mac). |
+| Windows 10 or 11, macOS, or desktop Linux | Made and used on Windows. **macOS and Linux are new and have not been run on a real Mac or Linux desktop yet**: see [On a Mac](#on-a-mac) and [On Linux](#on-linux). |
 | Node.js 24.15+, 26+ or 22.22.3+ | The setup checks this and offers to install it. Odd versions (23, 25) do not work. |
 | Claude Code | The `claude` command, signed in. The setup offers to install it. Any host works: the terminal, an IDE extension (VS Code, Antigravity, …) or the Claude Desktop Code tab. |
 | Git | To get and update the code, for the code panel's git view and for New chat's "Own git worktree". |
-| A browser for the window | Windows: Microsoft Edge. macOS: Chrome, Edge, Brave or Chromium. To use Crewdeck in another browser too: Settings → General → Open in my browser. |
+| A browser for the window | Windows: Microsoft Edge. macOS and Linux: Chrome, Edge, Brave or Chromium. To use Crewdeck in another browser too: Settings → General → Open in my browser. |
 | Ports 4316 and 4317 free | New chats run on 4316; the hook reports to 4317. |
 | About 0.5 GB of disk space | Packages and the build. No Docker, database server or Visual Studio needed. |
 
@@ -133,6 +133,16 @@ something does not work, please open an issue with what you saw (the log is `~/L
   `sh install.command` in Terminal.
 - macOS asks once whether Crewdeck may show notifications and control Terminal (for "resume in a terminal").
 - A notification cannot open its session; the card on the board does.
+
+### On Linux
+
+Also written without running it on a Linux desktop; please open an issue with what you saw. Use `install.command` and
+`start.command` (`./install.command` in a terminal).
+
+- The window opens in Chrome, Chromium, Edge or Brave if one is on the `PATH`; otherwise in your default browser.
+- The install adds **Crewdeck** to your app menu (`~/.local/share/applications/crewdeck.desktop`).
+- Optional programs: `notify-send` (libnotify) for notifications, `zenity` or `kdialog` for Choose folder, `xdg-open`
+  (xdg-utils) to open files and links. No tray icon.
 
 ## Use
 

@@ -298,14 +298,14 @@ check('usage limits: after a free reset an old higher status line does not repla
   assert.equal(later.sevenDay.usedPct, 8.9)
 })
 
-check('project id = lowercased, forward-slash cwd', () => {
-  assert.equal(session('a').project_id, CWD.toLowerCase())
+check('project id = forward-slash cwd, lowercased except on Linux', () => {
+  assert.equal(session('a').project_id, process.platform === 'linux' ? CWD : CWD.toLowerCase())
 })
 
 {
   const { distinctColor } = await jiti.import(join(root, 'server/utils/palette.ts'))
   check('a new project gets an automatic #rrggbb colour; 12 automatic colours keep their hues apart', () => {
-    assert.match(db.prepare('SELECT color FROM projects WHERE id = ?').get(CWD.toLowerCase()).color ?? '', /^#[0-9a-f]{6}$/)
+    assert.match(db.prepare('SELECT color FROM projects WHERE id = ?').get(projectIdFor(CWD)).color ?? '', /^#[0-9a-f]{6}$/)
     const hueOf = (hex) => {
       const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
       const max = Math.max(r, g, b), d = max - Math.min(r, g, b)
@@ -432,6 +432,14 @@ check('retention deletes the hook data, not the event', () => {
     copy.close()
     assert.equal(states[2].error, '')
     assert.ok(bad.error && bad.file === states[2].file)
+  })
+}
+
+{
+  const { projectIdFor } = globalThis
+  check('project id: folder case ignored on Windows and macOS, kept on Linux (two folders there)', () => {
+    if (process.platform === 'linux') assert.notEqual(projectIdFor('/home/a/App'), projectIdFor('/home/a/app'))
+    else assert.equal(projectIdFor('C:/Work/App'), projectIdFor('c:/work/app'))
   })
 }
 

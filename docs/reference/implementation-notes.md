@@ -330,6 +330,7 @@ server/
   utils/childEnv.ts      environment for programs we start, without our own secrets
   plugins/pageCsp.ts     the page's content security policy   plugins/loopback.ts  listen on 127.0.0.1 only
   utils/mac.ts           macOS `open` and `osascript`, values only as arguments
+  utils/linux.ts         Linux `xdg-open`, `notify-send`, zenity/kdialog, the first terminal and IDE on the PATH (ADR 0043)
   utils/alerts.ts        Windows toasts / macOS notifications + reminders             utils/open.ts   open folder in IDE / terminal, resume
 shared/types.ts          types shared by server and app
 hooks/hook.mjs           the hook (runs on the host)         hooks/install.mjs  installer / --uninstall
@@ -342,7 +343,7 @@ scripts/tray.mjs, tray.ps1  the icon beside the Windows clock (a PowerShell chil
 scripts/desk.mjs         launcher (start.cmd, start.command): chat host + server, restart on exit 75, app window
   utils/crewThemes.ts    installed Crew themes in <data folder>/crew-themes/<id>/ (+ installed.json): `owner--name@<7 of the commit>` (versions stay side by side; before 2026-12-25 `owner--name`, still read) or `folder--name` (replaced); badge = `hash`; checked by
                          shared/crewTheme.ts, rebuilt from known fields (`cleanModel`, ADR 0039), written to `.new-<id>`, then swapped (again for 2 s: Windows' virus scanner holds new files). List: crew-themes.json (shipped; names `crewdeck-theme-<name>`, exact commit)
-  utils/update.ts        Crewdeck's own updates: check (git fetch) and what blocks one; restart.ts runs it and "Rebuild and restart" (ADR 0033)
+  utils/update.ts        Crewdeck's own updates: check (git fetch; a release bundle: GitHub releases via scripts/release.mjs) and what blocks one; restart.ts runs it and "Rebuild and restart" (ADR 0033)
 scripts/setup.mjs        install / update (also --in-app) / uninstall for both systems (ADR 0032)   scripts/paths.mjs  data folder and browser per system
 scripts/deskHost.mjs     chat host: owns New Chats' claude processes (server/utils/deskHost.ts is its client)
 scripts/importOld.mjs    one-off: history from the retired Docker version's observer.db (dry run; --apply backs up, adds only)

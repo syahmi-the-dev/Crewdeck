@@ -38,6 +38,7 @@ New here? Do the tutorial, then read [architecture.md](explanation/architecture.
 | [Translate Crewdeck](how-to/translate-crewdeck.md) | Correct a translation, translate new texts, add a language |
 | [Add a Desk control request](how-to/add-a-desk-control-request.md) | Make a New Chat do something new over Claude Code's stdio control protocol |
 | [Add an IDE to "Open in IDE"](how-to/add-an-ide-launcher.md) | Make the session panel open another IDE than the Antigravity IDE |
+| [Publish a release](how-to/publish-a-release.md) | The release key (once), then a tag that builds, signs and publishes the bundles |
 | [Update the docs](how-to/update-the-docs.md) | Keep these docs true, with or without the docs-keeper skill |
 
 ## Reference
@@ -104,6 +105,9 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `app/utils/i18n.ts`, `shared/serverTexts.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
 | `app/lib/robot.ts`, `robotMoves.ts`, `CrewBot.vue` | how-to/change-the-ui.md, reference/implementation-notes.md (§6), explanation/decisions/0028 to 0031 |
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
+| `.github/workflows/release.yml`, `scripts/sign-release.mjs`, `autoInstallUpdate` in `server/utils/update.ts` | how-to/publish-a-release.md, reference/settings.md, explanation/decisions/0042 |
+| `scripts/bundle.mjs`, `scripts/release.mjs`, `scripts/releaseUpdate.test.mjs`, `crewdeck-bundle.json` checks in `setup.mjs`, `hooks/install.mjs`, `scripts/desk.mjs`, `server/utils/update.ts`, `server/utils/restart.ts` | reference/hook-and-installer.md (Release bundles), how-to/install-and-run.md, explanation/decisions/0041 |
+| `server/utils/linux.ts`, `scripts/paths.mjs` (Linux) | how-to/install-and-run.md, README.md (On Linux), explanation/decisions/0043 |
 | `LICENSE` | none (README.md links it) |
 | `skills/**` | how-to/update-the-docs.md, skills/README.md |
 | any feature change (§4 hooks, §4c New Chat, §4d alerts, §6 files) | reference/implementation-notes.md, the section for that area |
