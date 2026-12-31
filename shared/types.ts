@@ -14,6 +14,8 @@ export type SessionStatus =
 export type AgentStatus = 'working' | 'needs_approval' | 'completed' | 'failed' | 'stopped'
 
 export const ATTENTION_STATUSES: SessionStatus[] = ['needs_approval', 'failed', 'unresponsive', 'your_turn']
+/** `source` of a session that a New Chat started itself with `claude -p` in its shell: recorded, but kept off the live views. */
+export const NESTED = 'Nested'
 export const WORKING_STATUSES: SessionStatus[] = ['thinking', 'running_tool', 'waiting_subagent']
 /** The attention queue: these wait for the user. */
 export const NEEDS_YOU: SessionStatus[] = ['needs_approval', 'your_turn', 'failed', 'unresponsive']

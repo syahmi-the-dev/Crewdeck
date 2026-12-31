@@ -6,7 +6,7 @@ import { isAbsolute, resolve } from 'node:path'
 import type { NormalisedEvent, OpenSession, UsageRecord } from '../adapters/types'
 import { adapterFor } from '../adapters'
 import type { ActivityEvent, Attachment, SessionStatus } from '#shared/types'
-import { WORKING_STATUSES, previewKind } from '#shared/types'
+import { NESTED, WORKING_STATUSES, previewKind } from '#shared/types'
 import { useDb } from './db'
 import { gitChangedFiles } from './git'
 import { maskDeep, maskTrim, trim } from './mask'
@@ -340,7 +340,7 @@ export function refreshUsage(sessionId: string, opts: { agentIds?: string[], pub
 
 export function publishSession(sessionId: string) {
   const view = buildSessionView(sessionId)
-  if (!view || isBackgroundProject(view.projectId)) return
+  if (!view || view.source === NESTED || isBackgroundProject(view.projectId)) return
   publish('session', view)
   alertOnChange(view)
 }
@@ -384,6 +384,7 @@ const lastUsageRead = new Map<string, number>()
 
 export function applyEvent(ev: NormalisedEvent): void {
   const db = useDb()
+  let nested = false
   const settings = getSettings()
   let feed: ActivityEvent | null = null
 
@@ -392,8 +393,11 @@ export function applyEvent(ev: NormalisedEvent): void {
     const sid = ev.sessionId
     let s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sid) as Row | undefined
     if (!s) {
+      // A New Chat has its row before its first hook, so a "Desk" session no one knows only inherited OBSERVER_DESK: a chat
+      // ran `claude` in its shell. Not after /clear, whose hook can come before the chat's own line.
+      const inherited = ev.source === 'Desk' && !ev.rawKind.startsWith('desk.') && ev.reason !== 'clear'
       insertSession({
-        id: sid, runtime: ev.runtime, cwd: ev.cwd, source: ev.source, model: ev.model, permissionMode: ev.permissionMode,
+        id: sid, runtime: ev.runtime, cwd: ev.cwd, source: inherited ? NESTED : ev.source, model: ev.model, permissionMode: ev.permissionMode,
         status: ev.kind === 'session.started' ? 'your_turn' : 'thinking', transcriptPath: ev.agentId ? null : ev.transcriptPath, startedAt: ts, lastEventAt: ts
       })
       s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sid) as Row
@@ -406,6 +410,7 @@ export function applyEvent(ev: NormalisedEvent): void {
       if (ev.cwd && !s.cwd && !ev.agentId) db.prepare('UPDATE sessions SET cwd = ? WHERE id = ?').run(normPath(ev.cwd), sid)
       db.prepare('UPDATE projects SET last_activity_at = MAX(last_activity_at, ?) WHERE id = ?').run(ts, s.project_id)
     }
+    nested = s.source === NESTED
     const stale = ts < s.last_event_at - 2000
     const isSub = !!ev.agentId && ev.agentId !== sid
     const agentKey = isSub ? ev.agentId! : sid
@@ -787,7 +792,7 @@ export function applyEvent(ev: NormalisedEvent): void {
   }
 
   publishSession(ev.sessionId)
-  if (feed && !isBackgroundProject((feed as ActivityEvent).projectId)) publish('event', feed)
+  if (feed && !nested && !isBackgroundProject((feed as ActivityEvent).projectId)) publish('event', feed)
 }
 
 const repoBusy = new Set<string>()

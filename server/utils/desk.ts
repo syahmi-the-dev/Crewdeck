@@ -10,6 +10,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { afterBridgeState, remoteLink, type RemoteLink, type RemoteLost } from '#shared/remoteLink'
 import type { CommandInfo, ContextUsage, DeskBtw, DeskModel, DeskLive, DeskQueued, McpServerInfo } from '#shared/types'
+import { NESTED } from '#shared/types'
 import { HostChild, hostChats, listenHost, usesHost, type HostChat } from './deskHost'
 import { withoutSkillNote } from '../adapters/claude-code'
 import { readTranscriptChat } from '../adapters/claude-code/chat'
@@ -527,8 +528,11 @@ function spawnDesk(id: string, cwd: string, model: string | null, effort: string
 function newDriven(id: string, cwd: string, child: ChildProcess, model: string | null, effort: string | null, ultracode: boolean, mode: string, resume: boolean, attempt: number): Driven {
   const d: Driven = { id, cwd, child, model, effort, ultracode, ultraAvailable: false, mode, resume, pending: new Map(), controls: new Map(), error: null, exited: false, started: false, unsent: [], queued: new Map(), attempt, interrupting: false, applied: null, commands: null, live: null, seq: 0, publishTimer: null, context: driven.get(id)?.context ?? null, btw: driven.get(id)?.btw ?? [], link: null, chrome: false }
   driven.set(id, d)
+  isOurs(id)
   return d
 }
+/** Continued in Crewdeck: a run another chat had started is a New Chat of the user's now. */
+const isOurs = (id: string) => useDb().prepare('UPDATE sessions SET source = \'Desk\' WHERE id = ? AND source = ?').run(id, NESTED)
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** Old session id → the id the same chat process went on under after /clear (memory; the chat host's init line after a restart). */
 const movedTo = new Map<string, string>()
@@ -548,6 +552,7 @@ function followClear(d: Driven, newId: string) {
   // The hooks report the same (SessionEnd reason "clear", SessionStart source "clear"); this makes it immediate.
   applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind: 'desk.clear', ts, sessionId: newId, agentId: null, cwd: d.cwd, source: 'Desk', model: d.model, permissionMode: d.mode, raw: {} })
   const prev = useDb().prepare('SELECT status FROM sessions WHERE id = ?').get(old) as { status: string } | undefined
+  isOurs(newId)
   if (prev && prev.status !== 'ended') applyEvent({ runtime: 'claude-code', kind: 'session.ended', rawKind: 'desk.clear', ts, sessionId: old, agentId: null, cwd: d.cwd, reason: 'clear', raw: {} })
   keepChoice(d)
   moveRemote(old, newId) // the connection itself goes on (measured, 2.1.358)
@@ -930,7 +935,7 @@ export function continueDesk(targetIn: unknown, fromIdIn?: unknown): string {
   const d = driven.get(target)
   if (d && !d.exited && !d.closing) { if (fromId && fromId !== target) closeIfAlive(fromId); return target } // already running here
   if (!d && s.source !== 'Desk' && !['ended', 'idle', 'unresponsive'].includes(s.status))
-    throw createError({ statusCode: 409, statusMessage: `Still open in ${s.source === 'unknown' ? 'another program' : s.source}: end it there first (/exit), or wait until it shows Idle` })
+    throw createError({ statusCode: 409, statusMessage: `Still open in ${s.source === 'unknown' || s.source === NESTED ? 'another program' : s.source}: end it there first (/exit), or wait until it shows Idle` })
   if (!s.transcript_path) throw createError({ statusCode: 400, statusMessage: 'This session has no conversation to continue' })
   if (!existsSync(s.root_path)) throw createError({ statusCode: 400, statusMessage: `Folder not found: ${s.root_path}` })
   if (fromId && fromId !== target) closeIfAlive(fromId)

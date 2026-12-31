@@ -45,6 +45,16 @@ A subagent the main agent stops with `TaskStop` fires no SubagentStop either. Th
 carries `tool_input.task_id`, which is the agent id; the adapter sets `tool.stopAgentId` and the reducer marks that
 subagent Stopped and closes its open tool calls. A `task_id` of a background shell matches no agent and changes nothing.
 
+## Runs a chat starts itself
+
+A New Chat that runs `claude -p` in its shell passes `OBSERVER_DESK` on, so that run's hooks say source `Desk` too. It is a
+session of its own, not a subagent: Claude Code names no parent (it sets `CLAUDE_CODE_SESSION_ID` anew; measured, 2.1.358).
+Crewdeck makes the row of its own chats before their first hook, so a `Desk` session without a row gets source `Nested`
+("Started by a chat"; not when the first event is SessionStart `clear`). It is stored like any other and counts in History
+and Analytics, but stays off Live, Live activity and notifications, and a project with only such runs off Projects.
+Continued in Crewdeck, it becomes a New Chat (`isOurs()` in desk.ts). A `claude -p` started from an IDE or terminal session
+can't be told from one the user started, so it stays on Live.
+
 ## Events from the Desk driver
 
 A chat started by New Chat runs `claude -p` with `OBSERVER_DESK=1`. Its hooks report as usual with source `Desk`. The

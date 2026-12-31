@@ -1,5 +1,5 @@
 import type { AgentView, SessionView } from '#shared/types'
-import { ATTENTION_STATUSES, WORKING_STATUSES } from '#shared/types'
+import { ATTENTION_STATUSES, NESTED, WORKING_STATUSES } from '#shared/types'
 
 /** One line on what a session is doing right now. Shared across Live and the project page's cards. */
 export function sessionPhase(x: SessionView, now: number): string {
@@ -28,7 +28,7 @@ export function sessionPhase(x: SessionView, now: number): string {
 }
 
 /** Where a session runs, as shown. A New Chat is stored as "Desk" (the hook writes it, and old rows have it). */
-export const sourceLabel = (source: string) => source === 'Desk' ? 'Crewdeck' : source
+export const sourceLabel = (source: string) => source === 'Desk' ? 'Crewdeck' : source === NESTED ? tr('Started by a chat') : source
 
 /** Main agent's model + reasoning effort (falling back to session.model until transcript is read). */
 export function sessionModelEffort(s: SessionView): string | null {

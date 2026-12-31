@@ -186,7 +186,23 @@ check('Notification: permission_prompt → Needs approval, kept by a later idle_
   assert.equal(session('g').status, 'your_turn')
 })
 
-const { buildSessionView } = await jiti.import(join(root, 'server/utils/views.ts'))
+const { buildSessionView, liveSessionIds, feedEvents } = await jiti.import(join(root, 'server/utils/views.ts'))
+check('a claude started by a New Chat in its shell: recorded, off the live views; the New Chat itself stays', () => {
+  const desk = (sid, name, extra) => ingestRaw({ session_id: sid, cwd: CWD, transcript_path: null, hook_event_name: name, ...extra, _observer: { ts: ++clock, runtime: 'claude-code', source: 'Desk', v: 15 } })
+  applyEvent({ runtime: 'claude-code', kind: 'session.started', rawKind: 'desk.start', ts: ++clock, sessionId: 'mine', agentId: null, cwd: CWD, source: 'Desk', raw: {} })
+  desk('mine', 'SessionStart', { source: 'startup' })
+  desk('mine', 'UserPromptSubmit', { prompt: 'go' })
+  desk('cleared', 'SessionStart', { source: 'clear' })
+  desk('nested', 'UserPromptSubmit', { prompt: 'try it' }) // its hooks run side by side: this one can come first
+  desk('nested', 'SessionStart', { source: 'startup' })
+  desk('nested', 'Stop', { last_assistant_message: 'done' })
+  assert.deepEqual(['mine', 'cleared', 'nested'].map(s => session(s).source), ['Desk', 'Desk', 'Nested'])
+  const live = liveSessionIds()
+  assert.deepEqual(['mine', 'cleared', 'nested'].map(s => live.includes(s)), [true, true, false])
+  const inFeed = sid => feedEvents({ limit: 500 }).some(e => e.sessionId === sid)
+  assert.deepEqual([inFeed('mine'), inFeed('nested')], [true, false])
+  assert.equal(session('nested').turns, 1, 'still counted')
+})
 const bg = sid => buildSessionView(sid).backgroundTasks.map(t => `${t.kind}:${t.id}:${t.label}`)
 check('background shell task: listed after the turn ends, gone after its task-notification', () => {
   hook('h', 'SessionStart', { source: 'startup' })

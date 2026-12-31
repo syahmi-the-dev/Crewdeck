@@ -1205,6 +1205,7 @@
   "started {n} subagents": "启动了 {n} 个子智能体",
   "Started {time}": "开始于 {time}",
   "started a subagent": "启动了 1 个子智能体",
+  "Started by a chat": "由聊天启动",
   "starts fresh in the same folder": "在同一文件夹重新开始",
   "State": "阶段",
   "Status": "状态",

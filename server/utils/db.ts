@@ -256,6 +256,10 @@ export function useDb(): DB {
   const mCols = new Set((db.prepare('PRAGMA table_info(messages)').all() as { name: string }[]).map(c => c.name))
   if (!mCols.has('attachments')) db.exec('ALTER TABLE messages ADD COLUMN attachments TEXT')
   db.exec('CREATE INDEX IF NOT EXISTS idx_approvals_request ON approvals(request_id)')
+  // Runs a New Chat started itself, recorded as New Chats before 0.3.7: their first event is a hook's, not Crewdeck's own.
+  db.exec(`UPDATE sessions SET source = 'Nested' WHERE source = 'Desk' AND desk_model IS NULL AND
+    (SELECT r.payload FROM events e JOIN event_raw r ON r.event_id = e.id WHERE e.session_id = sessions.id ORDER BY e.id LIMIT 1)
+      LIKE '%"hook_event_name":"SessionStart"%"source":"startup"%'`)
   // Repair subagents whose final recorded event was turn.failed (e.g. rate_limit) before subagent turn.failed tracking.
   db.exec(`
     UPDATE agents

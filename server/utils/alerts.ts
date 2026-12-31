@@ -4,6 +4,7 @@
 // a macOS notification sent this way cannot carry a link).
 import { execFile, spawn } from 'node:child_process'
 import type { SessionView } from '#shared/types'
+import { NESTED } from '#shared/types'
 import { serverText } from '#shared/serverTexts'
 import id from '../../app/locales/id.json'
 import ms from '../../app/locales/ms.json'
@@ -153,7 +154,7 @@ export function remindWaiting(now = Date.now()) {
   for (const { id } of waiting) {
     if (seen.has(id)) continue
     const v = buildSessionView(id)
-    if (v) alertOnChange(v)
+    if (v && v.source !== NESTED) alertOnChange(v)
   }
   for (const [id, e] of seen) {
     if (e.status !== 'needs_approval' && e.status !== 'failed' && !(e.status === 'your_turn' && s.alertYourTurn)) continue

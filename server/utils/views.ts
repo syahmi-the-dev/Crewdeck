@@ -1,6 +1,6 @@
 // Builds the JSON views the pages consume.
 import type { ActivityEvent, AgentView, ContextUsage, OpenApproval, SessionView, TokenTotals } from '#shared/types'
-import { WORKING_STATUSES } from '#shared/types'
+import { NESTED, WORKING_STATUSES } from '#shared/types'
 import { useDb } from './db'
 import { maskTrim } from './mask'
 import { paletteColor } from './palette'
@@ -190,7 +190,7 @@ const TEMP_ROOTS = ['/tmp/', '/private/tmp/', '/var/folders/', '/private/var/fol
 export function isBackgroundProject(projectId: string | null | undefined) {
   return !!projectId && (projectId.includes('/appdata/local/temp/') || TEMP_ROOTS.some(t => projectId.startsWith(t)))
 }
-const NOT_BACKGROUND_SQL = (col: string) => `${col} NOT LIKE '%/appdata/local/temp/%' ${TEMP_ROOTS.map(t => `AND ${col} NOT LIKE '${t}%'`).join(' ')}`
+const NOT_BACKGROUND_SQL = (col: string, source: string) => `${source} <> '${NESTED}' AND ${col} NOT LIKE '%/appdata/local/temp/%' ${TEMP_ROOTS.map(t => `AND ${col} NOT LIKE '${t}%'`).join(' ')}`
 
 /** Not a chat opened and closed again with nothing asked, or an old usage check of our own. `s` = sessions. One that
  *  still runs counts, and so does one with work but no stored text (prompt storage off). */
@@ -202,7 +202,7 @@ export const USED_SESSION_SQL = `(s.status NOT IN ('ended', 'idle') OR s.turns >
 export function liveSessionIds(now = Date.now()): string[] {
   const db = useDb()
   return (db.prepare(`SELECT id FROM sessions
-    WHERE ((status <> 'ended' AND (last_event_at > ? OR id IN (SELECT value FROM json_each(?)))) OR (status = 'ended' AND ended_at > ?)) AND ${NOT_BACKGROUND_SQL('project_id')}
+    WHERE ((status <> 'ended' AND (last_event_at > ? OR id IN (SELECT value FROM json_each(?)))) OR (status = 'ended' AND ended_at > ?)) AND ${NOT_BACKGROUND_SQL('project_id', 'source')}
     ORDER BY last_event_at DESC LIMIT 300`).all(now - 24 * 3600_000, JSON.stringify(runningDesks()), now - 30 * 60_000) as Row[]).map(r => r.id)
 }
 
@@ -218,7 +218,7 @@ export function feedEvents(opts: { limit?: number, sessionId?: string, projectId
     where.push('s.project_id = ?')
     args.push(opts.projectId)
   }
-  if (!opts.sessionId && !opts.projectId) where.push(NOT_BACKGROUND_SQL('s.project_id'))
+  if (!opts.sessionId && !opts.projectId) where.push(NOT_BACKGROUND_SQL('s.project_id', 's.source'))
   if (opts.before) {
     where.push('e.ts < ?')
     args.push(opts.before)

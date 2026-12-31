@@ -125,6 +125,7 @@ kept the hook-driven board: [ADR 0015](decisions/0015-new-chat-drives-headless-c
 | 2026-12-29 | committed | **Crew theme window:** each installed theme shows the day it was installed. Before, only the hover text of its badge had it. |
 | 2026-12-29 | committed | **Security check for macOS.** Fixed: a repository's own `bin/claude` could be started when the PATH has a relative folder; a link to `/dev/zero` or a pipe in a folder stopped the server; reply files and backups could be read by other accounts; the usage check trusted a folder in a shared temp folder. See [privacy and security](privacy-and-security.md#what-a-repository-or-a-text-cant-do). |
 | 2026-12-29 | committed | **Edit and Delete on a waiting message** (owner's request): Claude Code can take a queued message back (`cancel_async_message`), so a message sent while Claude works can be put back in the box or removed until Claude reads it. Queued replies of IDE and terminal sessions have the same two buttons in place of Cancel. |
+| 2026-12-31 | committed | **Runs a chat starts itself are off Live** (owner's request): a New Chat that ran `claude -p` for its own tests filled the board with cards labelled Crewdeck. They are recorded as "Started by a chat", kept in History and Analytics only. See [hook events](../reference/hook-events.md#runs-a-chat-starts-itself). |
 
 ## Verified, and not yet verified
 
