@@ -126,13 +126,13 @@ One line each; what every file does is in [implementation notes §6](docs/refere
 ```
 app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light/dark/system; SPA, ssr:false)
   layouts/default.vue    navbar (nav, search ?q=, live dot, usage limits, Pause all, Crew theme, Settings), global hotkeys, active session
-  pages/index.vue        Live: state tabs, Filter, Today strip, Crew (default) / ?view=list, activity; pinned sessions first (usePins)
+  pages/index.vue        Live: state tabs, Filter, Today strip, Crew (default) / ?view=office (desks in a 3D room, ADR 0044) / ?view=list, activity; pinned sessions first (usePins)
   pages/                 project, projects, history, analytics, approvals, settings
-  components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, SessionTree,
+  components/            SessionInspector (session panel), SessionTabs, ChatLine, ModelMenu, ContextGauge, CrewView/CrewBot, OfficeView, SessionTree,
                          CodePanel/CodeTree/CodeGit/CodeSearch/CodePalette, GalleryPanel/FilePreview, NewChatButton,
                          Desk* (Rewind, Resume, Remote, Mcp), ApprovalPrompt, SettingsPanel, ColorSettings, CrewThemeSettings, ClaudeSetup, MemoryFiles
   composables/           useHotkeys, useTriage, useCommandPicker, …   plugins/live.client.ts  snapshot + SSE
-  utils/status.ts, format.ts, stableOrder.ts, symbols.ts            lib/codemirror.ts, robot.ts + robotMoves.ts (3D Crew robots), crewPuppet.ts (Crew themes)
+  utils/status.ts, format.ts, stableOrder.ts, symbols.ts            lib/codemirror.ts, robot.ts + robotMoves.ts (3D Crew robots), crewPuppet.ts (Crew themes), office.ts + officeLayout.ts (Office room)
 server/
   api/                   events.post (hook ingest), stream.get (SSE), live, sessions, projects, approvals, desk, code,
                          git, gallery, claude, analytics, settings, health, …

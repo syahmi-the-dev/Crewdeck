@@ -49,3 +49,4 @@ Template: [skills/docs-keeper/templates.md](../../../skills/docs-keeper/template
 | [0041](0041-release-bundles-with-their-own-node.md) | Release bundles with their own Node.js, beside the git clone | Accepted; not yet run on a real Mac or on Linux | 2026-12-26 |
 | [0042](0042-updates-install-by-themselves-when-asked-signed.md) | Updates may install by themselves, when quiet, and a release must be signed | Accepted; release key not yet made | 2026-12-26 |
 | [0043](0043-linux-through-freedesktop-tools.md) | Linux through the freedesktop tools, without a tray icon | Accepted; not yet run on a real Linux desktop | 2026-12-26 |
+| [0044](0044-office-view-with-the-crew-characters.md) | An Office view: the sessions at desks in a 3D room, drawn by the Crew characters | Accepted; not yet watched in a running window | 2026-12-30 |

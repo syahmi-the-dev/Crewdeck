@@ -293,6 +293,14 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
                                     symbols (`app/utils/symbols.ts`: per-line patterns, no language server)
   components/CommandMenu.vue        the "/" commands-and-skills list (composables/useCommandPicker.ts), reply box and New Chat
   components/CrewView.vue           crew view (Live default): session cards with a robot per agent, animated by status; an Ultracode badge under the model while it is on in a running New Chat
+  components/OfficeView.vue         Office view (Live ?view=office, ADR 0044): five desks to a floor in a 3D room (lib/office.ts, drawn only on a
+                                    change; desk places in lib/officeLayout.ts so three.js loads with the room); each desk's captain and up to 3
+                                    working subagents are CrewBots laid over it ("+n" for more), the captain cut at the desk's back edge (clip-path); desk lights =
+                                    `--st-dot` (statusColor(), redrawn on a status or Settings → Colours change and on webglcontextrestored); a session keeps
+                                    its desk while on the board (hidden by a filter too, `onBoard`; idle/ended give it up unless pinned; desks and floor in
+                                    useState, so they outlast an unmount), a newcomer takes the first free one; the room's WebGL context is released
+                                    on unmount (forceContextLoss, else Chrome's ~16-context limit can blank the Crew robots); a floor with no
+                                    shown session is skipped (prev/next) and left for the nearest one; a card per desk below
   components/CrewBot.vue            one Crew robot (a still icon without WebGL): a 2D canvas filled by the shared stage in lib/robot.ts (three.js, drawn from code,
                                     cartoon shading; the ink outline is each shape drawn again from inside, moved outwards):
                                     one WebGL renderer for all robots (browsers allow ~16 contexts), a cell each, copied over;

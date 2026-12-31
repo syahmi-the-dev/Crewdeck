@@ -103,6 +103,7 @@ Which pages describe which code. The docs-keeper skill uses it to update only th
 | `shared/crewTheme.ts`, `server/utils/crewThemes.ts`, `app/lib/crewPuppet.ts`, `crew-themes.json`, `scripts/crew-theme*.mjs`, `scripts/crewPictures.page.ts` | how-to/make-a-crew-theme.md, explanation/decisions/0037 |
 | `shared/crewTheme.ts` (what a theme may hold), `app/lib/themeGuard.ts` | how-to/make-a-crew-theme.md, explanation/privacy-and-security.md, explanation/decisions/0039 |
 | `app/utils/i18n.ts`, `shared/serverTexts.ts`, `app/locales/**`, `scripts/i18n.mjs` | how-to/translate-crewdeck.md, explanation/decisions/0038 |
+| `app/components/OfficeView.vue`, `app/lib/office.ts`, `app/lib/officeLayout.ts` | reference/implementation-notes.md (§6), explanation/decisions/0044 |
 | `app/lib/robot.ts`, `robotMoves.ts`, `CrewBot.vue` | how-to/change-the-ui.md, reference/implementation-notes.md (§6), explanation/decisions/0028 to 0031 |
 | `app/composables/useFileDrop.ts`, `app/utils/attachments.ts`, `AttachmentDrafts.vue`, `NewChatButton.vue` | reference/implementation-notes.md (§4c), how-to/change-the-ui.md |
 | `.github/workflows/release.yml`, `scripts/sign-release.mjs`, `autoInstallUpdate` in `server/utils/update.ts` | how-to/publish-a-release.md, reference/settings.md, explanation/decisions/0042 |
