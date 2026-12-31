@@ -2,6 +2,12 @@
 
 Changes you will notice, newest first. Settings → General → What's new shows this file.
 
+## 0.3.7 (31 December 2026)
+
+- **Office, a third view on Live**, beside Crew and List: every session sits at a desk in a 3D room, five desks to a floor, with your Crew characters. The desk lights show the status, and subagents stand in front of the desk. Thanks to basyrun.
+- **Ten new Crew themes**: ByteBots, Cat Café, Cosmic Mission, Dungeon Guild, Office Buddies, Dune Patrol, Pulse Relay, Reef Guard, Star Weavers and Sunforge, in the Crew theme window. Thanks to basyrun.
+- **Runs that a chat starts itself no longer fill Live.** When a New Chat runs `claude -p`, for example to test something, that run is kept in History and Analytics as "Started by a chat", without a card or a notification.
+
 ## 0.3.6 (30 December 2026)
 
 - **A full chat no longer looks busy.** When Claude refuses a message because the conversation is too long, a New Chat now shows Failed with the reason, and Stop always frees a chat that only looks busy. Send `/compact` to go on.
