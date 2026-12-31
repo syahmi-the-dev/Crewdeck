@@ -73,7 +73,7 @@ export function createRoom(canvas: HTMLCanvasElement, dark: boolean): Room {
   function plant(x: number, z: number, r: number) {
     part(c.pot[0], x, 0.26 * r, z, 0.59 * r, 0.56 * r, 0.59 * r)
     part(c.pot[1], x, 0.55 * r, z, 0.67 * r, 0.12 * r, 0.67 * r)
-    for (let i = -2; i <= 2; i++) part(c.leaves[i + 2]!, x + i * 0.136 * r, (1.13 - Math.abs(i) * 0.103) * r, z + i * 0.074 * r, 0.15 * r, 0.476 * r, 0.165 * r, orb).rotation.z = -i * 0.365
+    for (let i = -2; i <= 2; i++) part(c.leaves[i + 2]!, x + i * 0.11 * r, (1.13 - Math.abs(i) * 0.103) * r, z - i * 0.11 * r, 0.15 * r, 0.476 * r, 0.165 * r, orb).rotation.set(0, Math.PI / 4, -i * 0.365, 'YXZ') // the fan faces the camera
   }
 
   // Floor, back wall with three windows on a skyline, side wall with light strips
@@ -96,15 +96,15 @@ export function createRoom(canvas: HTMLCanvasElement, dark: boolean): Room {
   }
   part(c.moon, 3.82, 2.54, -4.318, 0.51, 0.51, 0.052, orb, true)
   for (let j = 0; j < 7; j++) line(j % 2 ? c.stripe[0] : c.stripe[1], -7.055, 2.15, -3.6 + j * 1.12, 0.065, 1.92, 0.054)
-  plant(-6.41, -3.64, 1.39); plant(6.48, -3.6, 1.25); plant(-6.13, 3.72, 1.24); plant(6.3, 3.72, 1.1)
-  // Lounge
+  plant(-6.41, -3.64, 1.39); plant(6.48, -3.6, 1.25); plant(-6.13, 3.72, 1.24); plant(6.6, 4.15, 0.8)
+  // Lounge, open to the camera
   part(c.rug, 5.38, 0.03, 2.33, 2.65, 0.055, 3.58)
-  part(c.sofa[0], 6.17, 0.43, 2.11, 0.86, 0.71, 2.88)
-  part(c.sofa[1], 6.58, 0.86, 2.11, 0.26, 1.19, 2.93)
-  for (let i = 0; i < 3; i++) part(c.sofa[2], 6.09, 0.846, 1.18 + 0.94 * i, 0.809, 0.182, 0.906)
-  part(c.table, 4.88, 0.52, 2.09, 0.889, 0.128, 1.617)
-  part(c.base, 4.88, 0.26, 2.09, 0.346, 0.52, 0.999)
-  part(c.pot[1], 4.88, 0.72, 2.25, 0.24, 0.283, 0.242)
+  part(c.sofa[0], 4.59, 0.43, 2.11, 0.86, 0.71, 2.88)
+  part(c.sofa[1], 4.18, 0.86, 2.11, 0.26, 1.19, 2.93)
+  for (let i = 0; i < 3; i++) part(c.sofa[2], 4.67, 0.846, 1.18 + 0.94 * i, 0.809, 0.182, 0.906)
+  part(c.table, 5.88, 0.52, 2.09, 0.889, 0.128, 1.617)
+  part(c.base, 5.88, 0.26, 2.09, 0.346, 0.52, 0.999)
+  part(c.pot[1], 5.88, 0.72, 2.25, 0.24, 0.283, 0.242)
 
   // Desks: a bench, a screen to the left, a keyboard and a mug; the front rail and the screen take the status colour
   const desks = DESKS.map(([x, z]) => {
@@ -126,22 +126,31 @@ export function createRoom(canvas: HTMLCanvasElement, dark: boolean): Room {
     return { lights: [rail, panel] }
   })
 
+  // True isometric: the same distance along x, y and z, so both walls and every edge of the floor run at 30° on screen.
+  camera.position.set(20, 20, 20)
+  camera.lookAt(0, 0, 0)
+  camera.updateMatrixWorld()
+  const v = new Vector3()
+  // The room's outline as the camera sees it: floor corners, and the tops of the two walls.
+  const seen = [[-7.3, -0.68, 4.83], [7.3, -0.68, 4.83], [7.3, -0.68, -4.83], [7.3, 3.68, -4.83], [-7.3, 3.68, -4.83], [-7.3, 3.68, 4.83]]
+    .map(([x, y, z]) => v.set(x!, y!, z!).applyMatrix4(camera.matrixWorldInverse).clone())
+  const [minX, maxX, minY, maxY] = [Math.min(...seen.map(p => p.x)), Math.max(...seen.map(p => p.x)), Math.min(...seen.map(p => p.y)), Math.max(...seen.map(p => p.y))]
+  const MARGIN = 0.3
   let w = 1
   let h = 1
+  /** The whole room in the middle of the canvas, whatever its shape. */
   function aim() {
     const aspect = w / h
-    const half = Math.max(5.98, 8.41 / aspect)
-    camera.left = -aspect * half
-    camera.right = aspect * half
-    camera.top = half
-    camera.bottom = -half
-    camera.position.set(5, 19, 25)
-    camera.lookAt(0, 1, 0)
+    const half = Math.max((maxY - minY) / 2 + MARGIN, ((maxX - minX) / 2 + MARGIN) / aspect)
+    const cx = (minX + maxX) / 2
+    const cy = (minY + maxY) / 2
+    camera.left = cx - aspect * half
+    camera.right = cx + aspect * half
+    camera.top = cy + half
+    camera.bottom = cy - half
     camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
   }
   aim()
-  const v = new Vector3()
   // A lost WebGL context (GPU reset, too many contexts) clears the canvas. three.js rebuilds its state when the context
   // comes back, but nothing draws again until something changes: draw once at once.
   const restored = () => renderer.render(scene, camera)

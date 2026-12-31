@@ -34,6 +34,10 @@ Five desks to a floor; a session keeps its desk while it is on the board (also w
 takes the first free one. A floor with no shown session is skipped, so a filter never leaves an empty room in view. A card
 per desk under the room carries the status, task and Approve/Deny, and opens the session panel.
 
+The camera is true isometric (since 2026-12-31, the maintainer's request; before, the back wall ran at 7° on screen and
+the left one at 71°): it stands equally far along x, y and z, so both walls and all floor edges run at 30°. The room is
+fitted to the canvas from its corners. Characters are stacked by how near their place is to the camera (`zIndex`).
+
 ## Consequences
 
 - Every Crew theme, the Random choice, the robots, a broken theme falling back to the robots

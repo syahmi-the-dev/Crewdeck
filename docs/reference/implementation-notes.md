@@ -293,7 +293,7 @@ app/                     Nuxt pages + components (Nuxt UI v4, lime accent, light
                                     symbols (`app/utils/symbols.ts`: per-line patterns, no language server)
   components/CommandMenu.vue        the "/" commands-and-skills list (composables/useCommandPicker.ts), reply box and New Chat
   components/CrewView.vue           crew view (Live default): session cards with a robot per agent, animated by status; an Ultracode badge under the model while it is on in a running New Chat
-  components/OfficeView.vue         Office view (Live ?view=office, ADR 0044): five desks to a floor in a 3D room (lib/office.ts, drawn only on a
+  components/OfficeView.vue         Office view (Live ?view=office, ADR 0044): five desks to a floor in a 3D room seen isometrically (lib/office.ts, drawn only on a
                                     change; desk places in lib/officeLayout.ts so three.js loads with the room); each desk's captain and up to 3
                                     working subagents are CrewBots laid over it ("+n" for more), the captain cut at the desk's back edge (clip-path); desk lights =
                                     `--st-dot` (statusColor(), redrawn on a status or Settings → Colours change and on webglcontextrestored); a session keeps

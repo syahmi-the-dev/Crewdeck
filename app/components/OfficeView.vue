@@ -130,7 +130,7 @@ const spots = computed(() => {
   if (!room || !k) return []
   return DESKS.map(([x, z], i) => {
     // The captain behind the desk, a little right of the screen; below the desk's back edge it is hidden by the desk.
-    const feet = room!.toScreen(x + 0.2, 0, z - 0.4)
+    const feet = room!.toScreen(x + 0.05, 0, z - 0.4)
     const big = 2.7 * k
     const left = feet.x - big / 2
     const top = feet.y - big * 0.97
@@ -139,10 +139,12 @@ const spots = computed(() => {
     const yAt = (px: number) => a.y + (px - a.x) * (b.y - a.y) / (b.x - a.x) - top
     const clip = `polygon(0 0, 100% 0, 100% ${yAt(left + big).toFixed(1)}px, 0 ${yAt(left).toFixed(1)}px)`
     const small = 1.3 * k
-    const bolts = [0, 1, 2].map((j) => { const p = room!.toScreen(x + 0.1 + 0.85 * j, 0, z + 1.6); return { left: p.x - small / 2, top: p.y - small * 0.95, size: small } })
+    const bolts = [0, 1, 2].map((j) => { const p = room!.toScreen(x + 0.2 + j, 0, z + 1.6); return { left: p.x - small / 2, top: p.y - small * 0.95, size: small } })
     const pin = room!.toScreen(x - 1.35, 0.85, z + 1.09)
-    const extra = room!.toScreen(x + 0.1 + 0.85 * HELPERS, 0.3, z + 1.6)
-    return { i, captain: { left, top, size: big, clip }, bolts, pin, extra }
+    const extra = room!.toScreen(x + 0.2 + HELPERS, 0.3, z + 1.6)
+    // Nearer to the camera = drawn over what is further away.
+    const depth = (dx: number, dz: number) => Math.round((x + dx + z + dz + 20) * 10)
+    return { i, captain: { left, top, size: big, clip, zIndex: depth(0.05, -0.4) }, bolts: bolts.map((b, j) => ({ ...b, zIndex: depth(0.2 + j, 1.6) })), pin, extra }
   })
 })
 </script>
@@ -161,14 +163,14 @@ const spots = computed(() => {
     </div>
 
     <p v-if="unavailable" class="obs-card p-6 text-center text-sm text-muted">{{ tr('The office needs WebGL, which this browser does not offer. Crew and List show the same sessions.') }}</p>
-    <div v-else ref="stage" class="obs-card relative overflow-hidden aspect-[3/2] max-h-[70vh] w-full">
+    <div v-else ref="stage" class="obs-card relative isolate overflow-hidden aspect-[3/2] max-h-[70vh] w-full">
       <canvas ref="canvas" class="absolute inset-0 size-full" aria-hidden="true" />
       <template v-for="p in spots" :key="p.i">
         <template v-if="desks[p.i]">
           <button
             type="button"
             class="absolute cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)] rounded-md"
-            :style="{ left: `${p.captain.left}px`, top: `${p.captain.top}px`, width: `${p.captain.size}px`, height: `${p.captain.size}px`, clipPath: p.captain.clip }"
+            :style="{ left: `${p.captain.left}px`, top: `${p.captain.top}px`, width: `${p.captain.size}px`, height: `${p.captain.size}px`, clipPath: p.captain.clip, zIndex: p.captain.zIndex }"
             :aria-label="`${tr('{name} session, {status}.', { name: desks[p.i]!.projectName, status: sessionMeta(desks[p.i]!).label })} ${tr('Open details.')}`"
             @click="open(desks[p.i]!.id)"
           >
@@ -177,7 +179,7 @@ const spots = computed(() => {
           <button
             v-for="(a, j) in helpers(desks[p.i]!)" :key="a.id" type="button"
             class="absolute cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)] rounded-md"
-            :style="{ left: `${p.bolts[j]!.left}px`, top: `${p.bolts[j]!.top}px`, width: `${p.bolts[j]!.size}px`, height: `${p.bolts[j]!.size}px` }"
+            :style="{ left: `${p.bolts[j]!.left}px`, top: `${p.bolts[j]!.top}px`, width: `${p.bolts[j]!.size}px`, height: `${p.bolts[j]!.size}px`, zIndex: p.bolts[j]!.zIndex }"
             :aria-label="`${titleCase(a.type)}: ${agentMeta(a).label}. ${tr('Open details.')}`"
             @click="open(desks[p.i]!.id, 'overview', a.id)"
           >
@@ -185,14 +187,14 @@ const spots = computed(() => {
           </button>
           <button
             v-if="more(desks[p.i]!)" type="button"
-            class="absolute -translate-x-1/2 -translate-y-1/2 rounded-md border border-default bg-[var(--obs-surface)] px-1.5 py-0.5 text-[11px] font-bold tnum text-highlighted cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]"
+            class="absolute z-[500] -translate-x-1/2 -translate-y-1/2 rounded-md border border-default bg-[var(--obs-surface)] px-1.5 py-0.5 text-[11px] font-bold tnum text-highlighted cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--obs-accent)]"
             :style="{ left: `${p.extra.x}px`, top: `${p.extra.y}px` }"
             :aria-label="`${trn(more(desks[p.i]!), '{n} more subagent working', '{n} more subagents working')}. ${tr('Open details.')}`"
             @click="open(desks[p.i]!.id, 'overview')"
           >
             +{{ more(desks[p.i]!) }}
           </button>
-          <span class="absolute -translate-x-1/2 -translate-y-1/2 grid place-items-center size-5 rounded-full border border-default bg-[var(--obs-surface)] text-[11px] font-bold tnum text-highlighted pointer-events-none" :style="{ left: `${p.pin.x}px`, top: `${p.pin.y}px` }" aria-hidden="true">{{ p.i + 1 }}</span>
+          <span class="absolute z-[500] -translate-x-1/2 -translate-y-1/2 grid place-items-center size-5 rounded-full border border-default bg-[var(--obs-surface)] text-[11px] font-bold tnum text-highlighted pointer-events-none" :style="{ left: `${p.pin.x}px`, top: `${p.pin.y}px` }" aria-hidden="true">{{ p.i + 1 }}</span>
         </template>
       </template>
     </div>
