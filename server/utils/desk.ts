@@ -63,6 +63,8 @@ interface Driven {
   /** Our messages Claude has not taken in yet, by uuid (its `command_lifecycle` lines). `waits`: Claude said it is
    *  queued. */
   queued: Map<string, { ts: number, text: string, waits: boolean }>
+  /** "Send now" pressed: shell commands go to the background too (subagents always do), until nothing waits any more. */
+  sendNow?: boolean
   /** Start retries so far (Claude Code missing or busy, e.g. while npm updates it), and the timer of the next one. */
   attempt: number
   retryTimer?: ReturnType<typeof setTimeout>
@@ -260,6 +262,13 @@ const writeUser = (d: Driven, msgIn: object) => {
  *  wait for the subagent. Not `interrupt` with `send_now`: in `-p` that ends the subagent (measured, 2.1.357). */
 const toBackground = (d: Driven, toolUseId: string) => void ask(d, { subtype: 'background_tasks', tool_use_id: toolUseId }).catch(() => {})
 
+/** What the main agent waits on right now: its subagents, and after "Send now" its shell commands. */
+function moveOpen(d: Driven) {
+  const names = ['Agent', 'Task', ...(d.sendNow ? ['Bash', 'PowerShell'] : [])]
+  const open = useDb().prepare('SELECT id FROM tool_calls WHERE session_id = ? AND agent_id = ? AND ended_at IS NULL AND tool_name IN (SELECT value FROM json_each(?))').all(d.id, d.id, JSON.stringify(names)) as { id: string }[]
+  for (const t of open) toBackground(d, t.id)
+}
+
 function summarise(input: Record<string, unknown>, fallback: string | null): string | null {
   const v = input.command ?? input.file_path ?? input.pattern ?? input.url ?? input.description ?? input.skill ?? input.prompt ?? fallback
   return typeof v === 'string' ? v.replace(/\s+/g, ' ').slice(0, 300) : null
@@ -355,16 +364,16 @@ function onLine(d: Driven, m: Record<string, any>) {
     const q = d.queued.get(m.command_uuid)
     if (q && m.state !== 'queued') {
       d.queued.delete(m.command_uuid)
+      if (!d.queued.size) d.sendNow = false
       publishSoon(d)
     } else if (q) {
       q.waits = true
       publishSoon(d)
-      const open = useDb().prepare("SELECT id FROM tool_calls WHERE session_id = ? AND agent_id = ? AND ended_at IS NULL AND tool_name IN ('Agent','Task')").all(d.id, d.id) as { id: string }[]
-      for (const t of open) toBackground(d, t.id)
+      moveOpen(d)
     }
     return
   }
-  if (m.type === 'system' && m.subtype === 'task_started' && d.queued.size && m.subagent_type && !m.owned_by_subagent && m.tool_use_id) toBackground(d, m.tool_use_id)
+  if (m.type === 'system' && m.subtype === 'task_started' && d.queued.size && (m.subagent_type || d.sendNow) && !m.owned_by_subagent && m.tool_use_id) toBackground(d, m.tool_use_id)
   // /compact stopped or failed: no hook says so. A moment later, so the PreCompact hook of a quick failure comes first.
   if (m.type === 'system' && m.subtype === 'status' && m.compact_result === 'failed') {
     setTimeout(() => applyEvent({ runtime: 'claude-code', kind: 'compact', rawKind: 'desk.compact', reason: 'failed', ts: Date.now(), sessionId: d.id, agentId: null, cwd: d.cwd, raw: {} }), 1000)
@@ -740,6 +749,15 @@ export async function takeBackDesk(sessionId: string, key: string) {
   d.queued.delete(key)
   publishSession(d.id)
   return splitSentFiles(withoutSkillNote(q.text))
+}
+
+/** "Send now" on a waiting message: the command Claude waits on goes on in the background, so Claude reads what waits at
+ *  once (all of it, in order). One that is only just starting is moved when it has started (`task_started`). */
+export function sendNowDesk(sessionId: string) {
+  const d = alive(sessionId)
+  if (![...d.queued.values()].some(q => q.waits)) throw createError({ statusCode: 409, statusMessage: 'Claude has already read this message' })
+  d.sendNow = true
+  moveOpen(d)
 }
 
 /** Called after the dashboard decided an approval: answer Claude if the request came from a Desk chat. */

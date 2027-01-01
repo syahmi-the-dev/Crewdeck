@@ -524,6 +524,18 @@ async function takeBack(edit: boolean, key?: string) {
     takingBack.value = false
   }
 }
+// Send now on a waiting message: only a shell command can be moved out of its way (a subagent is moved by itself).
+const sendingNow = ref(false)
+const canSendNow = computed(() => ['Bash', 'PowerShell'].includes(s.value?.openTool ?? ''))
+watch(() => waiting.value.length, (n) => { if (!n) sendingNow.value = false })
+async function sendWaiting() {
+  sendingNow.value = true
+  replyError.value = null
+  try { await $fetch(`/api/desk/${props.sessionId}/send-now`, { method: 'POST' }) } catch (e: any) {
+    sendingNow.value = false
+    replyError.value = errorText(e, tr('Could not send it now'))
+  }
+}
 // "/" at the start of the reply lists commands and skills. A New Chat lists everything its Claude Code offers and
 // runs them as typed; elsewhere only skills, which the server words as a request to run the skill when it delivers
 // the reply, because a hook message can't run a slash command itself.
@@ -812,6 +824,10 @@ const kindIcon = (k: string) => ({
               <ChatLine :entry="{ kind: 'user', key: q.key, ts: q.ts, text: q.text, via: 'observer', attachments: q.attachments }" class="opacity-50" />
               <span class="text-[11px] text-dimmed" :class="bubbles ? 'text-right' : 'pl-5'">{{ q.waits ? tr('Waiting · Claude reads it after the current step') : tr('Sending…') }}</span>
               <div v-if="q.waits && !('at' in q)" class="-mt-1 flex gap-0.5 text-dimmed" :class="bubbles ? 'justify-end' : 'pl-4'">
+                <button
+                  type="button" class="inline-flex align-middle rounded p-1 enabled:hover:bg-elevated enabled:hover:text-highlighted disabled:opacity-40" :disabled="!canSendNow || sendingNow" :aria-label="tr('Send now')"
+                  :title="canSendNow ? tr('Send now: the running command goes on in the background, and Claude reads this at once') : tr('Send now works while Claude waits on a command. Otherwise it reads this after the current step.')" @click="sendWaiting"
+                ><UIcon name="i-lucide-send" class="size-3.5" /></button>
                 <button type="button" class="inline-flex align-middle rounded p-1 hover:bg-elevated hover:text-highlighted" :aria-label="tr('Copy')" :title="tr('Copy')" @click="copyText(q.text)"><UIcon name="i-lucide-copy" class="size-3.5" /></button>
                 <button type="button" class="inline-flex align-middle rounded p-1 hover:bg-elevated hover:text-highlighted" :disabled="takingBack" :aria-label="tr('Edit')" :title="tr('Edit')" @click="takeBack(true, q.key)"><UIcon name="i-lucide-pencil" class="size-3.5" /></button>
                 <button type="button" class="inline-flex align-middle rounded p-1 hover:bg-elevated hover:text-highlighted" :disabled="takingBack" :aria-label="tr('Delete')" :title="tr('Delete')" @click="takeBack(false, q.key)"><UIcon name="i-lucide-trash-2" class="size-3.5" /></button>

@@ -86,6 +86,24 @@ async function queuedCheck(early) {
   console.log(`queued message (${early ? 'early' : 'late'}): the subagent finished and reported`)
 }
 
+// Send now on a message that waits behind a shell command: read at once, and the command goes on in the background.
+async function sendNowCheck() {
+  const { id } = await post('/api/desk/start', { cwd: project, model: 'haiku', effort: 'low', mode: 'default', prompt: 'Use your shell tool (Bash or PowerShell) to run exactly, in the foreground: sleep 45 . Then say done.' })
+  const allow = async () => { const a = (await detail(id)).session.openApproval; if (a) await approve(a.id) }
+  await wait(async () => { await allow(); return /^(Bash|PowerShell)$/.test((await detail(id)).session.openTool ?? '') }, 60000, 'shell running')
+  const now = () => fetch(`${base}/api/desk/${id}/send-now`, { method: 'POST', headers: H })
+  assert.equal((await now()).status, 409, 'nothing waits')
+  await post(`/api/desk/${id}/send`, { text: 'Meanwhile: what is 6 times 7? Answer with the number.' })
+  await wait(async () => (await detail(id)).session.desk.queued.some(m => m.waits), 10000, 'it waits')
+  const t0 = Date.now()
+  assert.equal((await now()).status, 200)
+  const x = await wait(async () => { await allow(); const y = await detail(id); return y.chat.some(c => c.kind === 'assistant' && /42/.test(c.text)) && y }, 25000, 'answered while the command runs')
+  assert.ok(x.session.backgroundTasks.some(t => t.kind === 'shell'), 'the command goes on')
+  assert.equal(x.session.desk.queued.length, 0)
+  console.log('send now ok after', Date.now() - t0, 'ms')
+  await post(`/api/desk/${id}/close`)
+}
+
 // Edit and Delete on a waiting message: Claude never gets it, the one sent after it still arrives, and the text and
 // files come back as typed. One Claude has read can't be taken back.
 async function takeBackCheck() {
@@ -145,6 +163,7 @@ try {
   const lateFailed = queuedCheck(false).then(() => null, e => e)
   const earlyFailed = queuedCheck(true).then(() => null, e => e)
   const takeBackFailed = takeBackCheck().then(() => null, e => e)
+  const sendNowFailed = sendNowCheck().then(() => null, e => e)
 
   const { id } = await post('/api/desk/start', { cwd: project, model: 'haiku', effort: 'low', mode: 'default', prompt: 'Use the Write tool to create desk.txt in the current folder containing the word desk. Then reply with one word.' })
   let d = await detail(id)
@@ -241,7 +260,7 @@ try {
   await wait(async () => (await detail(id)).session.status === 'ended', 20000, 'ended again')
   const closed = (await fetch(`${base}/api/sessions/${id}/skills`).then(r => r.json())).map(c => c.name)
   assert.ok(closed.includes('compact') && closed.includes('autocompact'), 'a closed chat lists the commands too')
-  const err = await forkFailed ?? await cardFailed ?? await lateFailed ?? await earlyFailed ?? await takeBackFailed
+  const err = await forkFailed ?? await cardFailed ?? await lateFailed ?? await earlyFailed ?? await takeBackFailed ?? await sendNowFailed
   if (err) throw err
   console.log('desk test: OK')
 } catch (err) {
